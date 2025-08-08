@@ -1,0 +1,16 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Create package.json for bridge dependencies
+RUN echo '{"name":"mcp-http-bridge","version":"1.0.0","type":"module"}' > package.json
+
+# Install required packages
+RUN npm install express cors body-parser
+
+# Copy bridge server
+COPY mcp-http-bridge.js ./
+
+EXPOSE 8765
+
+CMD ["node", "mcp-http-bridge.js"]

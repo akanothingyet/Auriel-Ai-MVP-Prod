@@ -1,0 +1,1 @@
+Intelligently decompose and route the task "$ARGUMENTS" to the most appropriate agents. The workflow-orchestrator will analyze the task complexity, identify required specialists, and coordinate multi-agent execution for optimal results.

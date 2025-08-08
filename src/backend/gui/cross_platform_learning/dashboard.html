@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cross-Platform Learning Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <link rel="stylesheet" href="../../styles/auriel-theme.css">
+    <style>
+        /* Cross-Platform Learning Dashboard Styles */
+        .learning-card {
+            background: hsl(var(--card));
+            border: 1px solid hsl(var(--border));
+            border-radius: 8px;
+            transition: all 150ms ease-out;
+        }
+        
+        .learning-card:hover {
+            border-color: hsl(var(--violet-500));
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.15);
+        }
+        
+        .platform-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .platform-tiktok {
+            background: rgba(255, 0, 80, 0.1);
+            color: #ff0050;
+        }
+        
+        .platform-youtube {
+            background: rgba(255, 0, 0, 0.1);
+            color: #ff0000;
+        }
+        
+        .platform-instagram {
+            background: rgba(225, 48, 108, 0.1);
+            color: #e1306c;
+        }
+        
+        .platform-twitter {
+            background: rgba(29, 161, 242, 0.1);
+            color: #1da1f2;
+        }
+        
+        .correlation-strength {
+            height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, 
+                hsl(var(--critical-purple-light)) 0%, 
+                hsl(var(--violet-500)) 100%);
+        }
+        
+        .insight-priority-high {
+            border-left: 4px solid hsl(var(--critical-purple));
+        }
+        
+        .insight-priority-medium {
+            border-left: 4px solid hsl(var(--violet-500));
+        }
+        
+        .insight-priority-low {
+            border-left: 4px solid hsl(var(--violet-300));
+        }
+        
+        .federated-status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+        }
+        
+        .federated-status.active {
+            background: hsl(var(--violet-500));
+            animation: pulse 2s infinite;
+        }
+        
+        .federated-status.inactive {
+            background: hsl(var(--muted-foreground));
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .pattern-similarity {
+            background: linear-gradient(45deg, 
+                hsl(var(--violet-500)) 0%, 
+                hsl(var(--violet-700)) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-weight: 600;
+        }
+        
+        .learning-progress {
+            background: hsl(var(--muted));
+            height: 8px;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .learning-progress-bar {
+            background: linear-gradient(90deg, 
+                hsl(var(--violet-400)), 
+                hsl(var(--violet-600)));
+            height: 100%;
+            border-radius: 4px;
+            transition: width 500ms ease-out;
+        }
+    </style>
+</head>
+<body class="bg-background text-foreground">
+    <div class="flex h-screen">
+        <!-- Sidebar -->
+        <aside class="w-64 bg-sidebar-background border-r border-sidebar-border p-4">
+            <div class="flex items-center gap-3 mb-8">
+                <div class="w-8 h-8 bg-violet-500 rounded-lg flex items-center justify-center">
+                    <i data-lucide="network" class="w-5 h-5 text-white"></i>
+                </div>
+                <h1 class="text-lg font-semibold text-sidebar-foreground">Cross-Platform Learning</h1>
+            </div>
+            
+            <nav class="space-y-2">
+                <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-violet-500 text-white">
+                    <i data-lucide="activity" class="w-4 h-4"></i>
+                    <span>Dashboard</span>
+                </button>
+                <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground">
+                    <i data-lucide="database" class="w-4 h-4"></i>
+                    <span>Pattern Library</span>
+                </button>
+                <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground">
+                    <i data-lucide="git-merge" class="w-4 h-4"></i>
+                    <span>Correlations</span>
+                </button>
+                <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground">
+                    <i data-lucide="users" class="w-4 h-4"></i>
+                    <span>Federated Network</span>
+                </button>
+                <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground">
+                    <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                    <span>Insights</span>
+                </button>
+                <button class="w-full flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-sidebar-accent text-sidebar-foreground">
+                    <i data-lucide="settings" class="w-4 h-4"></i>
+                    <span>Settings</span>
+                </button>
+            </nav>
+            
+            <!-- Federated Status -->
+            <div class="mt-8 p-3 bg-card rounded-lg border">
+                <h3 class="text-sm font-medium mb-2">Federated Status</h3>
+                <div class="flex items-center text-sm">
+                    <div class="federated-status active" id="federatedStatus"></div>
+                    <span id="federatedStatusText">Connected (127 peers)</span>
+                </div>
+                <div class="mt-2 text-xs text-muted-foreground">
+                    Privacy Level: <span class="text-violet-500 font-medium">High</span>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 overflow-auto">
+            <div class="p-6">
+                <!-- Header -->
+                <div class="flex items-center justify-between mb-8">
+                    <div>
+                        <h1 class="text-2xl font-bold">Cross-Platform Learning Dashboard</h1>
+                        <p class="text-muted-foreground">Real-time insights from federated learning across all platforms</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button class="flex items-center gap-2 px-4 py-2 bg-violet-500 text-white rounded-lg hover:bg-violet-600">
+                            <i data-lucide="download" class="w-4 h-4"></i>
+                            Export Insights
+                        </button>
+                        <button class="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-muted">
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            Sync Data
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Key Metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="learning-card p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Patterns Discovered</p>
+                                <p class="text-2xl font-bold" id="patternsDiscovered">1,247</p>
+                            </div>
+                            <div class="w-12 h-12 bg-violet-100 rounded-lg flex items-center justify-center">
+                                <i data-lucide="trending-up" class="w-6 h-6 text-violet-600"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="learning-progress">
+                                <div class="learning-progress-bar" style="width: 78%"></div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-1">+23% from last week</p>
+                        </div>
+                    </div>
+                    
+                    <div class="learning-card p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Cross-Platform Accuracy</p>
+                                <p class="text-2xl font-bold pattern-similarity" id="accuracy">94.2%</p>
+                            </div>
+                            <div class="w-12 h-12 bg-violet-100 rounded-lg flex items-center justify-center">
+                                <i data-lucide="target" class="w-6 h-6 text-violet-600"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="learning-progress">
+                                <div class="learning-progress-bar" style="width: 94%"></div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-1">Excellent performance</p>
+                        </div>
+                    </div>
+                    
+                    <div class="learning-card p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Active Correlations</p>
+                                <p class="text-2xl font-bold" id="correlations">341</p>
+                            </div>
+                            <div class="w-12 h-12 bg-violet-100 rounded-lg flex items-center justify-center">
+                                <i data-lucide="git-merge" class="w-6 h-6 text-violet-600"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="learning-progress">
+                                <div class="learning-progress-bar" style="width: 67%"></div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-1">Strong correlations found</p>
+                        </div>
+                    </div>
+                    
+                    <div class="learning-card p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm text-muted-foreground">Privacy Score</p>
+                                <p class="text-2xl font-bold text-violet-600" id="privacyScore">99.8%</p>
+                            </div>
+                            <div class="w-12 h-12 bg-violet-100 rounded-lg flex items-center justify-center">
+                                <i data-lucide="shield-check" class="w-6 h-6 text-violet-600"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="learning-progress">
+                                <div class="learning-progress-bar" style="width: 99%"></div>
+                            </div>
+                            <p class="text-xs text-muted-foreground mt-1">Maximum privacy maintained</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Main Content Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Platform Performance Comparison -->
+                    <div class="lg:col-span-2 learning-card p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-lg font-semibold">Platform Performance Comparison</h2>
+                            <select class="px-3 py-1 border rounded-lg text-sm">
+                                <option>Last 7 days</option>
+                                <option>Last 30 days</option>
+                                <option>Last 90 days</option>
+                            </select>
+                        </div>
+                        <div class="h-80">
+                            <canvas id="platformChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Top Insights -->
+                    <div class="learning-card p-6">
+                        <h2 class="text-lg font-semibold mb-6">Top Insights</h2>
+                        <div class="space-y-4" id="insightsList">
+                            <div class="insight-priority-high p-3 bg-muted rounded-lg">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h3 class="text-sm font-medium">TikTok-Instagram Correlation</h3>
+                                        <p class="text-xs text-muted-foreground mt-1">Strong positive correlation (0.87) detected between TikTok and Instagram performance</p>
+                                    </div>
+                                    <span class="text-xs bg-critical-purple text-white px-2 py-1 rounded">High</span>
+                                </div>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <span class="platform-indicator platform-tiktok">TikTok</span>
+                                    <span class="platform-indicator platform-instagram">Instagram</span>
+                                </div>
+                            </div>
+                            
+                            <div class="insight-priority-medium p-3 bg-muted rounded-lg">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h3 class="text-sm font-medium">Universal Pattern Discovery</h3>
+                                        <p class="text-xs text-muted-foreground mt-1">New pattern shows 92% success rate across 6 platforms</p>
+                                    </div>
+                                    <span class="text-xs bg-violet-500 text-white px-2 py-1 rounded">Med</span>
+                                </div>
+                                <div class="mt-2">
+                                    <div class="correlation-strength" style="width: 92%"></div>
+                                </div>
+                            </div>
+                            
+                            <div class="insight-priority-low p-3 bg-muted rounded-lg">
+                                <div class="flex items-start justify-between">
+                                    <div class="flex-1">
+                                        <h3 class="text-sm font-medium">YouTube Optimization</h3>
+                                        <p class="text-xs text-muted-foreground mt-1">YouTube-specific patterns show 15% performance improvement</p>
+                                    </div>
+                                    <span class="text-xs bg-violet-300 text-violet-700 px-2 py-1 rounded">Low</span>
+                                </div>
+                                <div class="flex items-center gap-2 mt-2">
+                                    <span class="platform-indicator platform-youtube">YouTube</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <button class="w-full mt-4 px-4 py-2 text-sm border rounded-lg hover:bg-muted">
+                            View All Insights
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Pattern Discovery & Correlations -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mt-8">
+                    <!-- Latest Pattern Discoveries -->
+                    <div class="learning-card p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-lg font-semibold">Latest Pattern Discoveries</h2>
+                            <button class="text-sm text-violet-500 hover:text-violet-600">View All</button>
+                        </div>
+                        
+                        <div class="space-y-4" id="patternsList">
+                            <div class="flex items-center justify-between p-3 border rounded-lg">
+                                <div class="flex-1">
+                                    <h3 class="text-sm font-medium">Viral Hook Pattern #2847</h3>
+                                    <p class="text-xs text-muted-foreground">Question-based opening with emotional trigger</p>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        <span class="platform-indicator platform-tiktok">TikTok</span>
+                                        <span class="platform-indicator platform-instagram">Instagram</span>
+                                        <span class="platform-indicator platform-youtube">YouTube</span>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-bold pattern-similarity">96.4%</p>
+                                    <p class="text-xs text-muted-foreground">Success Rate</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 border rounded-lg">
+                                <div class="flex-1">
+                                    <h3 class="text-sm font-medium">Visual Transition #1923</h3>
+                                    <p class="text-xs text-muted-foreground">Smooth zoom transition with beat sync</p>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        <span class="platform-indicator platform-tiktok">TikTok</span>
+                                        <span class="platform-indicator platform-instagram">Instagram</span>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-bold pattern-similarity">89.2%</p>
+                                    <p class="text-xs text-muted-foreground">Success Rate</p>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 border rounded-lg">
+                                <div class="flex-1">
+                                    <h3 class="text-sm font-medium">Engagement Timing #3156</h3>
+                                    <p class="text-xs text-muted-foreground">Peak engagement at 3.2s mark</p>
+                                    <div class="flex items-center gap-2 mt-2">
+                                        <span class="platform-indicator platform-youtube">YouTube</span>
+                                        <span class="platform-indicator platform-twitter">Twitter</span>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm font-bold pattern-similarity">94.7%</p>
+                                    <p class="text-xs text-muted-foreground">Success Rate</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Correlation Heatmap -->
+                    <div class="learning-card p-6">
+                        <div class="flex items-center justify-between mb-6">
+                            <h2 class="text-lg font-semibold">Platform Correlation Matrix</h2>
+                            <button class="text-sm text-violet-500 hover:text-violet-600">Export Data</button>
+                        </div>
+                        
+                        <div class="h-80">
+                            <canvas id="correlationChart"></canvas>
+                        </div>
+                        
+                        <div class="mt-4 text-xs text-muted-foreground">
+                            <p>Correlation strength: <span class="text-violet-500">Strong (>0.7)</span> | <span class="text-violet-400">Moderate (0.3-0.7)</span> | <span class="text-muted-foreground">Weak (<0.3)</span></p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Federated Learning Network Status -->
+                <div class="mt-8 learning-card p-6">
+                    <div class="flex items-center justify-between mb-6">
+                        <h2 class="text-lg font-semibold">Federated Learning Network</h2>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-muted-foreground">Round #127 completed 2m ago</span>
+                            <div class="w-2 h-2 bg-violet-500 rounded-full animate-pulse"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">127</p>
+                            <p class="text-sm text-muted-foreground">Active Peers</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">47</p>
+                            <p class="text-sm text-muted-foreground">Learning Rounds</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">ε=1.0</p>
+                            <p class="text-sm text-muted-foreground">Privacy Budget</p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-2xl font-bold">2.3s</p>
+                            <p class="text-sm text-muted-foreground">Avg Response</p>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm">Network Consensus</span>
+                            <span class="text-sm font-bold pattern-similarity">97.8%</span>
+                        </div>
+                        <div class="learning-progress">
+                            <div class="learning-progress-bar" style="width: 97.8%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Dashboard JavaScript -->
+    <script src="dashboard.js"></script>
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeDashboard();
+        });
+    </script>
+</body>
+</html>

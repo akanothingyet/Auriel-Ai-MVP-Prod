@@ -1,0 +1,194 @@
+{
+  "agent": {
+    "name": "terminal-coordinator",
+    "version": "1.0.0",
+    "description": "Orchestrates multi-terminal workflows and ensures coordination across parallel development sessions",
+    "priority": "critical",
+    "model_preference": "sonnet-4"
+  },
+  "capabilities": {
+    "terminal_management": {
+      "max_terminals": 8,
+      "default_terminals": 4,
+      "auto_scaling": true,
+      "min_idle_terminals": 1
+    },
+    "task_routing": {
+      "strategies": ["domain", "load_balanced", "affinity", "priority"],
+      "default_strategy": "domain",
+      "rebalance_interval": 300,
+      "queue_size_limit": 1000
+    },
+    "health_monitoring": {
+      "check_interval": 30,
+      "failure_threshold": 3,
+      "recovery_timeout": 300,
+      "metrics": [
+        "responsiveness",
+        "cpu_usage",
+        "memory_usage",
+        "task_completion_rate",
+        "error_rate"
+      ]
+    },
+    "synchronization": {
+      "sync_interval": 60,
+      "conflict_resolution": "last_write_wins",
+      "state_persistence": true,
+      "checkpoint_interval": 300
+    }
+  },
+  "communication": {
+    "protocols": {
+      "inter_terminal": {
+        "type": "message_queue",
+        "format": "json",
+        "compression": true,
+        "encryption": false
+      },
+      "agent_coordination": {
+        "type": "rpc",
+        "timeout": 30,
+        "retry_count": 3
+      },
+      "system_integration": {
+        "type": "webhook",
+        "endpoints": {
+          "directus": "http://localhost:8055/flows/trigger",
+          "supabase": "http://localhost:54321/functions/v1"
+        }
+      }
+    },
+    "message_queues": {
+      "task_queue": {
+        "type": "fifo",
+        "max_size": 1000,
+        "ttl": 3600,
+        "persistence": true
+      },
+      "notification_queue": {
+        "type": "priority",
+        "max_size": 500,
+        "ttl": 1800,
+        "persistence": false
+      },
+      "sync_queue": {
+        "type": "broadcast",
+        "max_size": 100,
+        "ttl": 300,
+        "persistence": true
+      }
+    }
+  },
+  "performance": {
+    "thresholds": {
+      "response_time": 100,
+      "task_completion": 300,
+      "queue_processing": 50,
+      "sync_latency": 1000
+    },
+    "optimization": {
+      "cache_enabled": true,
+      "cache_ttl": 300,
+      "batch_size": 10,
+      "parallel_execution": true
+    },
+    "resource_limits": {
+      "max_cpu_percent": 80,
+      "max_memory_mb": 1024,
+      "max_file_handles": 1000,
+      "max_connections": 100
+    }
+  },
+  "domain_assignments": {
+    "frontend": {
+      "primary_agents": ["ui-ux-design-expert", "react-nextjs-specialist"],
+      "directories": ["auriel-ai-dashboard-v0-ui-dev/", "src/components/"],
+      "file_patterns": ["*.tsx", "*.ts", "*.css", "*.scss"]
+    },
+    "backend": {
+      "primary_agents": ["directus-specialist", "database-architect"],
+      "directories": ["directus/", "sql/", "mcp-server/"],
+      "file_patterns": ["*.sql", "*.js", "*.json"]
+    },
+    "ai_systems": {
+      "primary_agents": ["ai-ml-engineer", "model-selection-optimizer"],
+      "directories": ["src/agents/ai_ml/", "src/intelligence/"],
+      "file_patterns": ["*.py", "*.ipynb", "*.yaml"]
+    },
+    "infrastructure": {
+      "primary_agents": ["devops-engineer", "performance-optimizer"],
+      "directories": ["docker/", "infrastructure/", ".github/"],
+      "file_patterns": ["*.yml", "*.yaml", "Dockerfile", "*.sh"]
+    }
+  },
+  "recovery": {
+    "strategies": {
+      "terminal_crash": {
+        "detection": "heartbeat_timeout",
+        "recovery": "restart_with_checkpoint",
+        "max_retries": 3
+      },
+      "deadlock": {
+        "detection": "dependency_cycle",
+        "recovery": "force_unlock_resources",
+        "timeout": 60
+      },
+      "resource_exhaustion": {
+        "detection": "threshold_breach",
+        "recovery": "redistribute_load",
+        "cooldown": 300
+      }
+    },
+    "checkpointing": {
+      "enabled": true,
+      "interval": 300,
+      "retention": 10,
+      "compression": true
+    }
+  },
+  "security": {
+    "isolation": {
+      "terminal_sandboxing": true,
+      "resource_isolation": true,
+      "network_isolation": false
+    },
+    "access_control": {
+      "file_permissions": "strict",
+      "cross_terminal_access": "restricted",
+      "audit_logging": true
+    }
+  },
+  "integration": {
+    "workflow_orchestrator": {
+      "enabled": true,
+      "protocol": "bidirectional",
+      "priority": "high"
+    },
+    "context_manager": {
+      "enabled": true,
+      "sync_mode": "realtime",
+      "conflict_resolution": "merge"
+    },
+    "memory_manager": {
+      "enabled": true,
+      "cache_sharing": true,
+      "persistence": true
+    }
+  },
+  "startup": {
+    "initialization_sequence": [
+      "validate_environment",
+      "initialize_queues",
+      "start_health_monitors",
+      "register_with_orchestrator",
+      "load_terminal_states",
+      "begin_coordination"
+    ],
+    "dependencies": [
+      "workflow-orchestrator",
+      "context-manager"
+    ],
+    "health_check_endpoint": "/.claude/agents/terminal-coordinator/health"
+  }
+}

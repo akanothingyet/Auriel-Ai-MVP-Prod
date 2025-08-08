@@ -1,0 +1,554 @@
+name: Production Deployment
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'production'
+        type: choice
+        options:
+          - staging
+          - production
+      deployment_type:
+        description: 'Type of deployment'
+        required: true
+        default: 'standard'
+        type: choice
+        options:
+          - standard
+          - hotfix
+          - rollback
+          - blue_green
+      skip_tests:
+        description: 'Skip test suite (emergency only)'
+        required: false
+        default: false
+        type: boolean
+      maintenance_window:
+        description: 'Maintenance window duration (minutes)'
+        required: false
+        default: '10'
+        type: string
+
+env:
+  DOCKER_REGISTRY: ghcr.io
+  IMAGE_NAME: auriel-ai-mvp
+  DEPLOYMENT_TIMEOUT: 1800  # 30 minutes
+  HEALTH_CHECK_TIMEOUT: 300  # 5 minutes
+
+jobs:
+  pre-deployment-checks:
+    runs-on: ubuntu-latest
+    outputs:
+      deployment-approved: ${{ steps.approval.outputs.approved }}
+      deployment-strategy: ${{ steps.strategy.outputs.strategy }}
+      estimated-downtime: ${{ steps.analysis.outputs.downtime }}
+      
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install deployment tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyyaml requests psycopg2-binary docker
+    
+    - name: Analyze deployment impact
+      id: analysis
+      run: |
+        python scripts/deployment/analyze_deployment_impact.py \
+          --environment ${{ github.event.inputs.environment || 'production' }} \
+          --deployment-type ${{ github.event.inputs.deployment_type || 'standard' }} \
+          --base-ref ${{ github.event.before || 'HEAD~1' }} \
+          --head-ref ${{ github.sha }}
+    
+    - name: Check deployment prerequisites
+      run: |
+        python scripts/deployment/check_prerequisites.py \
+          --environment ${{ github.event.inputs.environment || 'production' }} \
+          --check-migrations \
+          --check-dependencies \
+          --check-resources \
+          --check-backups
+    
+    - name: Determine deployment strategy
+      id: strategy
+      run: |
+        python scripts/deployment/determine_strategy.py \
+          --environment ${{ github.event.inputs.environment || 'production' }} \
+          --deployment-type ${{ github.event.inputs.deployment_type || 'standard' }} \
+          --impact-analysis deployment-impact.json
+    
+    - name: Request deployment approval
+      id: approval
+      if: github.event.inputs.environment == 'production' || github.ref == 'refs/heads/main'
+      uses: actions/github-script@v7
+      with:
+        script: |
+          const fs = require('fs');
+          const analysis = JSON.parse(fs.readFileSync('deployment-impact.json', 'utf8'));
+          
+          if (analysis.risk_level === 'high' || analysis.estimated_downtime > 5) {
+            // Create deployment approval issue
+            const issue = await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `🚀 Production Deployment Approval Required - ${context.sha.substring(0, 7)}`,
+              body: `## Deployment Approval Request
+              
+              **Environment:** ${{ github.event.inputs.environment || 'production' }}
+              **Commit:** ${context.sha}
+              **Risk Level:** ${analysis.risk_level}
+              **Estimated Downtime:** ${analysis.estimated_downtime} minutes
+              
+              ### Changes Summary
+              ${analysis.changes_summary}
+              
+              ### Impact Analysis
+              - **Database Changes:** ${analysis.database_changes}
+              - **Breaking Changes:** ${analysis.breaking_changes}
+              - **Performance Impact:** ${analysis.performance_impact}
+              
+              ### Deployment Strategy
+              - **Strategy:** ${analysis.recommended_strategy}
+              - **Rollback Plan:** ${analysis.rollback_available ? '✅ Available' : '❌ Manual'}
+              
+              **Approve this deployment by commenting: \`/approve\`**
+              **Reject this deployment by commenting: \`/reject\`**
+              `,
+              labels: ['deployment', 'approval-required', 'production']
+            });
+            
+            core.setOutput('approved', 'false');
+            core.setOutput('approval-issue', issue.data.number);
+          } else {
+            core.setOutput('approved', 'true');
+          }
+    
+    - name: Upload deployment analysis
+      uses: actions/upload-artifact@v4
+      with:
+        name: deployment-analysis
+        path: |
+          deployment-impact.json
+          deployment-strategy.json
+          prerequisite-check.json
+
+  build-and-test:
+    needs: pre-deployment-checks
+    if: |
+      needs.pre-deployment-checks.outputs.deployment-approved == 'true' ||
+      github.event.inputs.skip_tests == 'true'
+    runs-on: ubuntu-latest
+    
+    strategy:
+      matrix:
+        component: [api, worker, frontend, directus, mcp-server]
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@v3
+    
+    - name: Log in to Container Registry
+      uses: docker/login-action@v3
+      with:
+        registry: ${{ env.DOCKER_REGISTRY }}
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    
+    - name: Extract metadata
+      id: meta
+      uses: docker/metadata-action@v5
+      with:
+        images: ${{ env.DOCKER_REGISTRY }}/${{ github.repository }}/${{ matrix.component }}
+        tags: |
+          type=ref,event=branch
+          type=ref,event=tag
+          type=sha,prefix={{branch}}-
+          type=raw,value=latest,enable={{is_default_branch}}
+    
+    - name: Build and push Docker image
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        file: ./deployment/docker/Dockerfile.${{ matrix.component }}
+        push: true
+        tags: ${{ steps.meta.outputs.tags }}
+        labels: ${{ steps.meta.outputs.labels }}
+        cache-from: type=gha
+        cache-to: type=gha,mode=max
+        platforms: linux/amd64,linux/arm64
+    
+    - name: Run security scan
+      uses: aquasecurity/trivy-action@master
+      with:
+        image-ref: ${{ env.DOCKER_REGISTRY }}/${{ github.repository }}/${{ matrix.component }}:${{ github.sha }}
+        format: 'sarif'
+        output: 'trivy-results-${{ matrix.component }}.sarif'
+    
+    - name: Upload security scan results
+      uses: github/codeql-action/upload-sarif@v3
+      if: always()
+      with:
+        sarif_file: 'trivy-results-${{ matrix.component }}.sarif'
+
+  integration-tests:
+    needs: [pre-deployment-checks, build-and-test]
+    if: |
+      needs.pre-deployment-checks.outputs.deployment-approved == 'true' &&
+      github.event.inputs.skip_tests != 'true'
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auriel_ai_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements/development.txt
+    
+    - name: Run integration tests
+      run: |
+        pytest tests/integration/ \
+          --cov=src \
+          --cov-report=xml \
+          --cov-report=term \
+          --junit-xml=integration-test-results.xml \
+          -v
+    
+    - name: Run end-to-end tests
+      run: |
+        python scripts/deployment/run_e2e_tests.py \
+          --environment staging \
+          --timeout ${{ env.HEALTH_CHECK_TIMEOUT }}
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      if: always()
+      with:
+        name: test-results
+        path: |
+          integration-test-results.xml
+          coverage.xml
+          e2e-test-results.json
+
+  deploy-staging:
+    needs: [pre-deployment-checks, build-and-test, integration-tests]
+    if: |
+      always() && 
+      needs.pre-deployment-checks.outputs.deployment-approved == 'true' &&
+      (needs.integration-tests.result == 'success' || github.event.inputs.skip_tests == 'true')
+    runs-on: ubuntu-latest
+    environment: staging
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up deployment tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements/development.txt
+    
+    - name: Download deployment analysis
+      uses: actions/download-artifact@v4
+      with:
+        name: deployment-analysis
+    
+    - name: Create staging backup
+      run: |
+        python scripts/deployment/create_backup.py \
+          --environment staging \
+          --backup-type pre-deployment \
+          --include-data \
+          --compress
+    
+    - name: Deploy to staging
+      run: |
+        python scripts/deployment/deploy.py \
+          --environment staging \
+          --strategy ${{ needs.pre-deployment-checks.outputs.deployment-strategy }} \
+          --timeout ${{ env.DEPLOYMENT_TIMEOUT }} \
+          --image-tag ${{ github.sha }}
+    
+    - name: Run post-deployment verification
+      run: |
+        python scripts/deployment/verify_deployment.py \
+          --environment staging \
+          --timeout ${{ env.HEALTH_CHECK_TIMEOUT }} \
+          --check-all-services \
+          --run-smoke-tests
+    
+    - name: Update deployment status
+      run: |
+        python scripts/deployment/update_deployment_status.py \
+          --environment staging \
+          --status success \
+          --commit-sha ${{ github.sha }} \
+          --deployment-id ${{ github.run_id }}
+
+  deploy-production:
+    needs: [pre-deployment-checks, build-and-test, integration-tests, deploy-staging]
+    if: |
+      always() && 
+      needs.pre-deployment-checks.outputs.deployment-approved == 'true' &&
+      needs.deploy-staging.result == 'success' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up deployment tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements/development.txt
+    
+    - name: Download deployment analysis
+      uses: actions/download-artifact@v4
+      with:
+        name: deployment-analysis
+    
+    - name: Final production readiness check
+      run: |
+        python scripts/deployment/production_readiness_check.py \
+          --check-all-dependencies \
+          --check-resource-limits \
+          --check-security-policies \
+          --check-monitoring \
+          --environment production
+    
+    - name: Create production backup
+      run: |
+        python scripts/deployment/create_backup.py \
+          --environment production \
+          --backup-type pre-deployment \
+          --include-data \
+          --compress \
+          --verify-backup \
+          --retention-days 90
+    
+    - name: Enable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment production \
+          --action enable \
+          --duration ${{ github.event.inputs.maintenance_window || '10' }} \
+          --message "Deployment in progress"
+    
+    - name: Deploy to production
+      id: production-deploy
+      run: |
+        python scripts/deployment/deploy.py \
+          --environment production \
+          --strategy ${{ needs.pre-deployment-checks.outputs.deployment-strategy }} \
+          --timeout ${{ env.DEPLOYMENT_TIMEOUT }} \
+          --image-tag ${{ github.sha }} \
+          --enable-monitoring \
+          --checkpoint-interval 5
+    
+    - name: Run production health checks
+      run: |
+        python scripts/deployment/verify_deployment.py \
+          --environment production \
+          --timeout ${{ env.HEALTH_CHECK_TIMEOUT }} \
+          --check-all-services \
+          --check-performance-metrics \
+          --check-error-rates \
+          --run-smoke-tests
+    
+    - name: Disable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment production \
+          --action disable
+    
+    - name: Update production deployment status
+      run: |
+        python scripts/deployment/update_deployment_status.py \
+          --environment production \
+          --status success \
+          --commit-sha ${{ github.sha }} \
+          --deployment-id ${{ github.run_id }} \
+          --notify-slack \
+          --notify-pagerduty
+    
+    - name: Create deployment summary
+      run: |
+        python scripts/deployment/create_deployment_summary.py \
+          --environment production \
+          --deployment-id ${{ github.run_id }} \
+          --commit-sha ${{ github.sha }} \
+          --deployment-time ${{ steps.production-deploy.outputs.deployment-time }}
+
+  rollback-on-failure:
+    needs: [pre-deployment-checks, deploy-production]
+    if: failure() && needs.pre-deployment-checks.outputs.deployment-approved == 'true'
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up deployment tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements/development.txt
+    
+    - name: Enable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment production \
+          --action enable \
+          --duration 15 \
+          --message "Emergency rollback in progress"
+    
+    - name: Execute automatic rollback
+      run: |
+        python scripts/deployment/rollback.py \
+          --environment production \
+          --rollback-type automatic \
+          --use-last-known-good \
+          --timeout 600 \
+          --verify-rollback
+    
+    - name: Verify rollback success
+      run: |
+        python scripts/deployment/verify_deployment.py \
+          --environment production \
+          --timeout ${{ env.HEALTH_CHECK_TIMEOUT }} \
+          --check-all-services \
+          --check-error-rates
+    
+    - name: Disable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment production \
+          --action disable
+    
+    - name: Notify rollback completion
+      run: |
+        python scripts/deployment/update_deployment_status.py \
+          --environment production \
+          --status rolled_back \
+          --commit-sha ${{ github.sha }} \
+          --deployment-id ${{ github.run_id }} \
+          --notify-slack \
+          --notify-pagerduty \
+          --severity critical
+
+  post-deployment:
+    needs: [deploy-production]
+    if: always() && needs.deploy-production.result == 'success'
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up monitoring tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements/development.txt
+    
+    - name: Initialize post-deployment monitoring
+      run: |
+        python scripts/deployment/setup_monitoring.py \
+          --environment production \
+          --deployment-id ${{ github.run_id }} \
+          --monitor-duration 60 \
+          --alert-thresholds error_rate:5%,response_time:2s
+    
+    - name: Clean up old deployments
+      run: |
+        python scripts/deployment/cleanup_old_deployments.py \
+          --environment production \
+          --keep-count 5 \
+          --keep-days 30
+    
+    - name: Update documentation
+      run: |
+        python scripts/deployment/update_deployment_docs.py \
+          --environment production \
+          --deployment-id ${{ github.run_id }} \
+          --commit-sha ${{ github.sha }}
+    
+    - name: Generate deployment report
+      run: |
+        python scripts/deployment/generate_deployment_report.py \
+          --environment production \
+          --deployment-id ${{ github.run_id }} \
+          --include-metrics \
+          --include-timeline \
+          --output deployment-report.html
+    
+    - name: Upload deployment artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: deployment-artifacts
+        path: |
+          deployment-report.html
+          deployment-timeline.json
+          post-deployment-metrics.json
+          deployment-logs/
+
+  security-scan:
+    needs: [deploy-production]
+    if: always() && needs.deploy-production.result == 'success'
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Run OWASP ZAP security scan
+      uses: zaproxy/action-full-scan@v0.7.0
+      with:
+        target: ${{ secrets.PRODUCTION_URL }}
+        rules_file_name: '.zap/rules.tsv'
+        cmd_options: '-a'
+    
+    - name: Run infrastructure security scan
+      run: |
+        python scripts/security/infrastructure_scan.py \
+          --environment production \
+          --scan-network \
+          --scan-containers \
+          --scan-certificates
+    
+    - name: Upload security scan results
+      uses: actions/upload-artifact@v4
+      with:
+        name: security-scan-results
+        path: |
+          report_html.html
+          report_json.json
+          infrastructure-scan-results.json

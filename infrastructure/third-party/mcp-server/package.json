@@ -1,0 +1,28 @@
+{
+  "name": "mcp-server",
+  "version": "1.0.0",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "prestart": "export PATH=\"$PWD/../bin:$PATH\"",
+    "start": "node server.js",
+    "pretest": "export PATH=\"$PWD/../bin:$PATH\"",
+    "test": "node test_mcp.js"
+  },
+  "keywords": [
+    "mcp",
+    "supabase",
+    "auriel-ai"
+  ],
+  "author": "Auriel AI Team",
+  "license": "ISC",
+  "description": "MCP Server for Auriel AI Supabase integration",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.16.0",
+    "@supabase/supabase-js": "^2.52.0",
+    "body-parser": "^2.2.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "express": "^5.1.0"
+  }
+}

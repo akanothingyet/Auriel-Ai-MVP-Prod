@@ -1,0 +1,46 @@
+# Video Queue Manager
+FROM python:3.10-slim
+
+# Install system dependencies
+RUN apt-get update && apt-get install -y \
+    curl \
+    wget \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Copy requirements and install dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install queue management libraries
+RUN pip install --no-cache-dir \
+    celery \
+    redis \
+    psycopg2-binary \
+    flask \
+    requests
+
+# Copy queue manager source
+COPY src/queue/ ./queue/
+COPY auriel-ai-platform/containers/video-queue-manager/ ./
+
+# Create necessary directories
+RUN mkdir -p /app/logs /app/temp
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+ENV QUEUE_MANAGER_PORT=3000
+ENV MAX_RETRIES=3
+ENV JOB_TIMEOUT=1800000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:3000/health || exit 1
+
+# Expose port
+EXPOSE 3000
+
+# Start queue manager
+CMD ["python", "main.py"]

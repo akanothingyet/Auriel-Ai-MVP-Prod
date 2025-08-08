@@ -1,0 +1,28 @@
+{
+  "name": "batch-clips-viewer",
+  "version": "1.0.0",
+  "description": "Comprehensive interface for managing and previewing generated video clips from batch processing",
+  "keywords": [
+    "directus",
+    "extension",
+    "interface",
+    "video",
+    "clips",
+    "batch",
+    "viewer",
+    "player"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "interface",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^11.0.0"
+  },
+  "dependencies": {
+    "vue": "^3.0.0",
+    "date-fns": "^2.29.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

@@ -1,0 +1,2624 @@
+openapi: 3.0.3
+info:
+  title: Auriel AI API
+  description: |
+    Professional Video Intelligence Platform API
+    
+    The Auriel AI API provides programmatic access to our advanced video analysis and clip generation capabilities. 
+    Our system uses 52 AI intelligence systems to automatically identify and extract viral-worthy clips from your videos.
+    
+    ## Authentication
+    All API requests require authentication using Bearer tokens. Include your API key in the Authorization header:
+    ```
+    Authorization: Bearer YOUR_API_KEY
+    ```
+    
+    ## Rate Limiting
+    - Standard tier: 100 requests per hour
+    - Professional tier: 1000 requests per hour
+    - Enterprise tier: Custom limits
+    
+    ## Base URL
+    Production: `https://api.auriel.ai/v1`
+    
+  version: 1.0.0
+  contact:
+    name: Auriel AI Support
+    email: support@auriel.ai
+    url: https://auriel.ai/support
+  license:
+    name: Proprietary
+    url: https://auriel.ai/terms
+
+servers:
+  - url: https://api.auriel.ai/v1
+    description: Production server
+  - url: http://localhost:8000
+    description: Development server
+
+security:
+  - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Error message
+        code:
+          type: string
+          description: Error code
+        details:
+          type: object
+          description: Additional error details
+          
+    VideoProcessingJob:
+      type: object
+      properties:
+        job_id:
+          type: string
+          format: uuid
+          description: Unique job identifier
+        video_id:
+          type: string
+          description: Associated video identifier
+        status:
+          type: string
+          enum: [pending, processing, completed, failed]
+          description: Current job status
+        progress:
+          type: number
+          minimum: 0
+          maximum: 100
+          description: Processing progress percentage
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+          
+    Clip:
+      type: object
+      properties:
+        start_time:
+          type: number
+          description: Clip start time in seconds
+        end_time:
+          type: number
+          description: Clip end time in seconds
+        duration:
+          type: number
+          description: Clip duration in seconds
+        score:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: Overall quality score
+        confidence:
+          type: number
+          minimum: 0
+          maximum: 1
+          description: AI confidence level
+        suggestions:
+          type: array
+          items:
+            type: string
+          description: Optimization suggestions
+        metadata:
+          type: object
+          properties:
+            platform:
+              type: string
+              description: Optimized for platform
+            strategy:
+              type: string
+              description: Generation strategy used
+              
+    Platform:
+      type: object
+      properties:
+        name:
+          type: string
+        optimal_duration:
+          type: number
+          description: Optimal clip duration in seconds
+        max_duration:
+          type: number
+          description: Maximum allowed duration
+        aspect_ratio:
+          type: string
+          description: Recommended aspect ratio
+        features:
+          type: array
+          items:
+            type: string
+          description: Key platform features
+          
+    Rating:
+      type: object
+      properties:
+        video_clip_id:
+          type: string
+          format: uuid
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+        user_id:
+          type: string
+        comments:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+
+  responses:
+    UnauthorizedError:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Unauthorized"
+            code: "AUTH_REQUIRED"
+            
+    RateLimitError:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Rate limit exceeded"
+            code: "RATE_LIMIT_EXCEEDED"
+            details:
+              retry_after: 3600
+              
+    ServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            error: "Internal server error"
+            code: "INTERNAL_ERROR"
+
+paths:
+  # Video Processing Endpoints
+  /video/process/full-pipeline:
+    post:
+      tags:
+        - Video Processing
+      summary: Process video through complete AI pipeline
+      description: |
+        Uploads a video and processes it through all 52 AI systems including:
+        - Video intake and metadata analysis
+        - Face and emotion detection
+        - Intelligent clip selection
+        - Platform optimization
+        - Final recommendations
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                  description: Video file to process
+                target_platform:
+                  type: string
+                  enum: [tiktok, youtube_shorts, instagram_reels, youtube, twitter]
+                  description: Target platform for optimization
+                target_duration:
+                  type: number
+                  description: Target clip duration in seconds
+                processing_options:
+                  type: string
+                  description: JSON string of additional processing options
+      responses:
+        '200':
+          description: Processing started successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      job_id:
+                        type: string
+                        format: uuid
+                      video_id:
+                        type: string
+                      estimated_completion_minutes:
+                        type: integer
+                      processing_stages:
+                        type: array
+                        items:
+                          type: string
+                      status_endpoint:
+                        type: string
+                      websocket_endpoint:
+                        type: string
+              example:
+                success: true
+                message: "Video processing started successfully"
+                data:
+                  job_id: "123e4567-e89b-12d3-a456-426614174000"
+                  video_id: "video_user123_1234567890"
+                  estimated_completion_minutes: 30
+                  processing_stages:
+                    - "Video intake and metadata analysis"
+                    - "Face and emotion detection"
+                    - "Intelligent clip selection"
+                    - "Platform optimization"
+                    - "Final recommendations"
+                  status_endpoint: "/api/v1/video/status/123e4567-e89b-12d3-a456-426614174000"
+                  websocket_endpoint: "/api/v1/video/ws/123e4567-e89b-12d3-a456-426614174000"
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '429':
+          $ref: '#/components/responses/RateLimitError'
+        '500':
+          $ref: '#/components/responses/ServerError'
+
+  /video/status/{job_id}:
+    get:
+      tags:
+        - Video Processing
+      summary: Get processing job status
+      description: Retrieve real-time status of a video processing job
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: Job ID returned from processing endpoint
+      responses:
+        '200':
+          description: Job status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      job_id:
+                        type: string
+                      video_id:
+                        type: string
+                      status:
+                        type: string
+                        enum: [initializing, intake, face_emotion, clip_selection, finalizing, completed, failed]
+                      progress_percentage:
+                        type: number
+                      current_stage:
+                        type: string
+                      start_time:
+                        type: string
+                        format: date-time
+                      estimated_completion:
+                        type: string
+                        format: date-time
+                      error_message:
+                        type: string
+                        nullable: true
+                      results_ready:
+                        type: boolean
+        '403':
+          description: Access denied to job
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Job not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /video/results/{job_id}:
+    get:
+      tags:
+        - Video Processing
+      summary: Get processing results
+      description: Retrieve complete results for a finished processing job
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Processing results retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      job_id:
+                        type: string
+                      video_id:
+                        type: string
+                      processing_time_seconds:
+                        type: number
+                      results:
+                        type: object
+                        properties:
+                          intake_analysis:
+                            type: object
+                          face_emotion_analysis:
+                            type: object
+                          clip_selection:
+                            type: object
+                          final_recommendations:
+                            type: object
+                      summary:
+                        type: object
+                        properties:
+                          total_clips_found:
+                            type: integer
+                          viral_potential_score:
+                            type: number
+                          confidence_score:
+                            type: number
+                          platform_optimized:
+                            type: boolean
+        '202':
+          description: Job not yet completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Results not available
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /video/analyze/intake:
+    post:
+      tags:
+        - Video Processing
+      summary: Quick intake analysis
+      description: Run only intake analysis for faster preliminary results
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Intake analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      analysis:
+                        type: object
+                      processing_recommendations:
+                        type: array
+                        items:
+                          type: string
+
+  /video/jobs/active:
+    get:
+      tags:
+        - Video Processing
+      summary: List active jobs
+      description: Get all active processing jobs for the authenticated user
+      responses:
+        '200':
+          description: Active jobs retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      active_jobs:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/VideoProcessingJob'
+                      total_active:
+                        type: integer
+
+  /video/jobs/{job_id}/cancel:
+    delete:
+      tags:
+        - Video Processing
+      summary: Cancel processing job
+      description: Cancel an active video processing job
+      parameters:
+        - name: job_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Job cancelled successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      job_id:
+                        type: string
+                      status:
+                        type: string
+
+  /video/system/status:
+    get:
+      tags:
+        - Video Processing
+      summary: Get system status
+      description: Check AI system health and capabilities
+      responses:
+        '200':
+          description: System status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      system_status:
+                        type: object
+                      health_check:
+                        type: object
+                      capabilities:
+                        type: object
+                      performance_metrics:
+                        type: object
+
+  # Clip Selection Endpoints
+  /clips/analyze:
+    post:
+      tags:
+        - Clip Selection
+      summary: Analyze video for clips
+      description: Analyze a video and select the best viral-worthy clips
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                target_platform:
+                  type: string
+                  enum: [tiktok, youtube_shorts, instagram_reels, youtube, twitter]
+                target_duration:
+                  type: number
+                max_clips:
+                  type: integer
+                  default: 5
+      responses:
+        '200':
+          description: Clips analyzed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      clips:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Clip'
+                      analysis_summary:
+                        type: object
+                      confidence_score:
+                        type: number
+                      processing_time:
+                        type: number
+
+  /clips/analyze-features:
+    post:
+      tags:
+        - Clip Selection
+      summary: Analyze pre-extracted features
+      description: Analyze video features for clip selection without uploading video
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - features
+                - timestamps
+              properties:
+                features:
+                  type: object
+                  additionalProperties:
+                    type: array
+                    items:
+                      type: array
+                      items:
+                        type: number
+                timestamps:
+                  type: array
+                  items:
+                    type: number
+                target_platform:
+                  type: string
+                target_duration:
+                  type: number
+                selection_criteria:
+                  type: object
+                  additionalProperties:
+                    type: number
+      responses:
+        '200':
+          description: Features analyzed successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+
+  /clips/platforms:
+    get:
+      tags:
+        - Clip Selection
+      summary: Get supported platforms
+      description: List all supported platforms and their optimal settings
+      responses:
+        '200':
+          description: Platforms retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    additionalProperties:
+                      $ref: '#/components/schemas/Platform'
+
+  /clips/criteria:
+    get:
+      tags:
+        - Clip Selection
+      summary: Get selection criteria
+      description: Get available clip selection criteria and descriptions
+      responses:
+        '200':
+          description: Criteria retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+
+  /clips/export/{clip_id}:
+    post:
+      tags:
+        - Clip Selection
+      summary: Export clip data
+      description: Export clip selection data in various formats
+      parameters:
+        - name: clip_id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: output_format
+          in: query
+          schema:
+            type: string
+            enum: [json, csv]
+            default: json
+      responses:
+        '200':
+          description: Clip data exported
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+
+  /clips/status:
+    get:
+      tags:
+        - Clip Selection
+      summary: Get ML system status
+      description: Get machine learning system status and usage statistics
+      responses:
+        '200':
+          description: Status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      user_limits:
+                        type: object
+                      system_status:
+                        type: object
+
+  # Visual Learning Endpoints
+  /visual-learning/analyze:
+    post:
+      tags:
+        - Visual Learning
+      summary: Analyze video with Visual Learning System
+      description: |
+        Analyze a video using the Visual Learning System for:
+        - Visual quality assessment
+        - Platform-specific optimization recommendations
+        - Performance predictions
+        - Optional visual optimizations
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                platform:
+                  type: string
+                  enum: [general, tiktok, instagram, youtube]
+                  default: general
+                content_type:
+                  type: string
+                  enum: [general, educational, entertainment]
+                  default: general
+                optimization_level:
+                  type: string
+                  enum: [light, standard, aggressive]
+                  default: standard
+                apply_optimizations:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  session_id:
+                    type: string
+                  analysis_summary:
+                    type: object
+                  optimization_recommendations:
+                    type: array
+                    items:
+                      type: object
+                  performance_insights:
+                    type: object
+                  processing_time:
+                    type: number
+                  optimized_video_url:
+                    type: string
+                    nullable: true
+
+  /visual-learning/batch:
+    post:
+      tags:
+        - Visual Learning
+      summary: Batch process videos
+      description: Process multiple videos in batch mode
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - videos
+              properties:
+                videos:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                platform:
+                  type: string
+                  default: general
+                optimization_level:
+                  type: string
+                  default: standard
+                apply_optimizations:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Batch processing started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id:
+                    type: string
+                  total_videos:
+                    type: integer
+                  status:
+                    type: string
+                  results:
+                    type: array
+                    items:
+                      type: object
+
+  /visual-learning/predict:
+    post:
+      tags:
+        - Visual Learning
+      summary: Predict video performance
+      description: Get performance predictions for a video
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                platform:
+                  type: string
+                  default: general
+      responses:
+        '200':
+          description: Predictions generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  predictions:
+                    type: object
+                  confidence_scores:
+                    type: object
+                  recommendations:
+                    type: array
+                    items:
+                      type: string
+
+  /visual-learning/status/{session_id}:
+    get:
+      tags:
+        - Visual Learning
+      summary: Get processing status
+      description: Get status of a visual learning processing session
+      parameters:
+        - name: session_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: string
+                  status:
+                    type: string
+                  progress:
+                    type: number
+                  completed_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  error:
+                    type: string
+                    nullable: true
+
+  # Feedback Endpoints
+  /feedback/ratings/submit:
+    post:
+      tags:
+        - Feedback
+      summary: Submit rating
+      description: Submit a quick rating for a video clip
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Rating'
+      responses:
+        '200':
+          description: Rating submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  rating_id:
+                    type: string
+
+  /feedback/ratings/{video_clip_id}/average:
+    get:
+      tags:
+        - Feedback
+      summary: Get average rating
+      description: Get average rating and distribution for a video clip
+      parameters:
+        - name: video_clip_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rating statistics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  video_clip_id:
+                    type: string
+                  average_rating:
+                    type: number
+                  rating_distribution:
+                    type: object
+                  total_ratings:
+                    type: integer
+
+  /feedback/metrics/submit:
+    post:
+      tags:
+        - Feedback
+      summary: Submit multi-metric feedback
+      description: Submit detailed multi-metric feedback for a clip
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - video_clip_id
+                - template_name
+                - metrics
+              properties:
+                video_clip_id:
+                  type: string
+                  format: uuid
+                template_name:
+                  type: string
+                metrics:
+                  type: object
+                  additionalProperties:
+                    type: number
+                user_id:
+                  type: string
+                comments:
+                  type: string
+                tags:
+                  type: array
+                  items:
+                    type: string
+                custom_fields:
+                  type: object
+      responses:
+        '200':
+          description: Metrics submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  submission_id:
+                    type: string
+
+  /feedback/performance/bulk-import:
+    post:
+      tags:
+        - Feedback
+      summary: Bulk import performance data
+      description: Import performance metrics for multiple clips
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - data
+              properties:
+                data:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      video_clip_id:
+                        type: string
+                        format: uuid
+                      platform:
+                        type: string
+                      metrics:
+                        type: object
+                      recorded_at:
+                        type: string
+                        format: date-time
+                job_type:
+                  type: string
+                  default: api_import
+                validate_clips:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Import job started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  job_id:
+                    type: string
+                  total_items:
+                    type: integer
+
+  /feedback/webhooks/register:
+    post:
+      tags:
+        - Feedback
+      summary: Register webhook
+      description: Register a webhook endpoint for feedback events
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - endpoint
+              properties:
+                endpoint:
+                  type: string
+                  format: uri
+                provider:
+                  type: string
+                  default: custom
+                secret:
+                  type: string
+      responses:
+        '200':
+          description: Webhook registered
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  webhook_id:
+                    type: string
+                  status:
+                    type: string
+
+  /feedback/manual/entry:
+    post:
+      tags:
+        - Feedback
+      summary: Manual metric entry
+      description: Manually enter a performance metric
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - video_clip_id
+                - platform
+                - metric_type
+                - value
+              properties:
+                video_clip_id:
+                  type: string
+                  format: uuid
+                platform:
+                  type: string
+                metric_type:
+                  type: string
+                value:
+                  type: number
+                  minimum: 0
+                recorded_at:
+                  type: string
+                  format: date-time
+                normalize:
+                  type: boolean
+                  default: true
+      responses:
+        '200':
+          description: Metric recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  metric_id:
+                    type: string
+
+  /feedback/trends/{video_clip_id}:
+    get:
+      tags:
+        - Feedback
+      summary: Get performance trends
+      description: Get performance trend analysis for a video clip
+      parameters:
+        - name: video_clip_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: time_range
+          in: query
+          schema:
+            type: string
+            enum: [day, week, month, all]
+            default: week
+        - name: platforms
+          in: query
+          schema:
+            type: array
+            items:
+              type: string
+          style: form
+          explode: true
+      responses:
+        '200':
+          description: Trends retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  video_clip_id:
+                    type: string
+                  trends:
+                    type: object
+                  insights:
+                    type: array
+                    items:
+                      type: string
+                  anomalies:
+                    type: array
+                    items:
+                      type: object
+
+  /feedback/outliers:
+    get:
+      tags:
+        - Feedback
+      summary: Get outlier clips
+      description: Get clips with exceptional performance (positive or negative)
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [all, positive, negative]
+            default: all
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 10
+            minimum: 1
+            maximum: 100
+      responses:
+        '200':
+          description: Outliers retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  outliers:
+                    type: array
+                    items:
+                      type: object
+                  analysis_metadata:
+                    type: object
+
+  /feedback/triggers/manual:
+    post:
+      tags:
+        - Feedback
+      summary: Trigger learning update
+      description: Manually trigger a learning system update
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - reason
+              properties:
+                reason:
+                  type: string
+                user_id:
+                  type: string
+                force_retrain:
+                  type: boolean
+                  default: false
+      responses:
+        '200':
+          description: Trigger initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trigger_id:
+                    type: string
+                  status:
+                    type: string
+
+  /feedback/triggers/history:
+    get:
+      tags:
+        - Feedback
+      summary: Get trigger history
+      description: Get history of learning system triggers
+      responses:
+        '200':
+          description: Trigger history retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  triggers:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        trigger_id:
+                          type: string
+                        reason:
+                          type: string
+                        timestamp:
+                          type: string
+                          format: date-time
+                        status:
+                          type: string
+
+  /feedback/insights/learning:
+    get:
+      tags:
+        - Feedback
+      summary: Get learning insights
+      description: Get insights from the learning system
+      responses:
+        '200':
+          description: Learning insights retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  insights:
+                    type: object
+                  model_metrics:
+                    type: object
+                  recommendations:
+                    type: array
+                    items:
+                      type: string
+
+  /feedback/metrics/processing:
+    get:
+      tags:
+        - Feedback
+      summary: Get metrics processing status
+      description: Get status of metrics processing pipeline
+      responses:
+        '200':
+          description: Processing status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  queue_size:
+                    type: integer
+                  processing_rate:
+                    type: number
+                  last_processed:
+                    type: string
+                    format: date-time
+
+  # Video Intake Endpoints
+  /video-intake/analyze:
+    post:
+      tags:
+        - Video Intake
+      summary: Analyze video intake
+      description: Perform initial video analysis and metadata extraction
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                content_type:
+                  type: string
+                  description: Content type hint
+                quality_threshold:
+                  type: number
+                  description: Minimum quality threshold
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      video_id:
+                        type: string
+                      metadata:
+                        type: object
+                      quality_metrics:
+                        type: object
+                      recommendations:
+                        type: array
+                        items:
+                          type: string
+
+  /video-intake/analyze-url:
+    post:
+      tags:
+        - Video Intake
+      summary: Analyze video from URL
+      description: Analyze video from remote URL
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - video_url
+              properties:
+                video_url:
+                  type: string
+                  format: uri
+                headers:
+                  type: object
+                  description: Additional headers for URL request
+      responses:
+        '200':
+          description: Analysis started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  job_id:
+                    type: string
+                  status:
+                    type: string
+
+  /video-intake/batch-analyze:
+    post:
+      tags:
+        - Video Intake
+      summary: Batch analyze videos
+      description: Analyze multiple videos in batch
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_files
+              properties:
+                video_files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                batch_options:
+                  type: string
+                  description: JSON string of batch processing options
+      responses:
+        '200':
+          description: Batch processing started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id:
+                    type: string
+                  total_videos:
+                    type: integer
+                  status:
+                    type: string
+
+  /video-intake/similar/{video_id}:
+    get:
+      tags:
+        - Video Intake
+      summary: Find similar videos
+      description: Find videos similar to the given video
+      parameters:
+        - name: video_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Similar videos found
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  similar_videos:
+                    type: array
+                    items:
+                      type: object
+
+  /video-intake/content-types:
+    get:
+      tags:
+        - Video Intake
+      summary: Get supported content types
+      description: Get list of supported video content types
+      responses:
+        '200':
+          description: Content types retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content_types:
+                    type: array
+                    items:
+                      type: string
+
+  /video-intake/optimization-tips/{content_type}:
+    get:
+      tags:
+        - Video Intake
+      summary: Get optimization tips
+      description: Get optimization tips for specific content type
+      parameters:
+        - name: content_type
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Optimization tips retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  tips:
+                    type: array
+                    items:
+                      type: string
+
+  # Face Emotion Analysis Endpoints
+  /face-emotion/analyze:
+    post:
+      tags:
+        - Face Emotion Analysis
+      summary: Analyze faces and emotions
+      description: Detect faces and analyze emotions in video
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                detection_threshold:
+                  type: number
+                  description: Face detection confidence threshold
+                emotion_analysis:
+                  type: boolean
+                  description: Enable emotion analysis
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      faces_detected:
+                        type: integer
+                      emotions:
+                        type: array
+                        items:
+                          type: object
+                      timeline:
+                        type: array
+                        items:
+                          type: object
+
+  /face-emotion/learn:
+    post:
+      tags:
+        - Face Emotion Analysis
+      summary: Submit learning data
+      description: Submit feedback for emotion analysis learning
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - analysis_id
+                - corrections
+              properties:
+                analysis_id:
+                  type: string
+                corrections:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Learning data submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  learning_id:
+                    type: string
+
+  /face-emotion/insights/{platform}:
+    get:
+      tags:
+        - Face Emotion Analysis
+      summary: Get platform insights
+      description: Get emotion analysis insights for specific platform
+      parameters:
+        - name: platform
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Platform insights retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  insights:
+                    type: object
+                  trends:
+                    type: array
+                    items:
+                      type: object
+
+  /face-emotion/security/status:
+    get:
+      tags:
+        - Face Emotion Analysis
+      summary: Get security status
+      description: Get security status of face emotion analysis system
+      responses:
+        '200':
+          description: Security status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  last_audit:
+                    type: string
+                    format: date-time
+                  issues:
+                    type: array
+                    items:
+                      type: object
+
+  /face-emotion/security/cleanup:
+    post:
+      tags:
+        - Face Emotion Analysis
+      summary: Security cleanup
+      description: Perform security cleanup of temporary data
+      responses:
+        '200':
+          description: Cleanup completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  cleaned_items:
+                    type: integer
+
+  /face-emotion/health:
+    get:
+      tags:
+        - Face Emotion Analysis
+      summary: Health check
+      description: Check health of face emotion analysis system
+      responses:
+        '200':
+          description: Health status
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  uptime:
+                    type: number
+                  version:
+                    type: string
+
+  # Contextual Transcription Endpoints
+  /transcription/transcribe:
+    post:
+      tags:
+        - Transcription
+      summary: Transcribe audio
+      description: Generate contextual transcription of video audio
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                language:
+                  type: string
+                  description: Target language for transcription
+                include_timestamps:
+                  type: boolean
+                  description: Include word-level timestamps
+      responses:
+        '200':
+          description: Transcription completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      transcription:
+                        type: string
+                      confidence:
+                        type: number
+                      segments:
+                        type: array
+                        items:
+                          type: object
+
+  /transcription/analyze:
+    post:
+      tags:
+        - Transcription
+      summary: Analyze transcription
+      description: Analyze transcription for content insights
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - transcription
+              properties:
+                transcription:
+                  type: string
+                analysis_types:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  analysis:
+                    type: object
+
+  /transcription/vocabulary/{language}:
+    get:
+      tags:
+        - Transcription
+      summary: Get vocabulary
+      description: Get vocabulary for specific language
+      parameters:
+        - name: language
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Vocabulary retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  vocabulary:
+                    type: array
+                    items:
+                      type: string
+                  total_words:
+                    type: integer
+
+  /transcription/vocabulary/custom:
+    post:
+      tags:
+        - Transcription
+      summary: Add custom vocabulary
+      description: Add custom vocabulary terms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - words
+              properties:
+                words:
+                  type: array
+                  items:
+                    type: string
+                language:
+                  type: string
+      responses:
+        '200':
+          description: Vocabulary added
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  added_count:
+                    type: integer
+
+  /transcription/security/audit:
+    get:
+      tags:
+        - Transcription
+      summary: Security audit
+      description: Get security audit information
+      responses:
+        '200':
+          description: Audit information retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  audit_results:
+                    type: object
+                  recommendations:
+                    type: array
+                    items:
+                      type: string
+
+  /transcription/session:
+    delete:
+      tags:
+        - Transcription
+      summary: Clear session
+      description: Clear transcription session data
+      responses:
+        '200':
+          description: Session cleared
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+
+  # Monitoring Endpoints
+  /monitoring/health:
+    get:
+      tags:
+        - Monitoring
+      summary: System health check
+      description: Check overall system health and status
+      responses:
+        '200':
+          description: Health status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  uptime:
+                    type: number
+                  version:
+                    type: string
+                  services:
+                    type: object
+
+  /monitoring/dashboard/overview:
+    get:
+      tags:
+        - Monitoring
+      summary: Dashboard overview
+      description: Get system overview for monitoring dashboard
+      responses:
+        '200':
+          description: Overview data retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  metrics:
+                    type: object
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                  performance:
+                    type: object
+
+  /monitoring/metrics/current:
+    get:
+      tags:
+        - Monitoring
+      summary: Current metrics
+      description: Get current system metrics
+      responses:
+        '200':
+          description: Current metrics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  cpu_usage:
+                    type: number
+                  memory_usage:
+                    type: number
+                  disk_usage:
+                    type: number
+                  active_jobs:
+                    type: integer
+
+  /monitoring/metrics/historical:
+    get:
+      tags:
+        - Monitoring
+      summary: Historical metrics
+      description: Get historical system metrics
+      parameters:
+        - name: time_range
+          in: query
+          schema:
+            type: string
+            enum: [1h, 24h, 7d, 30d]
+            default: 24h
+      responses:
+        '200':
+          description: Historical metrics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  time_series:
+                    type: array
+                    items:
+                      type: object
+                  summary:
+                    type: object
+
+  /monitoring/trends/analysis:
+    get:
+      tags:
+        - Monitoring
+      summary: Trend analysis
+      description: Get trend analysis for system metrics
+      responses:
+        '200':
+          description: Trend analysis retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  trends:
+                    type: object
+                  predictions:
+                    type: object
+                  insights:
+                    type: array
+                    items:
+                      type: string
+
+  /monitoring/sla/status:
+    get:
+      tags:
+        - Monitoring
+      summary: SLA status
+      description: Get service level agreement status
+      responses:
+        '200':
+          description: SLA status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sla_metrics:
+                    type: object
+                  uptime:
+                    type: number
+                  availability:
+                    type: number
+
+  /monitoring/alerts/active:
+    get:
+      tags:
+        - Monitoring
+      summary: Active alerts
+      description: Get list of active system alerts
+      responses:
+        '200':
+          description: Active alerts retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  alerts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        severity:
+                          type: string
+                        message:
+                          type: string
+                        timestamp:
+                          type: string
+                          format: date-time
+
+  # Platform Intelligence Endpoints
+  /platform-intelligence/analysis:
+    post:
+      tags:
+        - Platform Intelligence
+      summary: Platform analysis
+      description: Analyze content for platform-specific optimization
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_file
+              properties:
+                video_file:
+                  type: string
+                  format: binary
+                target_platforms:
+                  type: array
+                  items:
+                    type: string
+                content_type:
+                  type: string
+      responses:
+        '200':
+          description: Analysis completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  analysis_id:
+                    type: string
+                  platform_recommendations:
+                    type: object
+                  optimization_suggestions:
+                    type: array
+                    items:
+                      type: object
+
+  /platform-intelligence/analysis/batch:
+    post:
+      tags:
+        - Platform Intelligence
+      summary: Batch platform analysis
+      description: Analyze multiple videos for platform optimization
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - video_files
+              properties:
+                video_files:
+                  type: array
+                  items:
+                    type: string
+                    format: binary
+                target_platforms:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        '200':
+          description: Batch analysis started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  batch_id:
+                    type: string
+                  total_videos:
+                    type: integer
+                  estimated_completion:
+                    type: string
+                    format: date-time
+
+  /platform-intelligence/optimization:
+    post:
+      tags:
+        - Platform Intelligence
+      summary: Platform optimization
+      description: Optimize content for specific platforms
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - analysis_id
+                - target_platform
+              properties:
+                analysis_id:
+                  type: string
+                target_platform:
+                  type: string
+                optimization_level:
+                  type: string
+                  enum: [light, standard, aggressive]
+      responses:
+        '200':
+          description: Optimization completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  optimization_id:
+                    type: string
+                  optimized_content:
+                    type: object
+                  performance_predictions:
+                    type: object
+
+  /platform-intelligence/trends/predict:
+    post:
+      tags:
+        - Platform Intelligence
+      summary: Predict trends
+      description: Predict platform trends for content optimization
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - platform
+                - content_features
+              properties:
+                platform:
+                  type: string
+                content_features:
+                  type: object
+                time_horizon:
+                  type: string
+                  enum: [1d, 7d, 30d]
+      responses:
+        '200':
+          description: Trend predictions generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  predictions:
+                    type: object
+                  confidence:
+                    type: number
+                  recommendations:
+                    type: array
+                    items:
+                      type: string
+
+  /platform-intelligence/system/status:
+    get:
+      tags:
+        - Platform Intelligence
+      summary: System status
+      description: Get platform intelligence system status
+      responses:
+        '200':
+          description: System status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  active_models:
+                    type: integer
+                  processing_queue:
+                    type: integer
+                  last_model_update:
+                    type: string
+                    format: date-time
+
+  /platform-intelligence/system/metrics:
+    get:
+      tags:
+        - Platform Intelligence
+      summary: System metrics
+      description: Get platform intelligence system metrics
+      responses:
+        '200':
+          description: System metrics retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  performance_metrics:
+                    type: object
+                  model_accuracy:
+                    type: object
+                  processing_times:
+                    type: object
+
+  /platform-intelligence/tasks/submit:
+    post:
+      tags:
+        - Platform Intelligence
+      summary: Submit task
+      description: Submit a platform intelligence processing task
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - task_type
+                - parameters
+              properties:
+                task_type:
+                  type: string
+                  enum: [analysis, optimization, prediction]
+                parameters:
+                  type: object
+                priority:
+                  type: string
+                  enum: [low, normal, high]
+                  default: normal
+      responses:
+        '200':
+          description: Task submitted
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task_id:
+                    type: string
+                  status:
+                    type: string
+                  queue_position:
+                    type: integer
+
+  /platform-intelligence/tasks/{task_id}:
+    get:
+      tags:
+        - Platform Intelligence
+      summary: Get task status
+      description: Get status of a platform intelligence task
+      parameters:
+        - name: task_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Task status retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  task_id:
+                    type: string
+                  status:
+                    type: string
+                  progress:
+                    type: number
+                  result:
+                    type: object
+                    nullable: true
+                  error:
+                    type: string
+                    nullable: true
+
+  /platform-intelligence/integration/webhook:
+    post:
+      tags:
+        - Platform Intelligence
+      summary: Integration webhook
+      description: Webhook endpoint for platform integrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                event_type:
+                  type: string
+                data:
+                  type: object
+                timestamp:
+                  type: string
+                  format: date-time
+      responses:
+        '200':
+          description: Webhook processed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  processed:
+                    type: boolean
+
+  /platform-intelligence/integration/platforms:
+    get:
+      tags:
+        - Platform Intelligence
+      summary: Get integrated platforms
+      description: Get list of integrated platforms and their capabilities
+      responses:
+        '200':
+          description: Integrated platforms retrieved
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  platforms:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        capabilities:
+                          type: array
+                          items:
+                            type: string
+                        status:
+                          type: string
+
+  /platform-intelligence/export/intelligence:
+    get:
+      tags:
+        - Platform Intelligence
+      summary: Export intelligence data
+      description: Export platform intelligence data and insights
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [json, csv, xlsx]
+            default: json
+        - name: date_range
+          in: query
+          schema:
+            type: string
+            description: Date range in ISO format
+      responses:
+        '200':
+          description: Intelligence data exported
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  export_id:
+                    type: string
+                  download_url:
+                    type: string
+                  expires_at:
+                    type: string
+                    format: date-time
+
+  # Edge Functions (Supabase-compatible)
+  /functions/v1/process-video:
+    post:
+      tags:
+        - Edge Functions
+      summary: Process video (Edge Function)
+      description: Process video through AI pipeline via edge function
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - video_id
+                - video_path
+              properties:
+                video_id:
+                  type: string
+                video_path:
+                  type: string
+      responses:
+        '200':
+          description: Processing initiated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  video_id:
+                    type: string
+                  result:
+                    type: object
+
+  /functions/v1/recognize-patterns:
+    post:
+      tags:
+        - Edge Functions
+      summary: Recognize patterns
+      description: Detect patterns in video frames
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - frames
+              properties:
+                frames:
+                  type: array
+                  items:
+                    type: object
+      responses:
+        '200':
+          description: Patterns detected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  patterns:
+                    type: array
+                    items:
+                      type: object
+
+  /functions/v1/moderate-content:
+    post:
+      tags:
+        - Edge Functions
+      summary: Moderate content
+      description: Check content for safety and compliance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: object
+                type:
+                  type: string
+                  default: video
+      responses:
+        '200':
+          description: Moderation completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  moderation:
+                    type: object
+
+  /functions/v1/predict-viral-score:
+    post:
+      tags:
+        - Edge Functions
+      summary: Predict viral score
+      description: Calculate viral potential score for video features
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - features
+              properties:
+                features:
+                  type: object
+      responses:
+        '200':
+          description: Score calculated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  viral_score:
+                    type: number
+                  confidence:
+                    type: number
+
+  /functions/v1/ml-inference:
+    post:
+      tags:
+        - Edge Functions
+      summary: ML inference
+      description: Run inference on various ML models
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - model_type
+                - input_data
+              properties:
+                model_type:
+                  type: string
+                  enum: [scene_detection, audio_analysis, pattern_recognition, content_moderation, viral_prediction]
+                input_data:
+                  type: object
+      responses:
+        '200':
+          description: Inference completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                  model_type:
+                    type: string
+                  results:
+                    type: object
+                  confidence_score:
+                    type: number
+                  processing_time_ms:
+                    type: integer
+
+tags:
+  - name: Video Processing
+    description: Complete video processing pipeline operations
+  - name: Clip Selection
+    description: AI-powered clip selection and optimization
+  - name: Visual Learning
+    description: Visual learning system for quality optimization
+  - name: Feedback
+    description: Performance feedback and rating system
+  - name: Video Intake
+    description: Video intake and initial analysis
+  - name: Face Emotion Analysis
+    description: Face detection and emotion analysis
+  - name: Transcription
+    description: Audio transcription and analysis
+  - name: Edge Functions
+    description: Supabase-compatible edge functions for AI operations
+  - name: Monitoring
+    description: System monitoring and health checks
+  - name: Platform Intelligence
+    description: Platform-specific optimization and intelligence

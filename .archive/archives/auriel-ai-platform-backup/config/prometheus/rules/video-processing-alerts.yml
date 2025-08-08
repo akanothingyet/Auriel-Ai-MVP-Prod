@@ -1,0 +1,266 @@
+# Video Processing Alert Rules for Auriel AI Platform
+# Critical alerts for video processing pipeline and infrastructure
+
+groups:
+  - name: video_processing
+    interval: 15s
+    rules:
+      # High Priority - Video Processing Alerts
+      - alert: VideoProcessingServiceDown
+        expr: up{job=~"ai-video-processor|upload-handler|video-queue-manager"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: video-processing
+        annotations:
+          summary: "Video processing service {{ $labels.job }} is down"
+          description: "Video processing service {{ $labels.job }} has been down for more than 1 minute"
+          runbook_url: "https://docs.aurielai.com/runbooks/video-processing-down"
+
+      - alert: VideoProcessingQueueBacklog
+        expr: video_processing_queue_size > 10
+        for: 5m
+        labels:
+          severity: warning
+          component: video-processing
+        annotations:
+          summary: "Video processing queue has {{ $value }} pending jobs"
+          description: "Video processing queue has been backed up with {{ $value }} jobs for more than 5 minutes"
+
+      - alert: VideoProcessingHighFailureRate
+        expr: rate(processed_videos_total{status="error"}[5m]) / rate(processed_videos_total[5m]) > 0.1
+        for: 3m
+        labels:
+          severity: critical
+          component: video-processing
+        annotations:
+          summary: "High video processing failure rate: {{ $value | humanizePercentage }}"
+          description: "Video processing failure rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      - alert: VideoProcessingSlowResponse
+        expr: histogram_quantile(0.95, rate(video_processing_seconds_bucket[5m])) > 1800
+        for: 5m
+        labels:
+          severity: warning
+          component: video-processing
+        annotations:
+          summary: "Slow video processing response time"
+          description: "95th percentile video processing time is {{ $value }}s over the last 5 minutes"
+
+      # Upload System Alerts
+      - alert: UploadServiceDown
+        expr: up{job="upload-handler"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: upload
+        annotations:
+          summary: "Upload handler service is down"
+          description: "Upload handler service has been down for more than 1 minute"
+
+      - alert: HighUploadFailureRate
+        expr: rate(uploaded_files_total{status="error"}[5m]) / rate(uploaded_files_total[5m]) > 0.05
+        for: 3m
+        labels:
+          severity: warning
+          component: upload
+        annotations:
+          summary: "High upload failure rate: {{ $value | humanizePercentage }}"
+          description: "Upload failure rate is {{ $value | humanizePercentage }} over the last 5 minutes"
+
+      - alert: SlowUploadSpeed
+        expr: histogram_quantile(0.90, rate(upload_duration_seconds_bucket[10m])) > 600
+        for: 5m
+        labels:
+          severity: warning
+          component: upload
+        annotations:
+          summary: "Slow upload speeds detected"
+          description: "90th percentile upload time is {{ $value }}s over the last 10 minutes"
+
+      - alert: TooManyActiveUploads
+        expr: active_uploads > 50
+        for: 2m
+        labels:
+          severity: warning
+          component: upload
+        annotations:
+          summary: "Too many concurrent uploads: {{ $value }}"
+          description: "Number of active uploads ({{ $value }}) is approaching system limits"
+
+  - name: infrastructure
+    interval: 30s
+    rules:
+      # Database Alerts
+      - alert: PostgreSQLDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: "PostgreSQL database is down"
+          description: "PostgreSQL database has been down for more than 1 minute"
+
+      - alert: PostgreSQLHighConnections
+        expr: pg_stat_database_numbackends / pg_settings_max_connections * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "PostgreSQL connection usage is high: {{ $value }}%"
+          description: "PostgreSQL connection usage has been above 80% for more than 5 minutes"
+
+      - alert: PostgreSQLSlowQueries
+        expr: rate(pg_stat_statements_mean_time[5m]) > 1000
+        for: 3m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: "PostgreSQL slow queries detected"
+          description: "Average query time is {{ $value }}ms over the last 5 minutes"
+
+      # Redis Cluster Alerts
+      - alert: RedisNodeDown
+        expr: up{job="redis-cluster"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: cache
+        annotations:
+          summary: "Redis node {{ $labels.instance }} is down"
+          description: "Redis node {{ $labels.instance }} has been down for more than 1 minute"
+
+      - alert: RedisHighMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Redis memory usage is high: {{ $value }}%"
+          description: "Redis memory usage on {{ $labels.instance }} has been above 90% for more than 5 minutes"
+
+      - alert: RedisLowCacheHitRate
+        expr: rate(redis_keyspace_hits_total[5m]) / (rate(redis_keyspace_hits_total[5m]) + rate(redis_keyspace_misses_total[5m])) < 0.8
+        for: 10m
+        labels:
+          severity: warning
+          component: cache
+        annotations:
+          summary: "Redis cache hit rate is low: {{ $value | humanizePercentage }}"
+          description: "Redis cache hit rate has been below 80% for more than 10 minutes"
+
+  - name: storage
+    interval: 30s
+    rules:
+      # Storage Alerts
+      - alert: StorageServiceDown
+        expr: up{job=~"supabase-storage|minio"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          component: storage
+        annotations:
+          summary: "Storage service {{ $labels.job }} is down"
+          description: "Storage service {{ $labels.job }} has been down for more than 2 minutes"
+
+      - alert: HighStorageUsage
+        expr: (storage_used_bytes / storage_total_bytes) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: storage
+        annotations:
+          summary: "Storage usage is high: {{ $value }}%"
+          description: "Storage usage has been above 85% for more than 5 minutes"
+
+      - alert: StorageWriteErrors
+        expr: rate(storage_errors_total{operation="write"}[5m]) > 0.01
+        for: 3m
+        labels:
+          severity: warning
+          component: storage
+        annotations:
+          summary: "Storage write errors detected"
+          description: "Storage write error rate is {{ $value }} per second over the last 5 minutes"
+
+  - name: realtime
+    interval: 15s
+    rules:
+      # WebSocket and Real-time Alerts
+      - alert: WebSocketServiceDown
+        expr: up{job="websocket-server"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          component: realtime
+        annotations:
+          summary: "WebSocket service is down"
+          description: "WebSocket service has been down for more than 1 minute"
+
+      - alert: TooManyWebSocketConnections
+        expr: websocket_connected_clients > 10000
+        for: 5m
+        labels:
+          severity: warning
+          component: realtime
+        annotations:
+          summary: "High number of WebSocket connections: {{ $value }}"
+          description: "Number of WebSocket connections is approaching system limits"
+
+      - alert: WebSocketMessageBacklog
+        expr: rate(websocket_messages_received_total[1m]) - rate(websocket_messages_sent_total[1m]) > 100
+        for: 2m
+        labels:
+          severity: warning
+          component: realtime
+        annotations:
+          summary: "WebSocket message processing backlog"
+          description: "WebSocket messages are backing up with {{ $value }} messages per minute"
+
+  - name: system_resources
+    interval: 30s
+    rules:
+      # System Resource Alerts
+      - alert: HighCPUUsage
+        expr: 100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 90
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High CPU usage: {{ $value }}%"
+          description: "CPU usage has been above 90% for more than 5 minutes on {{ $labels.instance }}"
+
+      - alert: HighMemoryUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 90
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "High memory usage: {{ $value }}%"
+          description: "Memory usage has been above 90% for more than 5 minutes on {{ $labels.instance }}"
+
+      - alert: LowDiskSpace
+        expr: (1 - (node_filesystem_avail_bytes / node_filesystem_size_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: "Low disk space: {{ $value }}%"
+          description: "Disk usage has been above 85% for more than 5 minutes on {{ $labels.instance }}"
+
+      - alert: ContainerRestartLoop
+        expr: rate(container_last_seen[5m]) * 60 * 5 > 3
+        for: 5m
+        labels:
+          severity: warning
+          component: containers
+        annotations:
+          summary: "Container {{ $labels.name }} is restarting frequently"
+          description: "Container {{ $labels.name }} has restarted {{ $value }} times in the last 5 minutes"

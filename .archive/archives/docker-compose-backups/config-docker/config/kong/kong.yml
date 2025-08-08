@@ -1,0 +1,176 @@
+_format_version: "2.1"
+_transform: true
+
+services:
+  - name: auth
+    url: http://auth:9999
+    plugins:
+      - name: cors
+    routes:
+      - name: auth-all
+        strip_path: true
+        paths:
+          - /auth/v1/
+
+  - name: rest
+    url: http://rest:3000
+    plugins:
+      - name: cors
+      - name: key-auth
+        config:
+          hide_credentials: false
+    routes:
+      - name: rest-all
+        strip_path: true
+        paths:
+          - /rest/v1/
+
+  - name: realtime
+    url: http://realtime:4000
+    plugins:
+      - name: cors
+    routes:
+      - name: realtime-all
+        strip_path: true
+        paths:
+          - /realtime/v1/
+
+  - name: storage
+    url: http://storage:5000
+    plugins:
+      - name: cors
+    routes:
+      - name: storage-all
+        strip_path: true
+        paths:
+          - /storage/v1/
+
+  - name: edge-functions
+    url: http://edge-runtime:9000
+    plugins:
+      - name: cors
+    routes:
+      - name: functions-all
+        strip_path: true
+        paths:
+          - /functions/v1/
+
+  - name: meta
+    url: http://meta:8080
+    routes:
+      - name: meta-all
+        strip_path: true
+        paths:
+          - /pg/
+
+  # AI Orchestration Service - Core of 52 AI Systems
+  - name: ai-orchestration
+    url: http://ai-orchestration:8001
+    plugins:
+      - name: cors
+    routes:
+      - name: ai-orchestration-all
+        strip_path: false
+        paths:
+          - /ai/
+          - /ai/orchestration/
+          - /ai/systems/
+          - /ai/process/
+          - /ai/analyze/
+      - name: ai-health
+        strip_path: false
+        paths:
+          - /ai/health
+
+  # MCP Server for Claude Code Integration
+  - name: mcp-server
+    url: http://mcp-server:8080
+    plugins:
+      - name: cors
+    routes:
+      - name: mcp-all
+        strip_path: true
+        paths:
+          - /mcp/
+
+  # Video Processing Services
+  - name: video-processor
+    url: http://ai-video-processor:8000
+    plugins:
+      - name: cors
+    routes:
+      - name: video-all
+        strip_path: false
+        paths:
+          - /video/
+
+  - name: video-queue
+    url: http://video-queue-manager:3000
+    plugins:
+      - name: cors
+    routes:
+      - name: queue-all
+        strip_path: false
+        paths:
+          - /queue/
+
+  # WebSocket Server
+  - name: websocket
+    url: http://websocket-server:8080
+    plugins:
+      - name: cors
+    routes:
+      - name: websocket-all
+        strip_path: false
+        paths:
+          - /ws/
+
+  # Directus Control Plane
+  - name: directus
+    url: http://directus:8055
+    plugins:
+      - name: cors
+    routes:
+      - name: directus-all
+        strip_path: false
+        paths:
+          - /directus/
+          - /admin/
+          - /server/
+
+consumers:
+  - username: anon
+    keyauth_credentials:
+      - key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0
+  - username: service_role
+    keyauth_credentials:
+      - key: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImV4cCI6MTk4MzgxMjk5Nn0.EGIM96RAZx35lJzdJsyH-qQwv8Hdp7fsn3W0YpN81IU
+
+plugins:
+  - name: cors
+    config:
+      origins:
+        - "*"
+      methods:
+        - GET
+        - HEAD
+        - PUT
+        - PATCH
+        - POST
+        - DELETE
+      headers:
+        - Accept
+        - Accept-Version
+        - Content-Length
+        - Content-MD5
+        - Content-Type
+        - Date
+        - X-Auth-Token
+        - Authorization
+        - X-Forwarded-For
+        - X-Forwarded-Proto
+        - X-Forwarded-Port
+      exposed_headers:
+        - X-Auth-Token
+      credentials: true
+      max_age: 3600

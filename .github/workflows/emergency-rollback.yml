@@ -1,0 +1,445 @@
+name: Emergency Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      rollback_type:
+        description: 'Type of rollback to perform'
+        required: true
+        type: choice
+        options:
+          - migration
+          - application
+          - full_system
+          - backup_restore
+      environment:
+        description: 'Target environment'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      target:
+        description: 'Target (migration name, version, or backup file)'
+        required: false
+        type: string
+      reason:
+        description: 'Reason for emergency rollback'
+        required: true
+        type: string
+      skip_safety_checks:
+        description: 'Skip safety checks (EMERGENCY ONLY)'
+        required: false
+        default: false
+        type: boolean
+      notify_team:
+        description: 'Notify team immediately'
+        required: false
+        default: true
+        type: boolean
+
+env:
+  EMERGENCY_TIMEOUT: 600  # 10 minutes
+  NOTIFICATION_CHANNELS: "slack,email,pagerduty"
+
+jobs:
+  emergency-validation:
+    runs-on: ubuntu-latest
+    outputs:
+      rollback-approved: ${{ steps.validation.outputs.approved }}
+      rollback-plan: ${{ steps.validation.outputs.plan }}
+      
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install emergency tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install psycopg2-binary pyyaml requests
+    
+    - name: Emergency validation
+      id: validation
+      run: |
+        python scripts/emergency/validate_emergency_rollback.py \
+          --rollback-type ${{ github.event.inputs.rollback_type }} \
+          --environment ${{ github.event.inputs.environment }} \
+          --target "${{ github.event.inputs.target }}" \
+          --reason "${{ github.event.inputs.reason }}" \
+          --skip-safety-checks ${{ github.event.inputs.skip_safety_checks }}
+    
+    - name: Send emergency notification
+      if: github.event.inputs.notify_team == 'true'
+      run: |
+        python scripts/emergency/send_emergency_notification.py \
+          --type rollback_initiated \
+          --environment ${{ github.event.inputs.environment }} \
+          --rollback-type ${{ github.event.inputs.rollback_type }} \
+          --reason "${{ github.event.inputs.reason }}" \
+          --initiated-by ${{ github.actor }} \
+          --workflow-url ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+  migration-rollback:
+    needs: emergency-validation
+    if: |
+      needs.emergency-validation.outputs.rollback-approved == 'true' &&
+      github.event.inputs.rollback_type == 'migration'
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    
+    - name: Enable emergency maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action enable \
+          --message "Emergency rollback in progress" \
+          --duration 30
+    
+    - name: Create emergency backup
+      run: |
+        python scripts/migration/backup_database.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --backup-name "emergency_pre_rollback_$(date +%Y%m%d_%H%M%S)" \
+          --timeout 300 \
+          --quick-backup
+    
+    - name: Execute migration rollback
+      run: |
+        python scripts/migration/rollback_migrations.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --rollback-type migration \
+          --target "${{ github.event.inputs.target }}" \
+          --timeout ${{ env.EMERGENCY_TIMEOUT }} \
+          ${{ github.event.inputs.skip_safety_checks == 'true' && '--skip-safety-checks' || '' }}
+    
+    - name: Verify rollback success
+      run: |
+        python scripts/migration/verify_migrations.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --check-constraints \
+          --check-performance \
+          --timeout 120
+    
+    - name: Disable maintenance mode
+      if: always()
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action disable
+
+  application-rollback:
+    needs: emergency-validation
+    if: |
+      needs.emergency-validation.outputs.rollback-approved == 'true' &&
+      github.event.inputs.rollback_type == 'application'
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up deployment tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    
+    - name: Enable emergency maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action enable \
+          --message "Emergency application rollback in progress" \
+          --duration 20
+    
+    - name: Stop current application
+      run: |
+        python scripts/deployment/stop_application.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --graceful-shutdown-timeout 30
+    
+    - name: Rollback to previous version
+      run: |
+        python scripts/deployment/rollback_application.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --target-version "${{ github.event.inputs.target }}" \
+          --timeout ${{ env.EMERGENCY_TIMEOUT }} \
+          --emergency-mode
+    
+    - name: Verify application health
+      run: |
+        python scripts/deployment/verify_deployment.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 120 \
+          --check-all-services \
+          --check-error-rates
+    
+    - name: Disable maintenance mode
+      if: always()
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action disable
+
+  backup-restore:
+    needs: emergency-validation
+    if: |
+      needs.emergency-validation.outputs.rollback-approved == 'true' &&
+      github.event.inputs.rollback_type == 'backup_restore'
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    
+    - name: Enable emergency maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action enable \
+          --message "Emergency database restore in progress" \
+          --duration 45
+    
+    - name: Stop all services
+      run: |
+        python scripts/deployment/stop_all_services.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 60
+    
+    - name: Create current state backup
+      run: |
+        python scripts/migration/backup_database.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --backup-name "emergency_current_state_$(date +%Y%m%d_%H%M%S)" \
+          --timeout 300 \
+          --quick-backup
+    
+    - name: Execute backup restore
+      run: |
+        python scripts/migration/rollback_migrations.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --rollback-type backup \
+          --use-backup "${{ github.event.inputs.target }}" \
+          --timeout ${{ env.EMERGENCY_TIMEOUT }} \
+          --verify-rollback \
+          ${{ github.event.inputs.skip_safety_checks == 'true' && '--skip-safety-checks' || '' }}
+    
+    - name: Start services
+      run: |
+        python scripts/deployment/start_all_services.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 300 \
+          --wait-for-health-checks
+    
+    - name: Verify system health
+      run: |
+        python scripts/deployment/verify_deployment.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 300 \
+          --check-all-services \
+          --check-database-integrity \
+          --check-performance-metrics
+    
+    - name: Disable maintenance mode
+      if: always()
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action disable
+
+  full-system-rollback:
+    needs: emergency-validation
+    if: |
+      needs.emergency-validation.outputs.rollback-approved == 'true' &&
+      github.event.inputs.rollback_type == 'full_system'
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up emergency tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+    
+    - name: Enable emergency maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action enable \
+          --message "Emergency full system rollback in progress" \
+          --duration 60
+    
+    - name: Create full system backup
+      run: |
+        python scripts/emergency/create_full_system_backup.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --backup-name "emergency_full_backup_$(date +%Y%m%d_%H%M%S)" \
+          --include-volumes \
+          --include-configs \
+          --timeout 600
+    
+    - name: Stop all services
+      run: |
+        python scripts/deployment/stop_all_services.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --force-stop \
+          --timeout 120
+    
+    - name: Rollback database
+      run: |
+        python scripts/migration/rollback_migrations.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --rollback-type backup \
+          --use-backup "${{ github.event.inputs.target }}" \
+          --timeout 900 \
+          --skip-safety-checks
+    
+    - name: Rollback application
+      run: |
+        python scripts/deployment/rollback_application.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --target-version "last-known-good" \
+          --timeout 600 \
+          --emergency-mode \
+          --rollback-configs
+    
+    - name: Start core services
+      run: |
+        python scripts/deployment/start_core_services.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 300 \
+          --wait-for-database \
+          --wait-for-cache
+    
+    - name: Verify core functionality
+      run: |
+        python scripts/emergency/verify_core_functionality.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 300 \
+          --check-database \
+          --check-api \
+          --check-authentication
+    
+    - name: Start remaining services
+      run: |
+        python scripts/deployment/start_all_services.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 600 \
+          --wait-for-health-checks
+    
+    - name: Comprehensive system verification
+      run: |
+        python scripts/deployment/verify_deployment.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --timeout 600 \
+          --check-all-services \
+          --check-database-integrity \
+          --check-performance-metrics \
+          --run-smoke-tests
+    
+    - name: Disable maintenance mode
+      if: always()
+      run: |
+        python scripts/deployment/maintenance_mode.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --action disable
+
+  post-rollback-actions:
+    needs: [migration-rollback, application-rollback, backup-restore, full-system-rollback]
+    if: always()
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up notification tools
+      run: |
+        python -m pip install --upgrade pip
+        pip install pyyaml requests
+    
+    - name: Determine rollback status
+      id: status
+      run: |
+        if [[ "${{ needs.migration-rollback.result }}" == "success" ]] || \
+           [[ "${{ needs.application-rollback.result }}" == "success" ]] || \
+           [[ "${{ needs.backup-restore.result }}" == "success" ]] || \
+           [[ "${{ needs.full-system-rollback.result }}" == "success" ]]; then
+          echo "rollback_status=success" >> $GITHUB_OUTPUT
+        else
+          echo "rollback_status=failed" >> $GITHUB_OUTPUT
+        fi
+    
+    - name: Send rollback completion notification
+      run: |
+        python scripts/emergency/send_emergency_notification.py \
+          --type rollback_completed \
+          --environment ${{ github.event.inputs.environment }} \
+          --rollback-type ${{ github.event.inputs.rollback_type }} \
+          --status ${{ steps.status.outputs.rollback_status }} \
+          --reason "${{ github.event.inputs.reason }}" \
+          --initiated-by ${{ github.actor }} \
+          --workflow-url ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    
+    - name: Create incident report
+      run: |
+        python scripts/emergency/create_incident_report.py \
+          --rollback-type ${{ github.event.inputs.rollback_type }} \
+          --environment ${{ github.event.inputs.environment }} \
+          --status ${{ steps.status.outputs.rollback_status }} \
+          --reason "${{ github.event.inputs.reason }}" \
+          --workflow-id ${{ github.run_id }} \
+          --initiated-by ${{ github.actor }}
+    
+    - name: Schedule post-incident review
+      if: steps.status.outputs.rollback_status == 'success'
+      run: |
+        python scripts/emergency/schedule_post_incident_review.py \
+          --incident-id emergency_rollback_${{ github.run_id }} \
+          --environment ${{ github.event.inputs.environment }} \
+          --participants "engineering-team,devops-team,management"
+    
+    - name: Update system status
+      run: |
+        python scripts/emergency/update_system_status.py \
+          --environment ${{ github.event.inputs.environment }} \
+          --status ${{ steps.status.outputs.rollback_status == 'success' && 'operational' || 'investigating' }} \
+          --message "Emergency rollback ${{ steps.status.outputs.rollback_status }}"
+    
+    - name: Upload emergency artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: emergency-rollback-artifacts
+        path: |
+          emergency-rollback-report.html
+          incident-timeline.json
+          system-health-check.json
+          rollback-verification.json
+          emergency-logs/

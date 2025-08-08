@@ -1,0 +1,16 @@
+{
+  "name": "directus-operation-auriel-consistent-processor",
+  "version": "1.0.0",
+  "keywords": [
+    "directus",
+    "directus-extension",
+    "directus-operation"
+  ],
+  "directus:extension": {
+    "type": "operation",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^10.0.0"
+  },
+  "description": "Auriel AI consistent video processing operation with fixed parameters"
+}

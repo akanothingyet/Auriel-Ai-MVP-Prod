@@ -1,0 +1,17 @@
+{
+  "name": "batch-analytics-interface",
+  "version": "1.0.0",
+  "description": "Comprehensive analytics and reporting interface for batch processing results",
+  "main": "index.js",
+  "keywords": ["directus", "extension", "interface", "analytics", "batch", "reporting"],
+  "directus:extension": {
+    "type": "interface",
+    "local": true,
+    "source": "index.js"
+  },
+  "dependencies": {
+    "chart.js": "^3.9.1",
+    "vue-chartjs": "^4.1.1",
+    "date-fns": "^2.29.0"
+  }
+}

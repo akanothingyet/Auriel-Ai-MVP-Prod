@@ -1,0 +1,26 @@
+{
+  "debug_completed": "2025-08-06T17:09:48.618973",
+  "issues_fixed": [
+    "Yellow karaoke text highlighting not working",
+    "Subtitle timing off - words appear before spoken"
+  ],
+  "fixes_applied": [
+    "Timing Buffer: Changed from -50ms to +20ms to prevent early highlighting",
+    "Mock Data: Enhanced with proper highlighting_config and karaoke settings",
+    "Yellow Highlighting: Improved colors (text-yellow-300 + brightness-125)",
+    "Word Chunking: Limited to 2-3 words per subtitle for optimal karaoke",
+    "CSS Transitions: Fixed duration classes (duration-150)",
+    "Visual Test: Created interactive HTML test file"
+  ],
+  "files_modified": [
+    "frontend/app/api/video/[id]/subtitles/route.ts",
+    "frontend/components/ui/subtitle-overlay.tsx"
+  ],
+  "test_file_created": "subtitle_karaoke_test.html",
+  "next_steps": [
+    "Test with real video content",
+    "Verify integration with video player",
+    "Test on different browsers/devices",
+    "Validate with actual Whisper transcription data"
+  ]
+}

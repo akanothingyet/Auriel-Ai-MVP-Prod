@@ -1,0 +1,183 @@
+{
+  "id": "cmf-001-video-upload-validation",
+  "name": "Video Upload Validation",
+  "icon": "video_camera_back",
+  "color": "#ff9800",
+  "description": "Automated video content validation and processing initiation workflow",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "scope": ["items.create"],
+    "collections": ["videos"]
+  },
+  "operations": [
+    {
+      "id": "op-1-validate-video-file",
+      "name": "Validate Video File Properties",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "_and": [
+            {
+              "file_path": {
+                "_nnull": true
+              }
+            },
+            {
+              "title": {
+                "_nnull": true
+              }
+            },
+            {
+              "user_id": {
+                "_nnull": true
+              }
+            }
+          ]
+        }
+      },
+      "resolve": "op-2-check-file-format",
+      "reject": "op-8-log-invalid-upload"
+    },
+    {
+      "id": "op-2-check-file-format",
+      "name": "Check Video File Format",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.AI_ORCHESTRATION_URL}}/validate-video",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "video_id": "{{$trigger.id}}",
+          "file_path": "{{$trigger.file_path}}",
+          "user_id": "{{$trigger.user_id}}",
+          "metadata": {
+            "duration": "{{$trigger.duration}}",
+            "file_size": "{{$trigger.file_size}}",
+            "title": "{{$trigger.title}}"
+          }
+        }
+      },
+      "resolve": "op-3-create-moderation-record",
+      "reject": "op-7-mark-validation-failed"
+    },
+    {
+      "id": "op-3-create-moderation-record",
+      "name": "Create Content Moderation Record",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/content_moderation",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "video_id": "{{$trigger.id}}",
+          "moderation_type": "upload_validation",
+          "flagged_content": {},
+          "severity_level": 1,
+          "auto_flagged": true,
+          "review_status": "auto_approved",
+          "reviewer_notes": "Automated upload validation - technical checks passed"
+        }
+      },
+      "resolve": "op-4-update-video-status"
+    },
+    {
+      "id": "op-4-update-video-status",
+      "name": "Update Video to Validated Status",
+      "type": "request",
+      "options": {
+        "method": "PATCH",
+        "url": "{{$env.DIRECTUS_URL}}/items/videos/{{$trigger.id}}",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "validated",
+          "updated_at": "{{$now}}"
+        }
+      },
+      "resolve": "op-5-trigger-ai-processing"
+    },
+    {
+      "id": "op-5-trigger-ai-processing",
+      "name": "Trigger AI Video Processing",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.AI_ORCHESTRATION_URL}}/ai/orchestration/process-video",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "video_id": "{{$trigger.id}}",
+          "video_path": "{{$trigger.file_path}}",
+          "platform_target": "youtube",
+          "systems_required": [
+            "clip_selection",
+            "face_emotion",
+            "pattern_recognition"
+          ],
+          "processing_config": {
+            "enable_progress_tracking": true,
+            "platforms": ["youtube", "tiktok", "instagram"]
+          }
+        }
+      },
+      "resolve": "op-6-log-processing-started"
+    },
+    {
+      "id": "op-6-log-processing-started",
+      "name": "Log AI Processing Started",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "Video validation completed and AI processing started for: {{$trigger.title}} (ID: {{$trigger.id}})"
+      }
+    },
+    {
+      "id": "op-7-mark-validation-failed",
+      "name": "Mark Video Validation Failed",
+      "type": "request",
+      "options": {
+        "method": "PATCH",
+        "url": "{{$env.DIRECTUS_URL}}/items/videos/{{$trigger.id}}",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "validation_failed",
+          "updated_at": "{{$now}}"
+        }
+      },
+      "resolve": "op-9-log-validation-failed"
+    },
+    {
+      "id": "op-8-log-invalid-upload",
+      "name": "Log Invalid Upload Attempt",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Invalid video upload - missing required fields (Title: {{$trigger.title || 'missing'}}, File Path: {{$trigger.file_path || 'missing'}}, User ID: {{$trigger.user_id || 'missing'}})"
+      }
+    },
+    {
+      "id": "op-9-log-validation-failed",
+      "name": "Log Validation Failed",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Video validation failed for: {{$trigger.title}} (ID: {{$trigger.id}}) - technical validation issues detected"
+      }
+    }
+  ],
+  "options": {
+    "logs": true
+  }
+}

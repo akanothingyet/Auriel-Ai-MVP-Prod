@@ -1,0 +1,1 @@
+Store the information "$ARGUMENTS" in long-term memory. The memory-manager will categorize, index, and persist this knowledge for future use by all agents. Format: /remember <key> <value>

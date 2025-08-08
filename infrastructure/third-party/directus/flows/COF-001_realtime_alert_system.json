@@ -1,0 +1,181 @@
+{
+  "id": "cof-001-realtime-alert-system",
+  "name": "Real-time Alert System",
+  "icon": "notification_important",
+  "color": "#f44336",
+  "description": "Multi-channel real-time alert delivery system for critical events",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "scope": ["items.update"],
+    "collections": ["platform_health_metrics"]
+  },
+  "operations": [
+    {
+      "id": "op-1-check-status-change",
+      "name": "Check for Status Change",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "health_status": {
+            "_neq": "{{$trigger.$old.health_status}}"
+          }
+        }
+      },
+      "resolve": "op-2-evaluate-alert-level",
+      "reject": "op-8-log-no-status-change"
+    },
+    {
+      "id": "op-2-evaluate-alert-level",
+      "name": "Evaluate Alert Severity Level",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "_or": [
+            {
+              "health_status": {
+                "_eq": "critical"
+              }
+            },
+            {
+              "health_status": {
+                "_eq": "warning"
+              }
+            }
+          ]
+        }
+      },
+      "resolve": "op-3-determine-alert-channels",
+      "reject": "op-7-send-info-notification"
+    },
+    {
+      "id": "op-3-determine-alert-channels",
+      "name": "Determine Alert Channels",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "health_status": {
+            "_eq": "critical"
+          }
+        }
+      },
+      "resolve": "op-4-send-critical-multi-channel",
+      "reject": "op-5-send-warning-alert"
+    },
+    {
+      "id": "op-4-send-critical-multi-channel",
+      "name": "Send Critical Multi-Channel Alert",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/send-critical-alert",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "severity": "critical",
+          "metric": "{{$trigger.metric_name}}",
+          "service": "{{$trigger.service_name}}",
+          "current_value": "{{$trigger.current_value}}",
+          "threshold": "{{$trigger.threshold_critical}}",
+          "timestamp": "{{$trigger.last_updated}}",
+          "impact_score": "{{$trigger.impact_score}}",
+          "affected_users": "{{$trigger.affected_users_estimate}}",
+          "channels": ["email", "slack", "sms"],
+          "escalation_required": true,
+          "message": "🚨 CRITICAL ALERT: {{$trigger.metric_name}} on {{$trigger.service_name}} is {{$trigger.health_status}}. Current value: {{$trigger.current_value}} (threshold: {{$trigger.threshold_critical}}). Immediate attention required."
+        }
+      },
+      "resolve": "op-6-create-alert-log"
+    },
+    {
+      "id": "op-5-send-warning-alert",
+      "name": "Send Warning Alert",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/send-warning-alert",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "severity": "warning",
+          "metric": "{{$trigger.metric_name}}",
+          "service": "{{$trigger.service_name}}",
+          "current_value": "{{$trigger.current_value}}",
+          "threshold": "{{$trigger.threshold_warning}}",
+          "timestamp": "{{$trigger.last_updated}}",
+          "channels": ["email", "slack"],
+          "escalation_required": false,
+          "message": "⚠️ WARNING: {{$trigger.metric_name}} on {{$trigger.service_name}} exceeded warning threshold. Current value: {{$trigger.current_value}} (threshold: {{$trigger.threshold_warning}}). Please investigate."
+        }
+      },
+      "resolve": "op-6-create-alert-log"
+    },
+    {
+      "id": "op-6-create-alert-log",
+      "name": "Create Alert Delivery Log",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/alert_delivery_logs",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "alert_type": "health_metric_alert",
+          "recipient_type": "multi_channel",
+          "recipient_address": "operations_team",
+          "message": "Alert sent for {{$trigger.metric_name}} status change to {{$trigger.health_status}}",
+          "delivery_status": "sent"
+        }
+      },
+      "resolve": "op-9-log-alert-sent"
+    },
+    {
+      "id": "op-7-send-info-notification",
+      "name": "Send Info Notification",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/send-info",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "severity": "info",
+          "metric": "{{$trigger.metric_name}}",
+          "service": "{{$trigger.service_name}}",
+          "current_value": "{{$trigger.current_value}}",
+          "status": "{{$trigger.health_status}}",
+          "timestamp": "{{$trigger.last_updated}}",
+          "channels": ["slack"],
+          "message": "ℹ️ INFO: {{$trigger.metric_name}} on {{$trigger.service_name}} status changed to {{$trigger.health_status}}. Current value: {{$trigger.current_value}}"
+        }
+      },
+      "resolve": "op-9-log-alert-sent"
+    },
+    {
+      "id": "op-8-log-no-status-change",
+      "name": "Log No Status Change",
+      "type": "log",
+      "options": {
+        "level": "debug",
+        "message": "Health metric updated but no status change detected for {{$trigger.metric_name}} ({{$trigger.health_status}})"
+      }
+    },
+    {
+      "id": "op-9-log-alert-sent",
+      "name": "Log Alert Successfully Sent",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "Alert sent for {{$trigger.metric_name}} status change: {{$trigger.$old.health_status}} → {{$trigger.health_status}} ({{$trigger.service_name}})"
+      }
+    }
+  ],
+  "options": {
+    "logs": true
+  }
+}

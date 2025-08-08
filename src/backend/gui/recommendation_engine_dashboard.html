@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Advanced Recommendation Engine Dashboard</title>
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <style>
+        /* Auriel AI Violet Theme */
+        :root {
+            --violet-50: hsl(245, 100%, 98%);
+            --violet-100: hsl(244, 100%, 95%);
+            --violet-200: hsl(244, 100%, 89%);
+            --violet-300: hsl(244, 100%, 82%);
+            --violet-400: hsl(244, 100%, 71%);
+            --violet-500: hsl(262.1, 83.3%, 57.8%);
+            --violet-600: hsl(262.1, 83.3%, 47.8%);
+            --violet-700: hsl(262.1, 83.3%, 37.8%);
+            --violet-800: hsl(262.1, 83.3%, 27.8%);
+            --violet-900: hsl(262.1, 83.3%, 17.8%);
+            
+            --neutral-50: hsl(0, 0%, 98%);
+            --neutral-100: hsl(0, 0%, 95%);
+            --neutral-200: hsl(0, 0%, 89%);
+            --neutral-300: hsl(0, 0%, 82%);
+            --neutral-400: hsl(0, 0%, 64%);
+            --neutral-500: hsl(0, 0%, 45%);
+            --neutral-600: hsl(0, 0%, 32%);
+            --neutral-700: hsl(0, 0%, 25%);
+            --neutral-800: hsl(0, 0%, 15%);
+            --neutral-850: hsl(0, 0%, 12%);
+            --neutral-900: hsl(0, 0%, 9%);
+            --neutral-950: hsl(0, 0%, 4%);
+            
+            --success-500: hsl(142, 76%, 36%);
+            --warning-500: hsl(38, 92%, 50%);
+            --danger-500: hsl(0, 84%, 60%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--neutral-950);
+            color: var(--neutral-50);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--neutral-900);
+            border-right: 1px solid var(--neutral-800);
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-header {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid var(--neutral-800);
+        }
+
+        .sidebar-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--violet-400);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .sidebar-nav {
+            padding: 2rem 0;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1.5rem;
+            color: var(--neutral-300);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: var(--violet-900);
+            color: var(--violet-300);
+            border-left-color: var(--violet-500);
+        }
+
+        .nav-item i {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            min-height: 100vh;
+        }
+
+        .page-header {
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--neutral-800);
+        }
+
+        .page-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--neutral-50);
+            margin-bottom: 0.5rem;
+        }
+
+        .page-description {
+            color: var(--neutral-400);
+            font-size: 1rem;
+        }
+
+        /* Tab System */
+        .tab-navigation {
+            display: flex;
+            border-bottom: 1px solid var(--neutral-800);
+            margin-bottom: 2rem;
+            overflow-x: auto;
+        }
+
+        .tab-button {
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            color: var(--neutral-400);
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-button:hover {
+            color: var(--neutral-200);
+            background: var(--neutral-900);
+        }
+
+        .tab-button.active {
+            color: var(--violet-400);
+            border-bottom-color: var(--violet-500);
+            background: var(--neutral-900);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--neutral-850);
+            border: 1px solid var(--neutral-800);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--neutral-50);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-subtitle {
+            color: var(--neutral-400);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        /* Grid Layouts */
+        .grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        .grid-4 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        /* Metrics Cards */
+        .metric-card {
+            background: var(--neutral-850);
+            border: 1px solid var(--neutral-800);
+            border-radius: 8px;
+            padding: 1.25rem;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--violet-400);
+            margin-bottom: 0.25rem;
+        }
+
+        .metric-label {
+            color: var(--neutral-400);
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .metric-change {
+            font-size: 0.75rem;
+            margin-top: 0.25rem;
+        }
+
+        .metric-change.positive {
+            color: var(--success-500);
+        }
+
+        .metric-change.negative {
+            color: var(--danger-500);
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            background: var(--neutral-900);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .chart-small {
+            height: 250px;
+        }
+
+        /* Tables */
+        .table-container {
+            background: var(--neutral-900);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-top: 1rem;
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th,
+        .table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--neutral-800);
+        }
+
+        .table th {
+            background: var(--neutral-800);
+            color: var(--neutral-200);
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .table td {
+            color: var(--neutral-300);
+        }
+
+        .table tbody tr:hover {
+            background: var(--neutral-850);
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            border: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--violet-600);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--violet-700);
+        }
+
+        .btn-secondary {
+            background: var(--neutral-700);
+            color: var(--neutral-200);
+        }
+
+        .btn-secondary:hover {
+            background: var(--neutral-600);
+        }
+
+        .btn-sm {
+            padding: 0.375rem 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        /* Status Indicators */
+        .status {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .status.active {
+            background: var(--success-500);
+            color: white;
+        }
+
+        .status.training {
+            background: var(--warning-500);
+            color: white;
+        }
+
+        .status.inactive {
+            background: var(--neutral-600);
+            color: var(--neutral-200);
+        }
+
+        /* Progress Bars */
+        .progress {
+            width: 100%;
+            height: 8px;
+            background: var(--neutral-800);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: var(--violet-500);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                width: 100%;
+                position: relative;
+                height: auto;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .grid-2,
+            .grid-3,
+            .grid-4 {
+                grid-template-columns: 1fr;
+            }
+
+            .tab-navigation {
+                overflow-x: scroll;
+                -webkit-overflow-scrolling: touch;
+            }
+
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+            color: var(--neutral-400);
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--neutral-600);
+            border-top: 2px solid var(--violet-500);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 1rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: var(--neutral-200);
+            font-weight: 500;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--neutral-800);
+            border: 1px solid var(--neutral-700);
+            border-radius: 6px;
+            color: var(--neutral-200);
+            font-size: 0.95rem;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--violet-500);
+            box-shadow: 0 0 0 3px hsla(262.1, 83.3%, 57.8%, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            background: var(--neutral-800);
+            border: 1px solid var(--neutral-700);
+            border-radius: 6px;
+            color: var(--neutral-200);
+            cursor: pointer;
+        }
+
+        /* Recommendation Cards */
+        .recommendation-card {
+            background: var(--neutral-800);
+            border: 1px solid var(--neutral-700);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            transition: all 0.2s ease;
+        }
+
+        .recommendation-card:hover {
+            border-color: var(--violet-600);
+            transform: translateY(-2px);
+        }
+
+        .recommendation-header {
+            display: flex;
+            justify-content: between;
+            align-items: flex-start;
+            margin-bottom: 0.5rem;
+        }
+
+        .recommendation-title {
+            font-weight: 600;
+            color: var(--neutral-100);
+            margin-bottom: 0.25rem;
+        }
+
+        .recommendation-score {
+            background: var(--violet-500);
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .recommendation-meta {
+            display: flex;
+            gap: 0.75rem;
+            color: var(--neutral-400);
+            font-size: 0.875rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .recommendation-explanation {
+            color: var(--neutral-300);
+            font-size: 0.875rem;
+            line-height: 1.4;
+        }
+
+        /* User Profile Cards */
+        .user-profile-card {
+            background: var(--neutral-800);
+            border: 1px solid var(--neutral-700);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .user-avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--violet-500);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+
+        .user-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+            gap: 1rem;
+        }
+
+        .user-stat {
+            text-align: center;
+        }
+
+        .user-stat-value {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--violet-400);
+        }
+
+        .user-stat-label {
+            font-size: 0.75rem;
+            color: var(--neutral-400);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">
+                    <i data-lucide="brain-circuit"></i>
+                    Recommendation Engine
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <a href="#overview" class="nav-item active" data-tab="overview">
+                    <i data-lucide="layout-dashboard"></i>
+                    Overview
+                </a>
+                <a href="#collaborative" class="nav-item" data-tab="collaborative">
+                    <i data-lucide="users"></i>
+                    Collaborative Filtering
+                </a>
+                <a href="#content-based" class="nav-item" data-tab="content-based">
+                    <i data-lucide="search"></i>
+                    Content-Based
+                </a>
+                <a href="#hybrid" class="nav-item" data-tab="hybrid">
+                    <i data-lucide="merge"></i>
+                    Hybrid Models
+                </a>
+                <a href="#bandit" class="nav-item" data-tab="bandit">
+                    <i data-lucide="target"></i>
+                    Bandit Optimizer
+                </a>
+                <a href="#bayesian" class="nav-item" data-tab="bayesian">
+                    <i data-lucide="trending-up"></i>
+                    Bayesian Optimization
+                </a>
+                <a href="#recommendations" class="nav-item" data-tab="recommendations">
+                    <i data-lucide="star"></i>
+                    Live Recommendations
+                </a>
+                <a href="#analytics" class="nav-item" data-tab="analytics">
+                    <i data-lucide="bar-chart-3"></i>
+                    Performance Analytics
+                </a>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Page Header -->
+            <div class="page-header">
+                <h1 class="page-title">Advanced Recommendation Engine</h1>
+                <p class="page-description">Sophisticated content and optimization recommendations powered by AI</p>
+            </div>
+
+            <!-- Overview Tab -->
+            <div class="tab-content active" id="overview">
+                <!-- System Status Cards -->
+                <div class="grid grid-4">
+                    <div class="metric-card">
+                        <div class="metric-value" id="total-recommendations">12,847</div>
+                        <div class="metric-label">Total Recommendations</div>
+                        <div class="metric-change positive">+15.3% this week</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="avg-precision">0.847</div>
+                        <div class="metric-label">Avg Precision@10</div>
+                        <div class="metric-change positive">+2.1% this week</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="user-satisfaction">94.2%</div>
+                        <div class="metric-label">User Satisfaction</div>
+                        <div class="metric-change positive">+3.7% this week</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="system-uptime">99.8%</div>
+                        <div class="metric-label">System Uptime</div>
+                        <div class="metric-change positive">Stable</div>
+                    </div>
+                </div>
+
+                <!-- Main Overview Charts -->
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">
+                                    <i data-lucide="trending-up"></i>
+                                    Recommendation Performance
+                                </div>
+                                <div class="card-subtitle">Precision, Recall, and MRR over time</div>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="performanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div>
+                                <div class="card-title">
+                                    <i data-lucide="pie-chart"></i>
+                                    Strategy Distribution
+                                </div>
+                                <div class="card-subtitle">Usage of different recommendation strategies</div>
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="strategyChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Health Status -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="activity"></i>
+                            System Health Status
+                        </div>
+                    </div>
+                    <div class="grid grid-3">
+                        <div class="system-status-item">
+                            <div class="status active">Active</div>
+                            <span>Collaborative Filtering</span>
+                        </div>
+                        <div class="system-status-item">
+                            <div class="status active">Active</div>
+                            <span>Content-Based Filtering</span>
+                        </div>
+                        <div class="system-status-item">
+                            <div class="status active">Active</div>
+                            <span>Hybrid Models</span>
+                        </div>
+                        <div class="system-status-item">
+                            <div class="status training">Training</div>
+                            <span>Bandit Optimizer</span>
+                        </div>
+                        <div class="system-status-item">
+                            <div class="status active">Active</div>
+                            <span>Bayesian Optimization</span>
+                        </div>
+                        <div class="system-status-item">
+                            <div class="status active">Active</div>
+                            <span>Real-time Processing</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Collaborative Filtering Tab -->
+            <div class="tab-content" id="collaborative">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="users"></i>
+                                User Similarity Matrix
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="userSimilarityChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="trending-up"></i>
+                                Collaborative Filtering Performance
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cfPerformanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Similar Users Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="user-search"></i>
+                            Similar Users Analysis
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>User ID</th>
+                                    <th>Similarity Score</th>
+                                    <th>Common Interactions</th>
+                                    <th>Success Pattern</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="similarUsersTable">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content-Based Tab -->
+            <div class="tab-content" id="content-based">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="search"></i>
+                                Content Feature Distribution
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="contentFeaturesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="layers"></i>
+                                Feature Importance
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="featureImportanceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Content Similarity -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="link"></i>
+                            Content Similarity Network
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="contentSimilarityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hybrid Models Tab -->
+            <div class="tab-content" id="hybrid">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="merge"></i>
+                                Hybrid Strategy Performance
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="hybridPerformanceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="sliders-horizontal"></i>
+                                Strategy Weights
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Collaborative Weight</label>
+                            <input type="range" class="form-input" id="collaborativeWeight" min="0" max="1" step="0.1" value="0.4">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Content-Based Weight</label>
+                            <input type="range" class="form-input" id="contentWeight" min="0" max="1" step="0.1" value="0.35">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Popularity Weight</label>
+                            <input type="range" class="form-input" id="popularityWeight" min="0" max="1" step="0.1" value="0.15">
+                        </div>
+                        <button class="btn btn-primary">Update Weights</button>
+                    </div>
+                </div>
+
+                <!-- Ensemble Model Performance -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="brain"></i>
+                            Ensemble Model Performance
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="ensembleChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bandit Optimizer Tab -->
+            <div class="tab-content" id="bandit">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="target"></i>
+                                Strategy Selection Over Time
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="banditSelectionsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="trending-down"></i>
+                                Regret Analysis
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="regretChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Strategy Rankings -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="trophy"></i>
+                            Strategy Rankings
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Rank</th>
+                                    <th>Strategy</th>
+                                    <th>Avg Reward</th>
+                                    <th>Total Pulls</th>
+                                    <th>Win Rate</th>
+                                    <th>Confidence</th>
+                                </tr>
+                            </thead>
+                            <tbody id="strategyRankingsTable">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bayesian Optimization Tab -->
+            <div class="tab-content" id="bayesian">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="trending-up"></i>
+                                Optimization Progress
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="optimizationProgressChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="scatter-chart"></i>
+                                Parameter Space Exploration
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="parameterSpaceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pareto Frontier -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="compass"></i>
+                            Multi-Objective Pareto Frontier
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="paretoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Live Recommendations Tab -->
+            <div class="tab-content" id="recommendations">
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="user"></i>
+                                User Profile
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Select User</label>
+                            <select class="form-select" id="userSelect">
+                                <option value="user1">User 1 (Content Creator)</option>
+                                <option value="user2">User 2 (Casual Viewer)</option>
+                                <option value="user3">User 3 (Power User)</option>
+                                <option value="new_user">New User (Cold Start)</option>
+                            </select>
+                        </div>
+                        <div class="user-profile-card" id="userProfile">
+                            <div class="user-avatar">U1</div>
+                            <div class="user-stats">
+                                <div class="user-stat">
+                                    <div class="user-stat-value">247</div>
+                                    <div class="user-stat-label">Interactions</div>
+                                </div>
+                                <div class="user-stat">
+                                    <div class="user-stat-value">4.2</div>
+                                    <div class="user-stat-label">Avg Rating</div>
+                                </div>
+                                <div class="user-stat">
+                                    <div class="user-stat-value">0.73</div>
+                                    <div class="user-stat-label">Diversity</div>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="btn btn-primary" onclick="generateRecommendations()">
+                            <i data-lucide="refresh-cw"></i>
+                            Generate Recommendations
+                        </button>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="settings"></i>
+                                Recommendation Settings
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Strategy</label>
+                            <select class="form-select" id="strategySelect">
+                                <option value="auto">Auto (Bandit Optimized)</option>
+                                <option value="weighted_hybrid">Weighted Hybrid</option>
+                                <option value="switching_hybrid">Switching Hybrid</option>
+                                <option value="collaborative_only">Collaborative Only</option>
+                                <option value="content_based_only">Content-Based Only</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Number of Recommendations</label>
+                            <select class="form-select" id="numRecommendations">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Context</label>
+                            <select class="form-select" id="contextSelect">
+                                <option value="default">Default</option>
+                                <option value="mobile">Mobile Device</option>
+                                <option value="desktop">Desktop</option>
+                                <option value="evening">Evening Time</option>
+                                <option value="weekend">Weekend</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Recommendations Display -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="star"></i>
+                            Live Recommendations
+                        </div>
+                    </div>
+                    <div id="recommendationsContainer">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            Select a user and generate recommendations
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Analytics Tab -->
+            <div class="tab-content" id="analytics">
+                <div class="grid grid-4">
+                    <div class="metric-card">
+                        <div class="metric-value">0.847</div>
+                        <div class="metric-label">Precision@10</div>
+                        <div class="metric-change positive">+2.1%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">0.723</div>
+                        <div class="metric-label">Recall@10</div>
+                        <div class="metric-change positive">+1.8%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">0.692</div>
+                        <div class="metric-label">Mean Reciprocal Rank</div>
+                        <div class="metric-change positive">+3.2%</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">0.834</div>
+                        <div class="metric-label">Diversity Score</div>
+                        <div class="metric-change negative">-0.5%</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="bar-chart"></i>
+                                Performance Comparison
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="performanceComparisonChart"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-title">
+                                <i data-lucide="activity"></i>
+                                System Load
+                            </div>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="systemLoadChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Detailed Analytics Table -->
+                <div class="card">
+                    <div class="card-header">
+                        <div class="card-title">
+                            <i data-lucide="table"></i>
+                            Detailed Performance Metrics
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Current Value</th>
+                                    <th>Previous Value</th>
+                                    <th>Change</th>
+                                    <th>Trend</th>
+                                    <th>Target</th>
+                                </tr>
+                            </thead>
+                            <tbody id="metricsTable">
+                                <!-- Populated by JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="recommendation_engine_dashboard.js"></script>
+</body>
+</html>

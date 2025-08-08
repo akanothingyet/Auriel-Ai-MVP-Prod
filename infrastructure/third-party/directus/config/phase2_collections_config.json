@@ -1,0 +1,445 @@
+{
+  "collections": [
+    {
+      "collection": "video_segments",
+      "meta": {
+        "collection": "video_segments",
+        "icon": "movie_filter",
+        "note": "Temporal segmentation of videos for granular analysis",
+        "color": "#8B5CF6",
+        "display_template": "{{segment_number}} - {{segment_type}} ({{start_time_ms}}-{{end_time_ms}}ms)",
+        "archive_field": null,
+        "archive_value": null,
+        "unarchive_value": null,
+        "singleton": false,
+        "translation": null
+      },
+      "fields": [
+        {
+          "field": "id",
+          "type": "uuid",
+          "meta": {
+            "interface": "input",
+            "readonly": true,
+            "hidden": true
+          }
+        },
+        {
+          "field": "video_project_id",
+          "type": "uuid",
+          "meta": {
+            "interface": "select-dropdown-m2o",
+            "special": ["m2o"],
+            "required": true,
+            "options": {
+              "template": "{{title}}"
+            }
+          }
+        },
+        {
+          "field": "segment_number",
+          "type": "integer",
+          "meta": {
+            "interface": "input",
+            "required": true,
+            "options": {
+              "min": 1
+            }
+          }
+        },
+        {
+          "field": "segment_type",
+          "type": "string",
+          "meta": {
+            "interface": "select-dropdown",
+            "required": true,
+            "options": {
+              "choices": [
+                {"text": "Intro", "value": "intro"},
+                {"text": "Main Content", "value": "main_content"},
+                {"text": "Outro", "value": "outro"},
+                {"text": "Transition", "value": "transition"},
+                {"text": "Highlight", "value": "highlight"}
+              ]
+            }
+          }
+        },
+        {
+          "field": "engagement_score",
+          "type": "decimal",
+          "meta": {
+            "interface": "slider",
+            "options": {
+              "min": 0,
+              "max": 1,
+              "step": 0.01
+            }
+          }
+        }
+      ]
+    },
+    {
+      "collection": "scene_analysis",
+      "meta": {
+        "collection": "scene_analysis",
+        "icon": "image_search",
+        "note": "Deep scene-level analysis for each video segment",
+        "color": "#7C3AED",
+        "display_template": "Scene {{scene_number}} - {{scene_type}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "audio_analysis",
+      "meta": {
+        "collection": "audio_analysis",
+        "icon": "graphic_eq",
+        "note": "Comprehensive audio analysis for video content",
+        "color": "#6D28D9",
+        "display_template": "{{analysis_type}} - {{language_detected}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "motion_analysis",
+      "meta": {
+        "collection": "motion_analysis",
+        "icon": "motion_photos_on",
+        "note": "Track motion patterns and dynamics in videos",
+        "color": "#5B21B6",
+        "display_template": "{{motion_type}} - Intensity: {{motion_intensity}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "content_moderation",
+      "meta": {
+        "collection": "content_moderation",
+        "icon": "security",
+        "note": "Ensure content safety and platform compliance",
+        "color": "#4C1D95",
+        "display_template": "{{platform}} - {{moderation_status}} (Safety: {{safety_score}})",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "pattern_library",
+      "meta": {
+        "collection": "pattern_library",
+        "icon": "pattern",
+        "note": "Master library of all discovered viral content patterns",
+        "color": "#9333EA",
+        "display_template": "{{pattern_code}} - {{pattern_name}}",
+        "singleton": false
+      },
+      "fields": [
+        {
+          "field": "pattern_code",
+          "type": "string",
+          "meta": {
+            "interface": "input",
+            "required": true,
+            "options": {
+              "font": "monospace"
+            }
+          }
+        },
+        {
+          "field": "pattern_category",
+          "type": "string",
+          "meta": {
+            "interface": "select-dropdown",
+            "required": true,
+            "options": {
+              "choices": [
+                {"text": "Visual", "value": "visual"},
+                {"text": "Audio", "value": "audio"},
+                {"text": "Narrative", "value": "narrative"},
+                {"text": "Engagement", "value": "engagement"},
+                {"text": "Composite", "value": "composite"}
+              ]
+            }
+          }
+        },
+        {
+          "field": "confidence_threshold",
+          "type": "decimal",
+          "meta": {
+            "interface": "slider",
+            "options": {
+              "min": 0.5,
+              "max": 1,
+              "step": 0.05
+            }
+          }
+        },
+        {
+          "field": "is_active",
+          "type": "boolean",
+          "meta": {
+            "interface": "boolean",
+            "special": ["cast-boolean"],
+            "options": {
+              "label": "Active Pattern"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "collection": "pattern_detections",
+      "meta": {
+        "collection": "pattern_detections",
+        "icon": "radar",
+        "note": "Records of patterns detected in video content",
+        "color": "#A855F7",
+        "display_template": "{{pattern_id.pattern_name}} - Confidence: {{confidence_score}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "pattern_combinations",
+      "meta": {
+        "collection": "pattern_combinations",
+        "icon": "hub",
+        "note": "Effective combinations of multiple patterns",
+        "color": "#A78BFA",
+        "display_template": "{{combination_code}} - {{combination_name}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "pattern_learning",
+      "meta": {
+        "collection": "pattern_learning",
+        "icon": "model_training",
+        "note": "Machine learning feedback loop for pattern improvement",
+        "color": "#C4B5FD",
+        "display_template": "{{learning_type}} - {{improvement_percentage}}% improvement",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "ml_models",
+      "meta": {
+        "collection": "ml_models",
+        "icon": "psychology",
+        "note": "Registry of all ML models in the Auriel AI system",
+        "color": "#6366F1",
+        "display_template": "{{model_code}} - {{model_name}} v{{version}}",
+        "singleton": false
+      },
+      "fields": [
+        {
+          "field": "status",
+          "type": "string",
+          "meta": {
+            "interface": "select-dropdown",
+            "options": {
+              "choices": [
+                {"text": "Development", "value": "development", "color": "#64748B"},
+                {"text": "Testing", "value": "testing", "color": "#F59E0B"},
+                {"text": "Staging", "value": "staging", "color": "#3B82F6"},
+                {"text": "Production", "value": "production", "color": "#10B981"},
+                {"text": "Deprecated", "value": "deprecated", "color": "#EF4444"}
+              ]
+            }
+          }
+        },
+        {
+          "field": "intelligence_system",
+          "type": "string",
+          "meta": {
+            "interface": "select-dropdown",
+            "required": true,
+            "options": {
+              "allow_other": true,
+              "choices": [
+                {"text": "Visual Intelligence", "value": "visual_intelligence"},
+                {"text": "Audio Intelligence", "value": "audio_intelligence"},
+                {"text": "Pattern Recognition", "value": "pattern_recognition"},
+                {"text": "Content Generation", "value": "content_generation"},
+                {"text": "Platform Optimization", "value": "platform_optimization"}
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "collection": "model_versions",
+      "meta": {
+        "collection": "model_versions",
+        "icon": "history",
+        "note": "Track all versions of each model with their performance metrics",
+        "color": "#4F46E5",
+        "display_template": "v{{version_number}} - {{version_tag}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "model_deployments",
+      "meta": {
+        "collection": "model_deployments",
+        "icon": "cloud_upload",
+        "note": "Track model deployments across different environments",
+        "color": "#4338CA",
+        "display_template": "{{deployment_name}} - {{environment}} ({{deployment_status}})",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "model_experiments",
+      "meta": {
+        "collection": "model_experiments",
+        "icon": "science",
+        "note": "Track ML experiments and hyperparameter tuning results",
+        "color": "#3730A3",
+        "display_template": "{{experiment_name}} - {{experiment_status}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "user_analytics",
+      "meta": {
+        "collection": "user_analytics",
+        "icon": "analytics",
+        "note": "Comprehensive user behavior analytics and event tracking",
+        "color": "#EC4899",
+        "display_template": "{{event_type}} - {{event_category}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "content_performance",
+      "meta": {
+        "collection": "content_performance",
+        "icon": "trending_up",
+        "note": "Track performance metrics of content across platforms",
+        "color": "#DB2777",
+        "display_template": "{{platform}} - {{views_count}} views ({{virality_score}} viral score)",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "user_preferences",
+      "meta": {
+        "collection": "user_preferences",
+        "icon": "settings",
+        "note": "Store user preferences and personalized settings",
+        "color": "#BE185D",
+        "display_template": "{{user_id.email}} - {{theme}} theme",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "feedback_surveys",
+      "meta": {
+        "collection": "feedback_surveys",
+        "icon": "rate_review",
+        "note": "Structured feedback collection from users",
+        "color": "#9F1239",
+        "display_template": "{{survey_type}} - NPS: {{nps_score}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "resource_optimization",
+      "meta": {
+        "collection": "resource_optimization",
+        "icon": "speed",
+        "note": "Track and optimize platform resource usage and costs",
+        "color": "#059669",
+        "display_template": "{{optimization_type}} - {{resource_category}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "platform_health_metrics",
+      "meta": {
+        "collection": "platform_health_metrics",
+        "icon": "monitor_heart",
+        "note": "Real-time platform health and performance monitoring",
+        "color": "#047857",
+        "display_template": "{{metric_name}} - {{health_status}}",
+        "singleton": false
+      }
+    },
+    {
+      "collection": "performance_benchmarks",
+      "meta": {
+        "collection": "performance_benchmarks",
+        "icon": "speed",
+        "note": "Track and compare performance benchmarks across versions",
+        "color": "#065F46",
+        "display_template": "{{benchmark_name}} v{{benchmark_version}}",
+        "singleton": false
+      }
+    }
+  ],
+  "relations": [
+    {
+      "collection": "video_segments",
+      "field": "video_project_id",
+      "related_collection": "video_projects",
+      "meta": {
+        "one_field": "segments",
+        "junction_field": null
+      }
+    },
+    {
+      "collection": "scene_analysis",
+      "field": "segment_id",
+      "related_collection": "video_segments",
+      "meta": {
+        "one_field": "scenes",
+        "junction_field": null
+      }
+    },
+    {
+      "collection": "audio_analysis",
+      "field": "video_project_id",
+      "related_collection": "video_projects",
+      "meta": {
+        "one_field": "audio_analyses",
+        "junction_field": null
+      }
+    },
+    {
+      "collection": "pattern_detections",
+      "field": "pattern_id",
+      "related_collection": "pattern_library",
+      "meta": {
+        "one_field": "detections",
+        "junction_field": null
+      }
+    },
+    {
+      "collection": "pattern_detections",
+      "field": "video_project_id",
+      "related_collection": "video_projects",
+      "meta": {
+        "one_field": "detected_patterns",
+        "junction_field": null
+      }
+    },
+    {
+      "collection": "model_versions",
+      "field": "model_id",
+      "related_collection": "ml_models",
+      "meta": {
+        "one_field": "versions",
+        "junction_field": null
+      }
+    },
+    {
+      "collection": "model_deployments",
+      "field": "model_version_id",
+      "related_collection": "model_versions",
+      "meta": {
+        "one_field": "deployments",
+        "junction_field": null
+      }
+    }
+  ]
+}

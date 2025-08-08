@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Source Separation - Auriel AI</title>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Violet Theme CSS Variables -->
+    <style>
+        :root {
+            /* Violet Theme System */
+            --violet-50: 245 100% 98%;
+            --violet-100: 244 100% 95%;
+            --violet-200: 244 100% 89%;
+            --violet-300: 244 100% 82%;
+            --violet-400: 244 100% 71%;
+            --violet-500: 262.1 83.3% 57.8%; /* Primary brand color */
+            --violet-600: 262.1 83.3% 47.8%;
+            --violet-700: 262.1 83.3% 37.8%;
+            --violet-800: 262.1 83.3% 27.8%;
+            --violet-900: 262.1 83.3% 17.8%;
+            
+            /* Critical Purple for Errors */
+            --critical-purple: 268 100% 70%;
+            --critical-purple-dark: 268 100% 60%;
+            --critical-purple-light: 268 100% 85%;
+            
+            /* Chart Colors */
+            --chart-1: 262.1 83.3% 57.8%;
+            --chart-2: 270 95% 75%;
+            --chart-3: 252 95% 75%;
+            --chart-4: 280 95% 75%;
+            
+            /* Dark Theme Base */
+            --background: 0 0% 3.9%;
+            --foreground: 0 0% 98%;
+            --card: 0 0% 3.9%;
+            --card-foreground: 0 0% 98%;
+            --popover: 0 0% 3.9%;
+            --popover-foreground: 0 0% 98%;
+            --primary: var(--violet-500);
+            --primary-foreground: 0 0% 98%;
+            --secondary: 0 0% 14.9%;
+            --secondary-foreground: 0 0% 98%;
+            --muted: 0 0% 14.9%;
+            --muted-foreground: 0 0% 63.9%;
+            --accent: 0 0% 14.9%;
+            --accent-foreground: 0 0% 98%;
+            --destructive: var(--critical-purple);
+            --destructive-foreground: 0 0% 98%;
+            --border: 0 0% 14.9%;
+            --input: 0 0% 14.9%;
+            --ring: var(--violet-500);
+            --radius: 0.5rem;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: hsl(var(--background));
+            color: hsl(var(--foreground));
+            line-height: 1.5;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid hsl(var(--border));
+        }
+        
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 600;
+            color: hsl(var(--violet-500));
+        }
+        
+        .header .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.25rem 0.75rem;
+            background: hsl(var(--violet-500) / 0.1);
+            border: 1px solid hsl(var(--violet-500) / 0.2);
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+        }
+        
+        .grid {
+            display: grid;
+            gap: 2rem;
+            grid-template-columns: 1fr 1fr;
+        }
+        
+        @media (max-width: 1024px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .card {
+            background: hsl(var(--card));
+            border: 1px solid hsl(var(--border));
+            border-radius: var(--radius);
+            padding: 1.5rem;
+        }
+        
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+        
+        .card-header .icon {
+            width: 1.25rem;
+            height: 1.25rem;
+            color: hsl(var(--violet-500));
+        }
+        
+        .file-upload {
+            border: 2px dashed hsl(var(--border));
+            border-radius: var(--radius);
+            padding: 3rem;
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+        
+        .file-upload:hover {
+            border-color: hsl(var(--violet-500) / 0.5);
+            background: hsl(var(--violet-500) / 0.02);
+        }
+        
+        .file-upload.dragover {
+            border-color: hsl(var(--violet-500));
+            background: hsl(var(--violet-500) / 0.05);
+        }
+        
+        .upload-icon {
+            width: 3rem;
+            height: 3rem;
+            color: hsl(var(--violet-500));
+            margin: 0 auto 1rem;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: hsl(var(--violet-500));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: hsl(var(--violet-600));
+        }
+        
+        .btn-secondary {
+            background: hsl(var(--secondary));
+            color: hsl(var(--secondary-foreground));
+        }
+        
+        .btn-secondary:hover {
+            background: hsl(var(--accent));
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: hsl(var(--foreground));
+        }
+        
+        .form-control {
+            width: 100%;
+            padding: 0.5rem;
+            background: hsl(var(--input));
+            border: 1px solid hsl(var(--border));
+            border-radius: var(--radius);
+            color: hsl(var(--foreground));
+            font-size: 0.875rem;
+        }
+        
+        .form-control:focus {
+            outline: none;
+            border-color: hsl(var(--violet-500));
+            box-shadow: 0 0 0 2px hsl(var(--violet-500) / 0.2);
+        }
+        
+        .progress-container {
+            margin: 1.5rem 0;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 0.5rem;
+            background: hsl(var(--secondary));
+            border-radius: var(--radius);
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-text {
+            font-size: 0.875rem;
+            color: hsl(var(--muted-foreground));
+            margin-top: 0.5rem;
+        }
+        
+        .stems-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .stem-card {
+            background: hsl(var(--secondary));
+            border-radius: var(--radius);
+            padding: 1rem;
+            transition: all 0.2s;
+        }
+        
+        .stem-card:hover {
+            background: hsl(var(--accent));
+        }
+        
+        .stem-header {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        
+        .stem-title {
+            font-weight: 600;
+            text-transform: capitalize;
+        }
+        
+        .stem-quality {
+            font-size: 0.75rem;
+            padding: 0.125rem 0.5rem;
+            border-radius: calc(var(--radius) / 2);
+        }
+        
+        .quality-excellent {
+            background: hsl(142 76% 36% / 0.2);
+            color: hsl(142 76% 36%);
+        }
+        
+        .quality-good {
+            background: hsl(47 96% 89% / 0.2);
+            color: hsl(38 92% 50%);
+        }
+        
+        .quality-poor {
+            background: hsl(var(--critical-purple) / 0.2);
+            color: hsl(var(--critical-purple));
+        }
+        
+        .stem-controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin-top: 1.5rem;
+        }
+        
+        .metric-card {
+            background: hsl(var(--secondary));
+            padding: 1rem;
+            border-radius: var(--radius);
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: hsl(var(--violet-500));
+        }
+        
+        .metric-label {
+            font-size: 0.75rem;
+            color: hsl(var(--muted-foreground));
+            margin-top: 0.25rem;
+        }
+        
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+        
+        @media (max-width: 640px) {
+            .settings-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .alert {
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius);
+            margin: 1rem 0;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .alert-success {
+            background: hsl(142 76% 36% / 0.1);
+            border: 1px solid hsl(142 76% 36% / 0.2);
+            color: hsl(142 76% 36%);
+        }
+        
+        .alert-error {
+            background: hsl(var(--critical-purple) / 0.1);
+            border: 1px solid hsl(var(--critical-purple) / 0.2);
+            color: hsl(var(--critical-purple));
+        }
+        
+        .hidden {
+            display: none;
+        }
+        
+        /* Audio player styles */
+        .audio-player {
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+        
+        /* Waveform visualization */
+        .waveform-container {
+            height: 60px;
+            background: hsl(var(--secondary));
+            border-radius: var(--radius);
+            margin: 0.5rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .waveform-canvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        /* Responsive design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+            
+            .stems-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>
+                <i data-lucide="music" class="icon"></i>
+                Audio Source Separation
+            </h1>
+            <div class="status-badge">
+                <i data-lucide="cpu" class="icon"></i>
+                <span id="systemStatus">System Ready</span>
+            </div>
+        </div>
+        
+        <!-- Main Grid -->
+        <div class="grid">
+            <!-- Upload & Processing Column -->
+            <div>
+                <!-- File Upload Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <i data-lucide="upload" class="icon"></i>
+                        <h2>Upload Audio</h2>
+                    </div>
+                    
+                    <div class="file-upload" id="fileUpload">
+                        <i data-lucide="upload-cloud" class="upload-icon"></i>
+                        <p><strong>Click to upload</strong> or drag and drop</p>
+                        <p style="font-size: 0.875rem; color: hsl(var(--muted-foreground)); margin-top: 0.5rem;">
+                            Supports MP3, WAV, FLAC, M4A (Max: 100MB)
+                        </p>
+                        <input type="file" id="audioFile" accept=".mp3,.wav,.flac,.m4a,.aac,.ogg" style="display: none;">
+                    </div>
+                    
+                    <!-- File Info -->
+                    <div id="fileInfo" class="hidden" style="margin-top: 1rem;">
+                        <div style="display: flex; align-items: center; gap: 0.75rem;">
+                            <i data-lucide="file-audio" style="width: 1rem; height: 1rem; color: hsl(var(--violet-500));"></i>
+                            <div>
+                                <div id="fileName" style="font-weight: 500;"></div>
+                                <div id="fileDetails" style="font-size: 0.875rem; color: hsl(var(--muted-foreground));"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Separation Settings Card -->
+                <div class="card" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <i data-lucide="settings" class="icon"></i>
+                        <h2>Separation Settings</h2>
+                    </div>
+                    
+                    <div class="settings-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="qualitySelect">Quality</label>
+                            <select id="qualitySelect" class="form-control">
+                                <option value="high">High Quality (Best)</option>
+                                <option value="medium">Medium Quality (Balanced)</option>
+                                <option value="low">Low Quality (Fast)</option>
+                                <option value="ultra">Ultra Quality (Slow)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="modelSelect">Model</label>
+                            <select id="modelSelect" class="form-control">
+                                <option value="htdemucs">HTDEMUCS (Best Quality)</option>
+                                <option value="htdemucs_ft">HTDEMUCS Fine-tuned</option>
+                                <option value="hdemucs_mmi">HDEMUCS Multi-domain</option>
+                                <option value="mdxnet">MDXNet</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="outputFormat">Output Format</label>
+                            <select id="outputFormat" class="form-control">
+                                <option value="wav">WAV (Uncompressed)</option>
+                                <option value="flac">FLAC (Lossless)</option>
+                                <option value="mp3">MP3 (Compressed)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label" for="outputQuality">Bit Depth</label>
+                            <select id="outputQuality" class="form-control">
+                                <option value="24bit">24-bit (Professional)</option>
+                                <option value="16bit">16-bit (Standard)</option>
+                                <option value="32bit">32-bit (Maximum)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-top: 1.5rem;">
+                        <button id="separateBtn" class="btn btn-primary" disabled>
+                            <i data-lucide="play" style="width: 1rem; height: 1rem;"></i>
+                            Start Separation
+                        </button>
+                        <button id="stopBtn" class="btn btn-secondary hidden">
+                            <i data-lucide="stop-circle" style="width: 1rem; height: 1rem;"></i>
+                            Stop Processing
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Processing Progress Card -->
+                <div id="progressCard" class="card hidden" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <i data-lucide="loader" class="icon"></i>
+                        <h2>Processing</h2>
+                    </div>
+                    
+                    <div class="progress-container">
+                        <div class="progress-bar">
+                            <div id="progressFill" class="progress-fill"></div>
+                        </div>
+                        <div id="progressText" class="progress-text">Initializing...</div>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div id="processingTime" class="metric-value">0s</div>
+                            <div class="metric-label">Processing Time</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="realTimeFactor" class="metric-value">--</div>
+                            <div class="metric-label">Real-time Factor</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="gpuUtilization" class="metric-value">--</div>
+                            <div class="metric-label">GPU Usage</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="memoryUsage" class="metric-value">--</div>
+                            <div class="metric-label">Memory (MB)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Results & Stems Column -->
+            <div>
+                <!-- Separated Stems Card -->
+                <div class="card">
+                    <div class="card-header">
+                        <i data-lucide="layers" class="icon"></i>
+                        <h2>Separated Stems</h2>
+                    </div>
+                    
+                    <div id="stemsContainer">
+                        <div style="text-align: center; padding: 3rem; color: hsl(var(--muted-foreground));">
+                            <i data-lucide="music" style="width: 3rem; height: 3rem; margin-bottom: 1rem; opacity: 0.5;"></i>
+                            <p>Upload an audio file to start separation</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Stems will be populated here -->
+                    <div id="stemsGrid" class="stems-grid hidden">
+                        <!-- Stem cards will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <!-- Quality Metrics Card -->
+                <div id="metricsCard" class="card hidden" style="margin-top: 2rem;">
+                    <div class="card-header">
+                        <i data-lucide="bar-chart" class="icon"></i>
+                        <h2>Quality Metrics</h2>
+                    </div>
+                    
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div id="overallSdr" class="metric-value">--</div>
+                            <div class="metric-label">Overall SDR (dB)</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="separationTime" class="metric-value">--</div>
+                            <div class="metric-label">Separation Time</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="qualityScore" class="metric-value">--</div>
+                            <div class="metric-label">Quality Score</div>
+                        </div>
+                        <div class="metric-card">
+                            <div id="stemsCount" class="metric-value">--</div>
+                            <div class="metric-label">Stems Created</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Detailed Metrics -->
+                    <div id="detailedMetrics" style="margin-top: 1.5rem;">
+                        <!-- Detailed quality metrics for each stem -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Alerts Container -->
+        <div id="alertsContainer"></div>
+    </div>
+
+    <script>
+        class AudioSeparationDashboard {
+            constructor() {
+                this.currentFile = null;
+                this.processingId = null;
+                this.separationResults = null;
+                
+                this.initializeEventListeners();
+                this.initializeIcons();
+                this.checkSystemStatus();
+            }
+            
+            initializeIcons() {
+                lucide.createIcons();
+            }
+            
+            initializeEventListeners() {
+                // File upload events
+                const fileUpload = document.getElementById('fileUpload');
+                const audioFile = document.getElementById('audioFile');
+                
+                fileUpload.addEventListener('click', () => audioFile.click());
+                fileUpload.addEventListener('dragover', this.handleDragOver.bind(this));
+                fileUpload.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                fileUpload.addEventListener('drop', this.handleFileDrop.bind(this));
+                
+                audioFile.addEventListener('change', this.handleFileSelect.bind(this));
+                
+                // Control buttons
+                document.getElementById('separateBtn').addEventListener('click', this.startSeparation.bind(this));
+                document.getElementById('stopBtn').addEventListener('click', this.stopSeparation.bind(this));
+                
+                // Settings changes
+                document.getElementById('qualitySelect').addEventListener('change', this.updateSettings.bind(this));
+                document.getElementById('modelSelect').addEventListener('change', this.updateSettings.bind(this));
+            }
+            
+            handleDragOver(e) {
+                e.preventDefault();
+                e.currentTarget.classList.add('dragover');
+            }
+            
+            handleDragLeave(e) {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+            }
+            
+            handleFileDrop(e) {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    this.processFile(files[0]);
+                }
+            }
+            
+            handleFileSelect(e) {
+                const files = e.target.files;
+                if (files.length > 0) {
+                    this.processFile(files[0]);
+                }
+            }
+            
+            processFile(file) {
+                // Validate file
+                if (!this.validateAudioFile(file)) {
+                    return;
+                }
+                
+                this.currentFile = file;
+                this.displayFileInfo(file);
+                
+                // Enable separation button
+                document.getElementById('separateBtn').disabled = false;
+            }
+            
+            validateAudioFile(file) {
+                const validTypes = [
+                    'audio/mpeg', 'audio/wav', 'audio/flac', 
+                    'audio/m4a', 'audio/aac', 'audio/ogg'
+                ];
+                
+                if (!validTypes.includes(file.type) && !file.name.match(/\.(mp3|wav|flac|m4a|aac|ogg)$/i)) {
+                    this.showAlert('Please upload a valid audio file (MP3, WAV, FLAC, M4A, AAC, OGG)', 'error');
+                    return false;
+                }
+                
+                if (file.size > 100 * 1024 * 1024) { // 100MB limit
+                    this.showAlert('File size must be less than 100MB', 'error');
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            displayFileInfo(file) {
+                const fileInfo = document.getElementById('fileInfo');
+                const fileName = document.getElementById('fileName');
+                const fileDetails = document.getElementById('fileDetails');
+                
+                fileName.textContent = file.name;
+                fileDetails.textContent = `${(file.size / 1024 / 1024).toFixed(1)} MB • ${file.type}`;
+                
+                fileInfo.classList.remove('hidden');
+            }
+            
+            async startSeparation() {
+                if (!this.currentFile) return;
+                
+                // Show progress card
+                document.getElementById('progressCard').classList.remove('hidden');
+                document.getElementById('separateBtn').classList.add('hidden');
+                document.getElementById('stopBtn').classList.remove('hidden');
+                
+                // Start processing
+                this.processingId = Date.now().toString();
+                
+                try {
+                    // Simulate API call to backend
+                    const config = this.getConfiguration();
+                    const result = await this.callSeparationAPI(this.currentFile, config);
+                    
+                    if (result.success) {
+                        this.displaySeparationResults(result.data);
+                        this.showAlert('Audio separation completed successfully!', 'success');
+                    } else {
+                        throw new Error(result.error || 'Separation failed');
+                    }
+                    
+                } catch (error) {
+                    console.error('Separation failed:', error);
+                    this.showAlert(`Separation failed: ${error.message}`, 'error');
+                } finally {
+                    this.resetProcessingUI();
+                }
+            }
+            
+            stopSeparation() {
+                if (this.processingId) {
+                    // Cancel processing
+                    this.processingId = null;
+                    this.resetProcessingUI();
+                    this.showAlert('Processing cancelled', 'error');
+                }
+            }
+            
+            resetProcessingUI() {
+                document.getElementById('progressCard').classList.add('hidden');
+                document.getElementById('separateBtn').classList.remove('hidden');
+                document.getElementById('stopBtn').classList.add('hidden');
+            }
+            
+            getConfiguration() {
+                return {
+                    quality: document.getElementById('qualitySelect').value,
+                    model: document.getElementById('modelSelect').value,
+                    output_format: document.getElementById('outputFormat').value,
+                    output_quality: document.getElementById('outputQuality').value
+                };
+            }
+            
+            async callSeparationAPI(file, config) {
+                // Simulate API call with progress updates
+                return new Promise((resolve) => {
+                    let progress = 0;
+                    const interval = setInterval(() => {
+                        progress += Math.random() * 15;
+                        if (progress >= 100) {
+                            progress = 100;
+                            clearInterval(interval);
+                            
+                            // Return mock results
+                            setTimeout(() => {
+                                resolve({
+                                    success: true,
+                                    data: this.generateMockResults(file, config)
+                                });
+                            }, 500);
+                        }
+                        
+                        this.updateProgress(progress);
+                    }, 200);
+                });
+            }
+            
+            generateMockResults(file, config) {
+                // Generate mock separation results
+                const stems = [
+                    { type: 'vocals', sdr: 8.5, quality: 'excellent' },
+                    { type: 'drums', sdr: 7.2, quality: 'good' },
+                    { type: 'bass', sdr: 6.8, quality: 'good' },
+                    { type: 'other', sdr: 5.9, quality: 'good' }
+                ];
+                
+                return {
+                    request_id: this.processingId,
+                    processing_time: 15.3,
+                    total_duration: file.size / 1000000 * 10, // Rough estimate
+                    stems: stems,
+                    overall_quality: { sdr: 7.1 },
+                    real_time_factor: 0.6,
+                    gpu_utilization: 85.2,
+                    memory_usage: 2048
+                };
+            }
+            
+            updateProgress(progress) {
+                const progressFill = document.getElementById('progressFill');
+                const progressText = document.getElementById('progressText');
+                
+                progressFill.style.width = `${progress}%`;
+                
+                if (progress < 30) {
+                    progressText.textContent = 'Loading model...';
+                } else if (progress < 60) {
+                    progressText.textContent = 'Processing audio...';
+                } else if (progress < 90) {
+                    progressText.textContent = 'Separating stems...';
+                } else {
+                    progressText.textContent = 'Finalizing...';
+                }
+                
+                // Update metrics during processing
+                const processingTime = Math.floor((Date.now() - parseInt(this.processingId)) / 1000);
+                document.getElementById('processingTime').textContent = `${processingTime}s`;
+            }
+            
+            displaySeparationResults(results) {
+                // Show results container
+                document.getElementById('stemsContainer').innerHTML = '';
+                document.getElementById('stemsGrid').classList.remove('hidden');
+                document.getElementById('metricsCard').classList.remove('hidden');
+                
+                // Display stems
+                this.displayStems(results.stems);
+                
+                // Display metrics
+                this.displayQualityMetrics(results);
+                
+                this.separationResults = results;
+            }
+            
+            displayStems(stems) {
+                const stemsGrid = document.getElementById('stemsGrid');
+                stemsGrid.innerHTML = '';
+                
+                stems.forEach(stem => {
+                    const stemCard = this.createStemCard(stem);
+                    stemsGrid.appendChild(stemCard);
+                });
+                
+                // Re-initialize icons
+                lucide.createIcons();
+            }
+            
+            createStemCard(stem) {
+                const card = document.createElement('div');
+                card.className = 'stem-card';
+                
+                const qualityClass = `quality-${stem.quality}`;
+                
+                card.innerHTML = `
+                    <div class="stem-header">
+                        <div class="stem-title">${stem.type}</div>
+                        <span class="stem-quality ${qualityClass}">
+                            ${stem.sdr.toFixed(1)} dB
+                        </span>
+                    </div>
+                    
+                    <div class="waveform-container">
+                        <canvas class="waveform-canvas" data-stem="${stem.type}"></canvas>
+                    </div>
+                    
+                    <div class="stem-controls">
+                        <button class="btn btn-secondary" onclick="playStems('${stem.type}')">
+                            <i data-lucide="play" style="width: 0.875rem; height: 0.875rem;"></i>
+                            Play
+                        </button>
+                        <button class="btn btn-secondary" onclick="downloadStem('${stem.type}')">
+                            <i data-lucide="download" style="width: 0.875rem; height: 0.875rem;"></i>
+                            Download
+                        </button>
+                    </div>
+                `;
+                
+                return card;
+            }
+            
+            displayQualityMetrics(results) {
+                // Overall metrics
+                document.getElementById('overallSdr').textContent = `${results.overall_quality.sdr.toFixed(1)} dB`;
+                document.getElementById('separationTime').textContent = `${results.processing_time.toFixed(1)}s`;
+                document.getElementById('qualityScore').textContent = this.calculateQualityScore(results.overall_quality.sdr);
+                document.getElementById('stemsCount').textContent = results.stems.length;
+                
+                // Performance metrics
+                document.getElementById('realTimeFactor').textContent = `${results.real_time_factor.toFixed(2)}x`;
+                document.getElementById('gpuUtilization').textContent = `${results.gpu_utilization.toFixed(1)}%`;
+                document.getElementById('memoryUsage').textContent = `${results.memory_usage} MB`;
+            }
+            
+            calculateQualityScore(sdr) {
+                if (sdr >= 10) return 'A+';
+                if (sdr >= 8) return 'A';
+                if (sdr >= 6) return 'B';
+                if (sdr >= 4) return 'C';
+                return 'D';
+            }
+            
+            updateSettings() {
+                // Settings updated - could show preview or estimates
+                console.log('Settings updated');
+            }
+            
+            async checkSystemStatus() {
+                // Check if backend is available
+                try {
+                    // Simulate status check
+                    document.getElementById('systemStatus').textContent = 'System Ready';
+                } catch (error) {
+                    document.getElementById('systemStatus').textContent = 'System Offline';
+                    this.showAlert('Backend system is not available', 'error');
+                }
+            }
+            
+            showAlert(message, type = 'success') {
+                const alertsContainer = document.getElementById('alertsContainer');
+                const alert = document.createElement('div');
+                
+                alert.className = `alert alert-${type}`;
+                alert.innerHTML = `
+                    <i data-lucide="${type === 'success' ? 'check-circle' : 'alert-circle'}"></i>
+                    <span>${message}</span>
+                `;
+                
+                alertsContainer.appendChild(alert);
+                
+                // Auto-remove after 5 seconds
+                setTimeout(() => {
+                    alert.remove();
+                }, 5000);
+                
+                // Re-initialize icons
+                lucide.createIcons();
+            }
+        }
+        
+        // Global functions for stem controls
+        window.playStems = function(stemType) {
+            console.log(`Playing ${stemType} stem`);
+            // Implementation would play the audio
+        };
+        
+        window.downloadStem = function(stemType) {
+            console.log(`Downloading ${stemType} stem`);
+            // Implementation would download the stem file
+        };
+        
+        // Initialize dashboard when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new AudioSeparationDashboard();
+        });
+    </script>
+</body>
+</html>

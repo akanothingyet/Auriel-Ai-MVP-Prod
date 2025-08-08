@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Audio Analysis Dashboard - Auriel AI</title>
+    
+    <!-- Auriel AI Design System CSS -->
+    <link rel="stylesheet" href="../desktop-app/src/styles/design-tokens.css">
+    <link rel="stylesheet" href="../desktop-app/src/styles/components.css">
+    <link rel="stylesheet" href="../desktop-app/src/styles/layout-patterns.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Web Audio API and Canvas for waveform visualization -->
+    <style>
+        /* Audio Dashboard Specific Styles */
+        .audio-dashboard {
+            background: var(--neutral-950);
+            min-height: 100vh;
+            color: var(--neutral-50);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        .dashboard-header {
+            background: var(--neutral-900);
+            border-bottom: 1px solid var(--neutral-800);
+            padding: var(--spacing-6) var(--spacing-8);
+        }
+
+        .dashboard-title {
+            font-size: var(--font-size-2xl);
+            font-weight: var(--font-weight-bold);
+            color: var(--violet-400);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+        }
+
+        .dashboard-subtitle {
+            color: var(--neutral-400);
+            font-size: var(--font-size-sm);
+            margin-top: var(--spacing-2);
+        }
+
+        .dashboard-main {
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            height: calc(100vh - 140px);
+        }
+
+        .sidebar {
+            background: var(--neutral-900);
+            border-right: 1px solid var(--neutral-800);
+            padding: var(--spacing-6);
+            overflow-y: auto;
+        }
+
+        .main-content {
+            padding: var(--spacing-6);
+            overflow-y: auto;
+        }
+
+        /* Audio Upload Section */
+        .upload-section {
+            margin-bottom: var(--spacing-8);
+        }
+
+        .upload-area {
+            border: 2px dashed var(--violet-600);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-8);
+            text-align: center;
+            cursor: pointer;
+            transition: all var(--transition-fast);
+            background: var(--neutral-850);
+        }
+
+        .upload-area:hover {
+            background: var(--violet-950);
+            border-color: var(--violet-500);
+        }
+
+        .upload-area.dragover {
+            background: var(--violet-900);
+            border-color: var(--violet-400);
+        }
+
+        .upload-icon {
+            color: var(--violet-500);
+            margin-bottom: var(--spacing-4);
+        }
+
+        .upload-text {
+            color: var(--neutral-300);
+            font-size: var(--font-size-sm);
+        }
+
+        /* Waveform Visualization */
+        .waveform-container {
+            background: var(--neutral-850);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-6);
+            margin-bottom: var(--spacing-6);
+            border: 1px solid var(--neutral-700);
+        }
+
+        .waveform-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: var(--spacing-4);
+        }
+
+        .waveform-title {
+            color: var(--neutral-50);
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-lg);
+        }
+
+        .waveform-controls {
+            display: flex;
+            gap: var(--spacing-2);
+        }
+
+        .control-btn {
+            background: var(--violet-600);
+            color: white;
+            border: none;
+            border-radius: var(--radius-sm);
+            padding: var(--spacing-2) var(--spacing-3);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            font-size: var(--font-size-sm);
+            transition: background var(--transition-fast);
+        }
+
+        .control-btn:hover {
+            background: var(--violet-700);
+        }
+
+        .control-btn:disabled {
+            background: var(--neutral-600);
+            cursor: not-allowed;
+        }
+
+        #waveformCanvas {
+            width: 100%;
+            height: 200px;
+            border-radius: var(--radius-md);
+            background: var(--neutral-900);
+            border: 1px solid var(--neutral-700);
+        }
+
+        /* Analysis Results Grid */
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--spacing-6);
+        }
+
+        .analysis-card {
+            background: var(--neutral-850);
+            border: 1px solid var(--neutral-700);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-6);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+            margin-bottom: var(--spacing-4);
+        }
+
+        .card-title {
+            font-weight: var(--font-weight-semibold);
+            font-size: var(--font-size-lg);
+            color: var(--neutral-50);
+            margin: 0;
+        }
+
+        .card-icon {
+            color: var(--violet-500);
+        }
+
+        /* Metrics Display */
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-2) 0;
+            border-bottom: 1px solid var(--neutral-700);
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            color: var(--neutral-300);
+            font-size: var(--font-size-sm);
+        }
+
+        .metric-value {
+            color: var(--neutral-50);
+            font-weight: var(--font-weight-medium);
+        }
+
+        .metric-score {
+            padding: var(--spacing-1) var(--spacing-2);
+            border-radius: var(--radius-sm);
+            font-size: var(--font-size-xs);
+            font-weight: var(--font-weight-medium);
+        }
+
+        .score-excellent {
+            background: var(--success-900);
+            color: var(--success-300);
+        }
+
+        .score-good {
+            background: var(--warning-900);
+            color: var(--warning-300);
+        }
+
+        .score-fair {
+            background: var(--warning-900);
+            color: var(--warning-400);
+        }
+
+        .score-poor {
+            background: var(--danger-900);
+            color: var(--danger-300);
+        }
+
+        /* Progress Bars */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--neutral-700);
+            border-radius: var(--radius-full);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--violet-600), var(--violet-400));
+            transition: width var(--transition-normal);
+        }
+
+        /* Component Timeline */
+        .timeline-container {
+            margin-top: var(--spacing-4);
+        }
+
+        .timeline-track {
+            height: 20px;
+            background: var(--neutral-700);
+            border-radius: var(--radius-sm);
+            position: relative;
+            margin-bottom: var(--spacing-2);
+        }
+
+        .timeline-segment {
+            position: absolute;
+            height: 100%;
+            border-radius: var(--radius-sm);
+            top: 0;
+        }
+
+        .segment-speech {
+            background: var(--violet-600);
+        }
+
+        .segment-music {
+            background: var(--success-600);
+        }
+
+        .segment-other {
+            background: var(--warning-600);
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-8);
+            color: var(--neutral-400);
+        }
+
+        .spinner {
+            border: 2px solid var(--neutral-700);
+            border-top: 2px solid var(--violet-500);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-right: var(--spacing-3);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .dashboard-main {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                border-right: none;
+                border-bottom: 1px solid var(--neutral-800);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .dashboard-header {
+                padding: var(--spacing-4);
+            }
+            
+            .sidebar {
+                padding: var(--spacing-4);
+            }
+            
+            .main-content {
+                padding: var(--spacing-4);
+            }
+        }
+
+        /* Error States */
+        .error-message {
+            background: var(--danger-900);
+            color: var(--danger-300);
+            padding: var(--spacing-4);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--danger-700);
+            margin: var(--spacing-4) 0;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+        }
+
+        /* Success States */
+        .success-message {
+            background: var(--success-900);
+            color: var(--success-300);
+            padding: var(--spacing-4);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--success-700);
+            margin: var(--spacing-4) 0;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+        }
+    </style>
+</head>
+<body>
+    <div class="audio-dashboard">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <h1 class="dashboard-title">
+                <i data-lucide="audio-waveform" size="32" class="card-icon"></i>
+                Audio Analysis Dashboard
+            </h1>
+            <p class="dashboard-subtitle">
+                Advanced Audio Intelligence Suite - YAMNet, VGGish, Speaker Diarization & Quality Assessment
+            </p>
+        </header>
+
+        <!-- Main Dashboard -->
+        <main class="dashboard-main">
+            <!-- Sidebar -->
+            <aside class="sidebar">
+                <!-- Audio Upload Section -->
+                <div class="upload-section">
+                    <h3 class="card-title" style="margin-bottom: var(--spacing-4);">
+                        <i data-lucide="upload" size="20" class="card-icon"></i>
+                        Upload Audio
+                    </h3>
+                    
+                    <div class="upload-area" id="uploadArea">
+                        <i data-lucide="music" size="48" class="upload-icon"></i>
+                        <p class="upload-text">
+                            Drop audio file here or click to browse<br>
+                            <small>Supports MP3, WAV, FLAC, M4A</small>
+                        </p>
+                        <input type="file" id="audioFileInput" accept="audio/*" style="display: none;">
+                    </div>
+                    
+                    <div id="uploadStatus" style="margin-top: var(--spacing-4);"></div>
+                </div>
+
+                <!-- Audio Controls -->
+                <div class="upload-section">
+                    <h3 class="card-title" style="margin-bottom: var(--spacing-4);">
+                        <i data-lucide="settings" size="20" class="card-icon"></i>
+                        Analysis Settings
+                    </h3>
+                    
+                    <div style="space-y: var(--spacing-3);">
+                        <label style="display: flex; align-items: center; gap: var(--spacing-2); color: var(--neutral-300);">
+                            <input type="checkbox" id="enableYAMNet" checked>
+                            YAMNet Audio Classification
+                        </label>
+                        
+                        <label style="display: flex; align-items: center; gap: var(--spacing-2); color: var(--neutral-300);">
+                            <input type="checkbox" id="enableVGGish" checked>
+                            VGGish Feature Extraction
+                        </label>
+                        
+                        <label style="display: flex; align-items: center; gap: var(--spacing-2); color: var(--neutral-300);">
+                            <input type="checkbox" id="enableSpeakerDiarization" checked>
+                            Speaker Diarization
+                        </label>
+                        
+                        <label style="display: flex; align-items: center; gap: var(--spacing-2); color: var(--neutral-300);">
+                            <input type="checkbox" id="enableSeparation" checked>
+                            Music/Speech Separation
+                        </label>
+                        
+                        <label style="display: flex; align-items: center; gap: var(--spacing-2); color: var(--neutral-300);">
+                            <input type="checkbox" id="enableQualityAssessment" checked>
+                            Quality Assessment
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Quick Stats -->
+                <div class="analysis-card">
+                    <div class="card-header">
+                        <i data-lucide="bar-chart-3" size="20" class="card-icon"></i>
+                        <h3 class="card-title">Quick Stats</h3>
+                    </div>
+                    
+                    <div id="quickStats">
+                        <div class="metric-row">
+                            <span class="metric-label">Duration</span>
+                            <span class="metric-value" id="audioDuration">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Sample Rate</span>
+                            <span class="metric-value" id="audioSampleRate">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Channels</span>
+                            <span class="metric-value" id="audioChannels">--</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Quality Score</span>
+                            <span class="metric-value" id="overallQuality">--</span>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <div class="main-content">
+                <!-- Waveform Visualization -->
+                <div class="waveform-container">
+                    <div class="waveform-header">
+                        <h3 class="waveform-title">Audio Waveform</h3>
+                        <div class="waveform-controls">
+                            <button class="control-btn" id="playBtn" disabled>
+                                <i data-lucide="play" size="16"></i>
+                                Play
+                            </button>
+                            <button class="control-btn" id="pauseBtn" disabled>
+                                <i data-lucide="pause" size="16"></i>
+                                Pause
+                            </button>
+                            <button class="control-btn" id="stopBtn" disabled>
+                                <i data-lucide="stop" size="16"></i>
+                                Stop
+                            </button>
+                        </div>
+                    </div>
+                    <canvas id="waveformCanvas"></canvas>
+                    <audio id="audioPlayer" style="width: 100%; margin-top: var(--spacing-4);" controls></audio>
+                </div>
+
+                <!-- Analysis Results -->
+                <div id="analysisResults" class="analysis-grid">
+                    <!-- YAMNet Results -->
+                    <div class="analysis-card" id="yamnetCard" style="display: none;">
+                        <div class="card-header">
+                            <i data-lucide="brain" size="20" class="card-icon"></i>
+                            <h3 class="card-title">YAMNet Audio Classification</h3>
+                        </div>
+                        <div id="yamnetResults">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Analyzing audio events...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- VGGish Results -->
+                    <div class="analysis-card" id="vggishCard" style="display: none;">
+                        <div class="card-header">
+                            <i data-lucide="layers" size="20" class="card-icon"></i>
+                            <h3 class="card-title">VGGish Embeddings</h3>
+                        </div>
+                        <div id="vggishResults">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Extracting deep features...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Speaker Diarization Results -->
+                    <div class="analysis-card" id="speakerCard" style="display: none;">
+                        <div class="card-header">
+                            <i data-lucide="users" size="20" class="card-icon"></i>
+                            <h3 class="card-title">Speaker Diarization</h3>
+                        </div>
+                        <div id="speakerResults">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Identifying speakers...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Audio Separation Results -->
+                    <div class="analysis-card" id="separationCard" style="display: none;">
+                        <div class="card-header">
+                            <i data-lucide="split" size="20" class="card-icon"></i>
+                            <h3 class="card-title">Audio Separation</h3>
+                        </div>
+                        <div id="separationResults">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Separating audio components...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quality Assessment Results -->
+                    <div class="analysis-card" id="qualityCard" style="display: none;">
+                        <div class="card-header">
+                            <i data-lucide="shield-check" size="20" class="card-icon"></i>
+                            <h3 class="card-title">Quality Assessment</h3>
+                        </div>
+                        <div id="qualityResults">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Assessing audio quality...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Component Timeline -->
+                    <div class="analysis-card" id="timelineCard" style="display: none; grid-column: 1 / -1;">
+                        <div class="card-header">
+                            <i data-lucide="activity" size="20" class="card-icon"></i>
+                            <h3 class="card-title">Component Timeline</h3>
+                        </div>
+                        <div id="timelineResults">
+                            <div class="loading">
+                                <div class="spinner"></div>
+                                Creating timeline...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Audio Analysis Dashboard JavaScript
+        class AudioAnalysisDashboard {
+            constructor() {
+                this.audioContext = null;
+                this.audioBuffer = null;
+                this.audioSource = null;
+                this.waveformCanvas = document.getElementById('waveformCanvas');
+                this.canvasContext = this.waveformCanvas.getContext('2d');
+                this.audioPlayer = document.getElementById('audioPlayer');
+                this.currentFile = null;
+                
+                this.initializeEventListeners();
+                this.resizeCanvas();
+            }
+
+            initializeEventListeners() {
+                // File upload
+                const uploadArea = document.getElementById('uploadArea');
+                const fileInput = document.getElementById('audioFileInput');
+                
+                uploadArea.addEventListener('click', () => fileInput.click());
+                uploadArea.addEventListener('dragover', this.handleDragOver.bind(this));
+                uploadArea.addEventListener('dragleave', this.handleDragLeave.bind(this));
+                uploadArea.addEventListener('drop', this.handleDrop.bind(this));
+                
+                fileInput.addEventListener('change', this.handleFileSelect.bind(this));
+                
+                // Audio controls
+                document.getElementById('playBtn').addEventListener('click', () => this.playAudio());
+                document.getElementById('pauseBtn').addEventListener('click', () => this.pauseAudio());
+                document.getElementById('stopBtn').addEventListener('click', () => this.stopAudio());
+                
+                // Window resize
+                window.addEventListener('resize', this.resizeCanvas.bind(this));
+            }
+
+            handleDragOver(e) {
+                e.preventDefault();
+                e.currentTarget.classList.add('dragover');
+            }
+
+            handleDragLeave(e) {
+                e.currentTarget.classList.remove('dragover');
+            }
+
+            handleDrop(e) {
+                e.preventDefault();
+                e.currentTarget.classList.remove('dragover');
+                
+                const files = e.dataTransfer.files;
+                if (files.length > 0 && files[0].type.startsWith('audio/')) {
+                    this.processAudioFile(files[0]);
+                }
+            }
+
+            handleFileSelect(e) {
+                const file = e.target.files[0];
+                if (file && file.type.startsWith('audio/')) {
+                    this.processAudioFile(file);
+                }
+            }
+
+            async processAudioFile(file) {
+                this.currentFile = file;
+                this.showUploadStatus('Processing audio file...', 'info');
+                
+                try {
+                    // Initialize Web Audio API
+                    if (!this.audioContext) {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    
+                    // Read file as array buffer
+                    const arrayBuffer = await file.arrayBuffer();
+                    
+                    // Decode audio
+                    this.audioBuffer = await this.audioContext.decodeAudioData(arrayBuffer);
+                    
+                    // Set up audio player
+                    const audioURL = URL.createObjectURL(file);
+                    this.audioPlayer.src = audioURL;
+                    
+                    // Update UI
+                    this.updateQuickStats();
+                    this.drawWaveform();
+                    this.enableControls();
+                    
+                    this.showUploadStatus('Audio loaded successfully!', 'success');
+                    
+                    // Start analysis
+                    await this.runAnalysis();
+                    
+                } catch (error) {
+                    console.error('Error processing audio:', error);
+                    this.showUploadStatus('Error processing audio file', 'error');
+                }
+            }
+
+            showUploadStatus(message, type) {
+                const statusDiv = document.getElementById('uploadStatus');
+                statusDiv.innerHTML = `<div class="${type}-message">
+                    <i data-lucide="${type === 'error' ? 'alert-circle' : type === 'success' ? 'check-circle' : 'info'}" size="16"></i>
+                    ${message}
+                </div>`;
+                lucide.createIcons();
+            }
+
+            updateQuickStats() {
+                if (!this.audioBuffer) return;
+                
+                const duration = this.audioBuffer.duration;
+                const sampleRate = this.audioBuffer.sampleRate;
+                const channels = this.audioBuffer.numberOfChannels;
+                
+                document.getElementById('audioDuration').textContent = `${duration.toFixed(2)}s`;
+                document.getElementById('audioSampleRate').textContent = `${sampleRate} Hz`;
+                document.getElementById('audioChannels').textContent = channels;
+            }
+
+            resizeCanvas() {
+                const canvas = this.waveformCanvas;
+                const container = canvas.parentElement;
+                const rect = container.getBoundingClientRect();
+                
+                canvas.width = rect.width - 48; // Account for padding
+                canvas.height = 200;
+                
+                if (this.audioBuffer) {
+                    this.drawWaveform();
+                }
+            }
+
+            drawWaveform() {
+                if (!this.audioBuffer) return;
+                
+                const canvas = this.waveformCanvas;
+                const ctx = this.canvasContext;
+                const width = canvas.width;
+                const height = canvas.height;
+                
+                // Clear canvas
+                ctx.fillStyle = '#1C1C1C'; // var(--neutral-900)
+                ctx.fillRect(0, 0, width, height);
+                
+                // Get audio data
+                const channelData = this.audioBuffer.getChannelData(0);
+                const samples = Math.min(channelData.length, width * 2);
+                const blockSize = Math.floor(channelData.length / samples);
+                
+                // Draw waveform
+                ctx.strokeStyle = '#8B5CF6'; // var(--violet-500)
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                
+                for (let i = 0; i < samples; i++) {
+                    let sum = 0;
+                    for (let j = 0; j < blockSize; j++) {
+                        sum += Math.abs(channelData[i * blockSize + j] || 0);
+                    }
+                    const average = sum / blockSize;
+                    const x = (i / samples) * width;
+                    const y = height / 2 - (average * height / 2);
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                
+                ctx.stroke();
+                
+                // Draw center line
+                ctx.strokeStyle = '#404040'; // var(--neutral-600)
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.moveTo(0, height / 2);
+                ctx.lineTo(width, height / 2);
+                ctx.stroke();
+            }
+
+            enableControls() {
+                document.getElementById('playBtn').disabled = false;
+                document.getElementById('pauseBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = false;
+            }
+
+            playAudio() {
+                this.audioPlayer.play();
+            }
+
+            pauseAudio() {
+                this.audioPlayer.pause();
+            }
+
+            stopAudio() {
+                this.audioPlayer.pause();
+                this.audioPlayer.currentTime = 0;
+            }
+
+            async runAnalysis() {
+                const enabledAnalyses = {
+                    yamnet: document.getElementById('enableYAMNet').checked,
+                    vggish: document.getElementById('enableVGGish').checked,
+                    speaker: document.getElementById('enableSpeakerDiarization').checked,
+                    separation: document.getElementById('enableSeparation').checked,
+                    quality: document.getElementById('enableQualityAssessment').checked
+                };
+
+                // Show relevant cards
+                if (enabledAnalyses.yamnet) document.getElementById('yamnetCard').style.display = 'block';
+                if (enabledAnalyses.vggish) document.getElementById('vggishCard').style.display = 'block';
+                if (enabledAnalyses.speaker) document.getElementById('speakerCard').style.display = 'block';
+                if (enabledAnalyses.separation) document.getElementById('separationCard').style.display = 'block';
+                if (enabledAnalyses.quality) document.getElementById('qualityCard').style.display = 'block';
+                
+                // Run analyses (simulated)
+                const promises = [];
+                
+                if (enabledAnalyses.yamnet) promises.push(this.runYAMNetAnalysis());
+                if (enabledAnalyses.vggish) promises.push(this.runVGGishAnalysis());
+                if (enabledAnalyses.speaker) promises.push(this.runSpeakerDiarization());
+                if (enabledAnalyses.separation) promises.push(this.runAudioSeparation());
+                if (enabledAnalyses.quality) promises.push(this.runQualityAssessment());
+                
+                await Promise.all(promises);
+                
+                // Show timeline if multiple analyses were run
+                if (promises.length > 1) {
+                    document.getElementById('timelineCard').style.display = 'block';
+                    this.createComponentTimeline();
+                }
+            }
+
+            async runYAMNetAnalysis() {
+                await this.simulateAnalysis();
+                
+                const events = [
+                    { name: 'Speech', confidence: 0.92, start: 0.0, end: 15.5, category: 'speech' },
+                    { name: 'Music', confidence: 0.78, start: 15.5, end: 45.2, category: 'music' },
+                    { name: 'Applause', confidence: 0.65, start: 45.2, end: 48.0, category: 'sound_effect' }
+                ];
+                
+                const resultsHTML = `
+                    <div class="metric-row">
+                        <span class="metric-label">Total Events</span>
+                        <span class="metric-value">${events.length}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Dominant Category</span>
+                        <span class="metric-value">Speech</span>
+                    </div>
+                    <div style="margin-top: var(--spacing-4);">
+                        <h4 style="color: var(--neutral-300); margin-bottom: var(--spacing-2);">Top Events:</h4>
+                        ${events.map(event => `
+                            <div class="metric-row">
+                                <span class="metric-label">${event.name}</span>
+                                <span class="metric-value">${(event.confidence * 100).toFixed(1)}%</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                document.getElementById('yamnetResults').innerHTML = resultsHTML;
+            }
+
+            async runVGGishAnalysis() {
+                await this.simulateAnalysis();
+                
+                const resultsHTML = `
+                    <div class="metric-row">
+                        <span class="metric-label">Embeddings</span>
+                        <span class="metric-value">47</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Embedding Quality</span>
+                        <span class="metric-score score-excellent">Excellent</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Content Coherence</span>
+                        <span class="metric-value">0.84</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Diversity Score</span>
+                        <span class="metric-value">0.71</span>
+                    </div>
+                    <div style="margin-top: var(--spacing-4);">
+                        <h4 style="color: var(--neutral-300); margin-bottom: var(--spacing-2);">Semantic Clusters:</h4>
+                        <div class="metric-row">
+                            <span class="metric-label">Speech Content</span>
+                            <span class="metric-value">65%</span>
+                        </div>
+                        <div class="metric-row">
+                            <span class="metric-label">Musical Content</span>
+                            <span class="metric-value">35%</span>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('vggishResults').innerHTML = resultsHTML;
+            }
+
+            async runSpeakerDiarization() {
+                await this.simulateAnalysis();
+                
+                const speakers = [
+                    { id: 'Speaker 1', time: 25.3, segments: 8, consistency: 0.91 },
+                    { id: 'Speaker 2', time: 18.7, segments: 6, consistency: 0.87 }
+                ];
+                
+                const resultsHTML = `
+                    <div class="metric-row">
+                        <span class="metric-label">Total Speakers</span>
+                        <span class="metric-value">${speakers.length}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Speech Time</span>
+                        <span class="metric-value">${(speakers.reduce((a, s) => a + s.time, 0)).toFixed(1)}s</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Overlaps</span>
+                        <span class="metric-value">3</span>
+                    </div>
+                    <div style="margin-top: var(--spacing-4);">
+                        <h4 style="color: var(--neutral-300); margin-bottom: var(--spacing-2);">Speaker Profiles:</h4>
+                        ${speakers.map(speaker => `
+                            <div class="metric-row">
+                                <span class="metric-label">${speaker.id}</span>
+                                <span class="metric-value">${speaker.time}s (${speaker.segments} segments)</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                document.getElementById('speakerResults').innerHTML = resultsHTML;
+            }
+
+            async runAudioSeparation() {
+                await this.simulateAnalysis();
+                
+                const components = [
+                    { name: 'Speech', quality: 0.89, ratio: 58 },
+                    { name: 'Music', quality: 0.76, ratio: 42 }
+                ];
+                
+                const resultsHTML = `
+                    <div class="metric-row">
+                        <span class="metric-label">Separation Quality</span>
+                        <span class="metric-score score-good">Good</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Reconstruction Error</span>
+                        <span class="metric-value">0.12</span>
+                    </div>
+                    <div style="margin-top: var(--spacing-4);">
+                        <h4 style="color: var(--neutral-300); margin-bottom: var(--spacing-2);">Components:</h4>
+                        ${components.map(comp => `
+                            <div class="metric-row">
+                                <span class="metric-label">${comp.name}</span>
+                                <span class="metric-value">${comp.ratio}% (${comp.quality.toFixed(2)})</span>
+                            </div>
+                            <div class="progress-bar" style="margin: var(--spacing-2) 0;">
+                                <div class="progress-fill" style="width: ${comp.ratio}%;"></div>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                document.getElementById('separationResults').innerHTML = resultsHTML;
+            }
+
+            async runQualityAssessment() {
+                await this.simulateAnalysis();
+                
+                const overallQuality = 0.78;
+                const grade = this.getQualityGrade(overallQuality);
+                
+                const resultsHTML = `
+                    <div class="metric-row">
+                        <span class="metric-label">Overall Quality</span>
+                        <span class="metric-score score-${grade.toLowerCase()}">${grade}</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Signal-to-Noise</span>
+                        <span class="metric-value">32.4 dB</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Dynamic Range</span>
+                        <span class="metric-value">48.7 dB</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Clarity Score</span>
+                        <span class="metric-value">0.81</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Clipping</span>
+                        <span class="metric-value">None</span>
+                    </div>
+                    <div style="margin-top: var(--spacing-4);">
+                        <h4 style="color: var(--neutral-300); margin-bottom: var(--spacing-2);">Recommendations:</h4>
+                        <p style="color: var(--neutral-400); font-size: var(--font-size-sm);">
+                            • Apply gentle high-frequency emphasis<br>
+                            • Consider noise reduction for background
+                        </p>
+                    </div>
+                `;
+                
+                document.getElementById('qualityResults').innerHTML = resultsHTML;
+                document.getElementById('overallQuality').textContent = `${(overallQuality * 100).toFixed(1)}%`;
+            }
+
+            createComponentTimeline() {
+                const timelineHTML = `
+                    <div class="timeline-container">
+                        <div style="margin-bottom: var(--spacing-4);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-2);">
+                                <span style="color: var(--neutral-300); font-size: var(--font-size-sm);">Speech</span>
+                                <span style="color: var(--neutral-400); font-size: var(--font-size-xs);">25.3s total</span>
+                            </div>
+                            <div class="timeline-track">
+                                <div class="timeline-segment segment-speech" style="left: 0%; width: 32%;"></div>
+                                <div class="timeline-segment segment-speech" style="left: 45%; width: 28%;"></div>
+                                <div class="timeline-segment segment-speech" style="left: 80%; width: 15%;"></div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: var(--spacing-4);">
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--spacing-2);">
+                                <span style="color: var(--neutral-300); font-size: var(--font-size-sm);">Music</span>
+                                <span style="color: var(--neutral-400); font-size: var(--font-size-xs);">18.7s total</span>
+                            </div>
+                            <div class="timeline-track">
+                                <div class="timeline-segment segment-music" style="left: 15%; width: 60%;"></div>
+                                <div class="timeline-segment segment-music" style="left: 85%; width: 15%;"></div>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-top: var(--spacing-4); display: flex; gap: var(--spacing-4); flex-wrap: wrap;">
+                            <div style="display: flex; align-items: center; gap: var(--spacing-2);">
+                                <div style="width: 12px; height: 12px; background: var(--violet-600); border-radius: var(--radius-sm);"></div>
+                                <span style="color: var(--neutral-400); font-size: var(--font-size-xs);">Speech</span>
+                            </div>
+                            <div style="display: flex; align-items: center; gap: var(--spacing-2);">
+                                <div style="width: 12px; height: 12px; background: var(--success-600); border-radius: var(--radius-sm);"></div>
+                                <span style="color: var(--neutral-400); font-size: var(--font-size-xs);">Music</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                document.getElementById('timelineResults').innerHTML = timelineHTML;
+            }
+
+            getQualityGrade(score) {
+                if (score >= 0.85) return 'Excellent';
+                if (score >= 0.70) return 'Good';
+                if (score >= 0.50) return 'Fair';
+                return 'Poor';
+            }
+
+            async simulateAnalysis() {
+                // Simulate processing time
+                await new Promise(resolve => setTimeout(resolve, 2000 + Math.random() * 3000));
+            }
+        }
+
+        // Initialize dashboard when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Lucide icons
+            lucide.createIcons();
+            
+            // Initialize dashboard
+            new AudioAnalysisDashboard();
+        });
+    </script>
+</body>
+</html>

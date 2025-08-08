@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Action Recognition Dashboard - Auriel AI</title>
+    
+    <!-- External Dependencies -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    <script src="https://unpkg.com/chart.js"></script>
+    
+    <style>
+        /* Auriel AI Design System - Violet Theme */
+        :root {
+            /* Violet Color Palette */
+            --violet-50: hsl(245, 100%, 98%);
+            --violet-100: hsl(244, 100%, 95%);
+            --violet-200: hsl(244, 100%, 89%);
+            --violet-300: hsl(244, 100%, 82%);
+            --violet-400: hsl(244, 100%, 71%);
+            --violet-500: hsl(262.1, 83.3%, 57.8%);
+            --violet-600: hsl(262.1, 83.3%, 47.8%);
+            --violet-700: hsl(262.1, 83.3%, 37.8%);
+            --violet-800: hsl(262.1, 83.3%, 27.8%);
+            --violet-900: hsl(262.1, 83.3%, 17.8%);
+
+            /* Critical Purple for Negative Metrics */
+            --critical-purple: hsl(268, 100%, 70%);
+            --critical-purple-dark: hsl(268, 100%, 60%);
+            --critical-purple-light: hsl(268, 100%, 85%);
+
+            /* Neutral Colors for Dark Theme */
+            --neutral-50: hsl(0, 0%, 98%);
+            --neutral-100: hsl(0, 0%, 96%);
+            --neutral-200: hsl(0, 0%, 90%);
+            --neutral-300: hsl(0, 0%, 83%);
+            --neutral-400: hsl(0, 0%, 64%);
+            --neutral-500: hsl(0, 0%, 45%);
+            --neutral-600: hsl(0, 0%, 32%);
+            --neutral-700: hsl(0, 0%, 25%);
+            --neutral-800: hsl(0, 0%, 15%);
+            --neutral-850: hsl(0, 0%, 12%);
+            --neutral-900: hsl(0, 0%, 9%);
+            --neutral-950: hsl(0, 0%, 4%);
+
+            /* Chart Colors */
+            --chart-1: hsl(262.1, 83.3%, 57.8%);
+            --chart-2: hsl(270, 95%, 75%);
+            --chart-3: hsl(252, 95%, 75%);
+            --chart-4: hsl(280, 95%, 75%);
+            --chart-5: hsl(242, 95%, 75%);
+            --chart-6: hsl(290, 95%, 75%);
+            --chart-7: hsl(234, 95%, 75%);
+
+            /* Success/Warning/Danger */
+            --success-500: hsl(142, 76%, 36%);
+            --warning-500: hsl(38, 92%, 50%);
+            --danger-500: hsl(0, 84%, 60%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background-color: var(--neutral-950);
+            color: var(--neutral-50);
+            line-height: 1.5;
+        }
+
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background-color: var(--neutral-850);
+            border-right: 1px solid var(--neutral-700);
+            padding: 24px 16px;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+            padding: 0 8px;
+        }
+
+        .sidebar-header h1 {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--violet-400);
+        }
+
+        .sidebar-nav {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            color: var(--neutral-400);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 150ms ease-out;
+        }
+
+        .nav-item:hover {
+            background-color: var(--neutral-700);
+            color: var(--neutral-50);
+        }
+
+        .nav-item.active {
+            background-color: var(--violet-500);
+            color: var(--neutral-50);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .content-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+
+        .content-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--neutral-50);
+        }
+
+        .content-subtitle {
+            font-size: 16px;
+            color: var(--neutral-400);
+            margin-top: 4px;
+        }
+
+        /* Cards */
+        .card {
+            background-color: var(--neutral-850);
+            border: 1px solid var(--neutral-700);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--neutral-50);
+        }
+
+        .card-subtitle {
+            font-size: 14px;
+            color: var(--neutral-400);
+            margin-top: 4px;
+        }
+
+        /* Grid Layout */
+        .grid {
+            display: grid;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .grid-2 { grid-template-columns: repeat(2, 1fr); }
+        .grid-3 { grid-template-columns: repeat(3, 1fr); }
+        .grid-4 { grid-template-columns: repeat(4, 1fr); }
+
+        /* Metrics Cards */
+        .metric-card {
+            background-color: var(--neutral-850);
+            border: 1px solid var(--neutral-700);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--violet-400);
+            display: block;
+        }
+
+        .metric-label {
+            font-size: 14px;
+            color: var(--neutral-400);
+            margin-top: 8px;
+        }
+
+        .metric-change {
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 4px;
+        }
+
+        .metric-change.positive {
+            color: var(--success-500);
+        }
+
+        .metric-change.negative {
+            color: var(--critical-purple);
+        }
+
+        /* Action Timeline */
+        .timeline {
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .timeline-track {
+            height: 60px;
+            background-color: var(--neutral-700);
+            border-radius: 6px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timeline-segment {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--neutral-50);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+        }
+
+        .timeline-segment:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+        }
+
+        .timeline-segment.dance { background-color: var(--chart-1); }
+        .timeline-segment.gesture { background-color: var(--chart-2); }
+        .timeline-segment.sport { background-color: var(--chart-3); }
+        .timeline-segment.other { background-color: var(--chart-4); }
+
+        /* Action List */
+        .action-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .action-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            background-color: var(--neutral-700);
+            transition: all 150ms ease-out;
+        }
+
+        .action-item:hover {
+            background-color: var(--neutral-600);
+        }
+
+        .action-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .action-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--neutral-50);
+        }
+
+        .action-details h4 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--neutral-50);
+        }
+
+        .action-details p {
+            font-size: 12px;
+            color: var(--neutral-400);
+        }
+
+        .action-metrics {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .confidence-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .confidence-high {
+            background-color: var(--success-500);
+            color: var(--neutral-50);
+        }
+
+        .confidence-medium {
+            background-color: var(--warning-500);
+            color: var(--neutral-50);
+        }
+
+        .confidence-low {
+            background-color: var(--critical-purple);
+            color: var(--neutral-50);
+        }
+
+        /* Viral Score */
+        .viral-score {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .viral-score-bar {
+            width: 60px;
+            height: 6px;
+            background-color: var(--neutral-600);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .viral-score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--violet-500), var(--violet-400));
+            transition: width 300ms ease-out;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--neutral-300);
+        }
+
+        .control-input {
+            padding: 8px 12px;
+            background-color: var(--neutral-700);
+            border: 1px solid var(--neutral-600);
+            border-radius: 6px;
+            color: var(--neutral-50);
+            font-size: 14px;
+        }
+
+        .control-input:focus {
+            outline: none;
+            border-color: var(--violet-500);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.1);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            background-color: var(--violet-500);
+            color: var(--neutral-50);
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+        }
+
+        .btn:hover {
+            background-color: var(--violet-600);
+        }
+
+        .btn-secondary {
+            background-color: var(--neutral-700);
+            color: var(--neutral-200);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--neutral-600);
+        }
+
+        /* Chart Container */
+        .chart-container {
+            height: 300px;
+            margin-top: 16px;
+        }
+
+        /* Status Indicator */
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-processing {
+            background-color: var(--warning-500);
+            color: var(--neutral-50);
+        }
+
+        .status-completed {
+            background-color: var(--success-500);
+            color: var(--neutral-50);
+        }
+
+        .status-error {
+            background-color: var(--critical-purple);
+            color: var(--neutral-50);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="activity" style="color: var(--violet-400);"></i>
+                <h1>Action Recognition</h1>
+            </div>
+            
+            <div class="sidebar-nav">
+                <a href="#" class="nav-item active">
+                    <i data-lucide="play-circle"></i>
+                    Dashboard
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="video"></i>
+                    Video Analysis
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="users"></i>
+                    Pose Tracking
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="music"></i>
+                    Viral Dances
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="clock"></i>
+                    Temporal Analysis
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="bar-chart-3"></i>
+                    Performance
+                </a>
+                <a href="#" class="nav-item">
+                    <i data-lucide="settings"></i>
+                    Settings
+                </a>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <div>
+                    <h1 class="content-title">Action Recognition Dashboard</h1>
+                    <p class="content-subtitle">Advanced action detection with MMAction2 integration</p>
+                </div>
+                <div class="status-indicator status-completed">
+                    <i data-lucide="check-circle"></i>
+                    System Ready
+                </div>
+            </div>
+
+            <!-- Metrics Overview -->
+            <div class="grid grid-4">
+                <div class="metric-card">
+                    <span class="metric-value" id="totalActions">0</span>
+                    <div class="metric-label">Total Actions Detected</div>
+                    <div class="metric-change positive">+12% this session</div>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="viralActions">0</span>
+                    <div class="metric-label">Viral Dances</div>
+                    <div class="metric-change positive">+8 new detections</div>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="avgConfidence">0%</span>
+                    <div class="metric-label">Average Confidence</div>
+                    <div class="metric-change positive">+5% improved</div>
+                </div>
+                <div class="metric-card">
+                    <span class="metric-value" id="processingSpeed">0</span>
+                    <div class="metric-label">FPS Processing</div>
+                    <div class="metric-change positive">86.1% accuracy</div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Video Analysis Controls</h2>
+                        <p class="card-subtitle">Upload and analyze video for action recognition</p>
+                    </div>
+                </div>
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label class="control-label">Video File</label>
+                        <input type="file" class="control-input" id="videoFile" accept="video/*">
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Confidence Threshold</label>
+                        <input type="range" class="control-input" id="confidenceThreshold" 
+                               min="0" max="1" step="0.1" value="0.5">
+                        <span id="confidenceValue">0.5</span>
+                    </div>
+                    <div class="control-group">
+                        <label class="control-label">Detection Mode</label>
+                        <select class="control-input" id="detectionMode">
+                            <option value="comprehensive">Comprehensive Analysis</option>
+                            <option value="dance_focus">Viral Dance Focus</option>
+                            <option value="skeleton_only">Skeleton-Based Only</option>
+                            <option value="realtime">Real-time Processing</option>
+                        </select>
+                    </div>
+                    <div class="control-group" style="justify-content: end; margin-top: 24px;">
+                        <button class="btn" onclick="startAnalysis()">
+                            <i data-lucide="play"></i>
+                            Start Analysis
+                        </button>
+                        <button class="btn btn-secondary" onclick="stopAnalysis()">
+                            <i data-lucide="stop-circle"></i>
+                            Stop
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Timeline -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Action Timeline</h2>
+                    <p class="card-subtitle">Temporal view of detected actions</p>
+                </div>
+                
+                <div class="timeline">
+                    <div class="timeline-track" id="actionTimeline">
+                        <!-- Timeline segments will be dynamically generated -->
+                    </div>
+                </div>
+                
+                <div class="timeline-legend" style="margin-top: 16px; display: flex; gap: 24px;">
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 16px; height: 16px; background-color: var(--chart-1); border-radius: 3px;"></div>
+                        <span style="font-size: 12px; color: var(--neutral-400);">Dance Moves</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 16px; height: 16px; background-color: var(--chart-2); border-radius: 3px;"></div>
+                        <span style="font-size: 12px; color: var(--neutral-400);">Gestures</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 16px; height: 16px; background-color: var(--chart-3); border-radius: 3px;"></div>
+                        <span style="font-size: 12px; color: var(--neutral-400);">Sports</span>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <div style="width: 16px; height: 16px; background-color: var(--chart-4); border-radius: 3px;"></div>
+                        <span style="font-size: 12px; color: var(--neutral-400);">Other Actions</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Content Grid -->
+            <div class="grid grid-2">
+                <!-- Detected Actions -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Detected Actions</h2>
+                        <p class="card-subtitle">Real-time action detection results</p>
+                    </div>
+                    
+                    <div class="action-list" id="actionList">
+                        <!-- Actions will be dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Viral Dance Analysis -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">Viral Dance Analysis</h2>
+                        <p class="card-subtitle">Specialized dance detection and scoring</p>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="viralDanceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Analytics -->
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Performance Analytics</h2>
+                    <p class="card-subtitle">System performance and accuracy metrics</p>
+                </div>
+                
+                <div class="grid grid-2">
+                    <div class="chart-container">
+                        <canvas id="performanceChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="accuracyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Dashboard State
+        let isAnalyzing = false;
+        let currentActions = [];
+        let viralDanceChart = null;
+        let performanceChart = null;
+        let accuracyChart = null;
+
+        // Initialize Dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            updateMetrics();
+            loadMockData();
+            
+            // Update confidence threshold display
+            const confidenceSlider = document.getElementById('confidenceThreshold');
+            const confidenceValue = document.getElementById('confidenceValue');
+            
+            confidenceSlider.addEventListener('input', function() {
+                confidenceValue.textContent = this.value;
+            });
+        });
+
+        function initializeCharts() {
+            // Viral Dance Chart
+            const viralCtx = document.getElementById('viralDanceChart').getContext('2d');
+            viralDanceChart = new Chart(viralCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Renegade', 'Savage', 'WAP', 'Corvette', 'Other'],
+                    datasets: [{
+                        data: [25, 20, 18, 15, 22],
+                        backgroundColor: [
+                            'hsl(262.1, 83.3%, 57.8%)',
+                            'hsl(270, 95%, 75%)',
+                            'hsl(252, 95%, 75%)',
+                            'hsl(280, 95%, 75%)',
+                            'hsl(242, 95%, 75%)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                color: 'hsl(0, 0%, 64%)',
+                                padding: 20
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Performance Chart
+            const perfCtx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(perfCtx, {
+                type: 'line',
+                data: {
+                    labels: ['10s', '20s', '30s', '40s', '50s', '60s'],
+                    datasets: [{
+                        label: 'Processing Speed (FPS)',
+                        data: [30, 32, 35, 33, 36, 38],
+                        borderColor: 'hsl(262.1, 83.3%, 57.8%)',
+                        backgroundColor: 'hsl(262.1, 83.3%, 57.8%, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: 'hsl(0, 0%, 25%)'
+                            },
+                            ticks: {
+                                color: 'hsl(0, 0%, 64%)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'hsl(0, 0%, 25%)'
+                            },
+                            ticks: {
+                                color: 'hsl(0, 0%, 64%)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'hsl(0, 0%, 64%)'
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Accuracy Chart
+            const accCtx = document.getElementById('accuracyChart').getContext('2d');
+            accuracyChart = new Chart(accCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['Dance', 'Gesture', 'Sport', 'Interaction', 'Other'],
+                    datasets: [{
+                        label: 'Accuracy (%)',
+                        data: [92, 88, 85, 90, 83],
+                        backgroundColor: [
+                            'hsl(262.1, 83.3%, 57.8%)',
+                            'hsl(270, 95%, 75%)',
+                            'hsl(252, 95%, 75%)',
+                            'hsl(280, 95%, 75%)',
+                            'hsl(242, 95%, 75%)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            grid: {
+                                color: 'hsl(0, 0%, 25%)'
+                            },
+                            ticks: {
+                                color: 'hsl(0, 0%, 64%)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                color: 'hsl(0, 0%, 25%)'
+                            },
+                            ticks: {
+                                color: 'hsl(0, 0%, 64%)'
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'hsl(0, 0%, 64%)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateMetrics() {
+            // Update metric displays
+            document.getElementById('totalActions').textContent = currentActions.length;
+            document.getElementById('viralActions').textContent = currentActions.filter(a => a.isViralDance).length;
+            
+            if (currentActions.length > 0) {
+                const avgConf = currentActions.reduce((sum, a) => sum + a.confidence, 0) / currentActions.length;
+                document.getElementById('avgConfidence').textContent = Math.round(avgConf * 100) + '%';
+            }
+            
+            document.getElementById('processingSpeed').textContent = '35 FPS';
+        }
+
+        function loadMockData() {
+            // Load mock action data
+            const mockActions = [
+                {
+                    id: 1,
+                    name: 'dancing',
+                    category: 'dance',
+                    confidence: 0.92,
+                    startTime: 5.2,
+                    endTime: 12.8,
+                    viralScore: 0.85,
+                    isViralDance: true
+                },
+                {
+                    id: 2,
+                    name: 'waving',
+                    category: 'gesture',
+                    confidence: 0.78,
+                    startTime: 15.1,
+                    endTime: 18.3,
+                    viralScore: 0.42,
+                    isViralDance: false
+                },
+                {
+                    id: 3,
+                    name: 'jumping',
+                    category: 'sport',
+                    confidence: 0.86,
+                    startTime: 22.5,
+                    endTime: 25.7,
+                    viralScore: 0.68,
+                    isViralDance: false
+                },
+                {
+                    id: 4,
+                    name: 'savage',
+                    category: 'dance',
+                    confidence: 0.94,
+                    startTime: 30.2,
+                    endTime: 45.1,
+                    viralScore: 0.93,
+                    isViralDance: true
+                }
+            ];
+
+            currentActions = mockActions;
+            updateActionList();
+            updateTimeline();
+            updateMetrics();
+        }
+
+        function updateActionList() {
+            const actionList = document.getElementById('actionList');
+            actionList.innerHTML = '';
+
+            currentActions.forEach(action => {
+                const actionItem = createActionItem(action);
+                actionList.appendChild(actionItem);
+            });
+        }
+
+        function createActionItem(action) {
+            const div = document.createElement('div');
+            div.className = 'action-item';
+            
+            const categoryColors = {
+                dance: 'var(--chart-1)',
+                gesture: 'var(--chart-2)', 
+                sport: 'var(--chart-3)',
+                other: 'var(--chart-4)'
+            };
+            
+            const confidenceClass = action.confidence >= 0.8 ? 'confidence-high' :
+                                  action.confidence >= 0.6 ? 'confidence-medium' : 'confidence-low';
+            
+            div.innerHTML = `
+                <div class="action-info">
+                    <div class="action-icon" style="background-color: ${categoryColors[action.category] || categoryColors.other}">
+                        <i data-lucide="${getActionIcon(action.category)}"></i>
+                    </div>
+                    <div class="action-details">
+                        <h4>${action.name}${action.isViralDance ? ' 🔥' : ''}</h4>
+                        <p>${formatTime(action.startTime)} - ${formatTime(action.endTime)}</p>
+                    </div>
+                </div>
+                <div class="action-metrics">
+                    <div class="confidence-badge ${confidenceClass}">
+                        ${Math.round(action.confidence * 100)}%
+                    </div>
+                    <div class="viral-score">
+                        <div class="viral-score-bar">
+                            <div class="viral-score-fill" style="width: ${action.viralScore * 100}%"></div>
+                        </div>
+                        <span style="font-size: 12px; color: var(--neutral-400);">${Math.round(action.viralScore * 100)}</span>
+                    </div>
+                </div>
+            `;
+            
+            return div;
+        }
+
+        function updateTimeline() {
+            const timeline = document.getElementById('actionTimeline');
+            timeline.innerHTML = '';
+            
+            if (currentActions.length === 0) return;
+            
+            const maxTime = Math.max(...currentActions.map(a => a.endTime));
+            
+            currentActions.forEach(action => {
+                const segment = document.createElement('div');
+                segment.className = `timeline-segment ${action.category}`;
+                
+                const startPercent = (action.startTime / maxTime) * 100;
+                const widthPercent = ((action.endTime - action.startTime) / maxTime) * 100;
+                
+                segment.style.left = `${startPercent}%`;
+                segment.style.width = `${widthPercent}%`;
+                segment.textContent = action.name;
+                segment.title = `${action.name} (${formatTime(action.startTime)} - ${formatTime(action.endTime)})`;
+                
+                timeline.appendChild(segment);
+            });
+        }
+
+        function getActionIcon(category) {
+            const icons = {
+                dance: 'music',
+                gesture: 'hand',
+                sport: 'activity',
+                other: 'user'
+            };
+            return icons[category] || 'user';
+        }
+
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = Math.floor(seconds % 60);
+            return `${mins}:${secs.toString().padStart(2, '0')}`;
+        }
+
+        function startAnalysis() {
+            if (isAnalyzing) return;
+            
+            isAnalyzing = true;
+            const status = document.querySelector('.status-indicator');
+            status.className = 'status-indicator status-processing';
+            status.innerHTML = '<i data-lucide="loader"></i>Processing...';
+            
+            // Simulate analysis progress
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += Math.random() * 10;
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    isAnalyzing = false;
+                    status.className = 'status-indicator status-completed';
+                    status.innerHTML = '<i data-lucide="check-circle"></i>Analysis Complete';
+                    
+                    // Add new mock action
+                    const newAction = {
+                        id: currentActions.length + 1,
+                        name: 'clapping',
+                        category: 'gesture',
+                        confidence: 0.76,
+                        startTime: 50.2,
+                        endTime: 53.8,
+                        viralScore: 0.54,
+                        isViralDance: false
+                    };
+                    
+                    currentActions.push(newAction);
+                    updateActionList();
+                    updateTimeline();
+                    updateMetrics();
+                }
+                
+                // Update performance chart with new data point
+                const newSpeed = 30 + Math.random() * 10;
+                performanceChart.data.datasets[0].data.push(newSpeed);
+                performanceChart.data.labels.push(`${progress.toFixed(0)}%`);
+                
+                if (performanceChart.data.datasets[0].data.length > 10) {
+                    performanceChart.data.datasets[0].data.shift();
+                    performanceChart.data.labels.shift();
+                }
+                
+                performanceChart.update('none');
+            }, 500);
+            
+            lucide.createIcons();
+        }
+
+        function stopAnalysis() {
+            isAnalyzing = false;
+            const status = document.querySelector('.status-indicator');
+            status.className = 'status-indicator status-completed';
+            status.innerHTML = '<i data-lucide="check-circle"></i>Ready';
+            lucide.createIcons();
+        }
+
+        // Re-initialize icons when needed
+        setInterval(() => {
+            lucide.createIcons();
+        }, 1000);
+    </script>
+</body>
+</html>

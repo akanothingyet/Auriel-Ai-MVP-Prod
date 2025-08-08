@@ -1,0 +1,20 @@
+{
+	"name": "directus-extension-batch-video-upload",
+	"version": "1.0.0",
+	"keywords": [
+		"directus",
+		"directus-extension",
+		"directus-custom-module",
+		"video-processing",
+		"batch-upload",
+		"ai-processing"
+	],
+	"directus:extension": {
+		"type": "module",
+		"path": "index.js",
+		"source": "index.js",
+		"host": "^11.0.0"
+	},
+	"dependencies": {},
+	"devDependencies": {}
+}

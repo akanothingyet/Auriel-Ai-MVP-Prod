@@ -1,0 +1,20 @@
+{
+  "name": "visual-video-editor",
+  "version": "1.0.0",
+  "keywords": [
+    "directus",
+    "directus-extension",
+    "directus-custom-interface",
+    "video-editor",
+    "visual-editing",
+    "auriel-ai"
+  ],
+  "directus:extension": {
+    "type": "interface",
+    "path": "index.js",
+    "host": "^11.0.0"
+  },
+  "description": "Visual video editor interface with live editing capabilities for Auriel AI",
+  "author": "Auriel AI",
+  "license": "MIT"
+}

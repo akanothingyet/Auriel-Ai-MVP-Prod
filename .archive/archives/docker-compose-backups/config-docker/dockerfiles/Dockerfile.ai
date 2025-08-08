@@ -1,0 +1,69 @@
+# Auriel AI Orchestration Service - 52 AI Systems Integration
+FROM python:3.10-slim
+
+# Install system dependencies for AI/ML and video processing
+RUN apt-get update && apt-get install -y \
+    ffmpeg \
+    libsm6 \
+    libxext6 \
+    libxrender-dev \
+    libgomp1 \
+    libglib2.0-0 \
+    wget \
+    curl \
+    git \
+    build-essential \
+    && rm -rf /var/lib/apt/lists/*
+
+# Set working directory
+WORKDIR /app
+
+# Create necessary directories
+RUN mkdir -p /app/logs /app/cache /app/outputs /app/processing /app/storage /app/models
+
+# Copy requirements and install Python dependencies
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Install additional AI/ML libraries for 52 systems
+RUN pip install --no-cache-dir \
+    torch \
+    transformers \
+    opencv-python-headless \
+    scikit-learn \
+    numpy \
+    pandas \
+    requests \
+    flask \
+    redis \
+    psycopg2-binary \
+    celery
+
+# Copy AI orchestration files
+COPY src/ai_orchestration/ ./ai_orchestration/
+COPY src/ai_systems/ ./ai_systems/
+COPY src/core/ ./core/
+COPY main-enhanced.py .
+COPY ai_orchestration_api.py .
+
+# Copy startup script
+COPY config/docker/scripts/ai-orchestrator-startup.sh /app/startup.sh
+RUN chmod +x /app/startup.sh
+
+# Set environment variables
+ENV PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV AI_ORCHESTRATOR_PORT=8001
+ENV AI_SYSTEMS_COUNT=52
+ENV FLASK_APP=ai_orchestration_api.py
+ENV FLASK_ENV=production
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:8001/health || exit 1
+
+# Expose port
+EXPOSE 8001
+
+# Use the startup script as entrypoint
+ENTRYPOINT ["/app/startup.sh"]

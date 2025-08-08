@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Copyright Detection Dashboard - Auriel AI</title>
+    
+    <!-- Design System CSS -->
+    <link rel="stylesheet" href="../desktop-app/src/styles/design-tokens.css">
+    <link rel="stylesheet" href="../desktop-app/src/styles/theme-system.css">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: hsl(var(--neutral-950));
+            color: hsl(var(--neutral-50));
+            min-height: 100vh;
+            line-height: 1.5;
+        }
+
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 280px;
+            background: hsl(var(--neutral-900));
+            border-right: 1px solid hsl(var(--neutral-700));
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            margin-bottom: 32px;
+        }
+
+        .sidebar-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: hsl(var(--violet-400));
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-section {
+            margin-bottom: 24px;
+        }
+
+        .nav-section-title {
+            font-size: 12px;
+            font-weight: 500;
+            color: hsl(var(--neutral-400));
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 12px;
+            border-radius: 6px;
+            color: hsl(var(--neutral-300));
+            cursor: pointer;
+            transition: all 150ms ease;
+            margin-bottom: 4px;
+        }
+
+        .nav-item:hover {
+            background: hsl(var(--neutral-800));
+            color: hsl(var(--neutral-50));
+        }
+
+        .nav-item.active {
+            background: hsl(var(--violet-600) / 0.2);
+            color: hsl(var(--violet-300));
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .content-header {
+            margin-bottom: 24px;
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .page-subtitle {
+            color: hsl(var(--neutral-400));
+            font-size: 16px;
+        }
+
+        /* Cards */
+        .card {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            margin-bottom: 16px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        /* Analysis Panel */
+        .analysis-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 24px;
+        }
+
+        .upload-area {
+            border: 2px dashed hsl(var(--neutral-600));
+            border-radius: 8px;
+            padding: 48px;
+            text-align: center;
+            background: hsl(var(--neutral-900) / 0.5);
+            transition: all 150ms ease;
+            cursor: pointer;
+        }
+
+        .upload-area:hover {
+            border-color: hsl(var(--violet-500));
+            background: hsl(var(--violet-950) / 0.5);
+        }
+
+        .upload-area.dragover {
+            border-color: hsl(var(--violet-400));
+            background: hsl(var(--violet-900) / 0.3);
+        }
+
+        .upload-icon {
+            color: hsl(var(--violet-500));
+            margin-bottom: 16px;
+        }
+
+        .upload-text {
+            color: hsl(var(--neutral-300));
+            margin-bottom: 8px;
+        }
+
+        .upload-hint {
+            font-size: 14px;
+            color: hsl(var(--neutral-500));
+        }
+
+        /* Results Panel */
+        .results-panel {
+            display: none;
+        }
+
+        .results-panel.active {
+            display: block;
+        }
+
+        .risk-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .risk-low {
+            background: hsl(var(--success-500) / 0.2);
+            color: hsl(var(--success-400));
+        }
+
+        .risk-medium {
+            background: hsl(var(--warning-500) / 0.2);
+            color: hsl(var(--warning-400));
+        }
+
+        .risk-high {
+            background: hsl(var(--danger-500) / 0.2);
+            color: hsl(var(--danger-400));
+        }
+
+        .risk-critical {
+            background: hsl(var(--critical-purple) / 0.2);
+            color: hsl(var(--critical-purple-light));
+        }
+
+        /* Alternative Suggestions */
+        .alternatives-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .alternative-card {
+            background: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-600));
+            border-radius: 6px;
+            padding: 16px;
+            transition: all 150ms ease;
+        }
+
+        .alternative-card:hover {
+            border-color: hsl(var(--violet-500));
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px hsl(var(--neutral-950) / 0.5);
+        }
+
+        .alternative-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .alternative-artist {
+            color: hsl(var(--neutral-400));
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .similarity-bar {
+            width: 100%;
+            height: 4px;
+            background: hsl(var(--neutral-700));
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+
+        .similarity-fill {
+            height: 100%;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+            border-radius: 2px;
+            transition: width 300ms ease;
+        }
+
+        /* Action Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+            border: none;
+            text-decoration: none;
+        }
+
+        .btn-primary {
+            background: hsl(var(--violet-600));
+            color: hsl(var(--neutral-50));
+        }
+
+        .btn-primary:hover {
+            background: hsl(var(--violet-500));
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+        }
+
+        .btn-secondary:hover {
+            background: hsl(var(--neutral-600));
+        }
+
+        .btn-success {
+            background: hsl(var(--success-600));
+            color: hsl(var(--neutral-50));
+        }
+
+        .btn-warning {
+            background: hsl(var(--warning-600));
+            color: hsl(var(--neutral-50));
+        }
+
+        .btn-danger {
+            background: hsl(var(--danger-600));
+            color: hsl(var(--neutral-50));
+        }
+
+        /* Progress Indicators */
+        .analysis-progress {
+            display: none;
+            text-align: center;
+            padding: 48px;
+        }
+
+        .analysis-progress.active {
+            display: block;
+        }
+
+        .progress-spinner {
+            width: 48px;
+            height: 48px;
+            border: 3px solid hsl(var(--neutral-700));
+            border-top: 3px solid hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Statistics Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: hsl(var(--neutral-800));
+            padding: 20px;
+            border-radius: 6px;
+            border: 1px solid hsl(var(--neutral-700));
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: hsl(var(--violet-400));
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: hsl(var(--neutral-400));
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid hsl(var(--neutral-700));
+            }
+            
+            .analysis-panel {
+                grid-template-columns: 1fr;
+            }
+            
+            .alternatives-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Hidden elements */
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar Navigation -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-title">
+                    <i data-lucide="shield-check"></i>
+                    Copyright Protection
+                </div>
+            </div>
+            
+            <nav>
+                <div class="nav-section">
+                    <div class="nav-section-title">Analysis</div>
+                    <div class="nav-item active" data-tab="scanner">
+                        <i data-lucide="scan-search"></i>
+                        Audio Scanner
+                    </div>
+                    <div class="nav-item" data-tab="batch">
+                        <i data-lucide="layers"></i>
+                        Batch Analysis
+                    </div>
+                    <div class="nav-item" data-tab="realtime">
+                        <i data-lucide="radio"></i>
+                        Real-time Monitor
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Safety</div>
+                    <div class="nav-item" data-tab="alternatives">
+                        <i data-lucide="music"></i>
+                        Safe Alternatives
+                    </div>
+                    <div class="nav-item" data-tab="fairuse">
+                        <i data-lucide="scale"></i>
+                        Fair Use Analysis
+                    </div>
+                    <div class="nav-item" data-tab="compliance">
+                        <i data-lucide="check-circle"></i>
+                        Legal Compliance
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <div class="nav-section-title">Management</div>
+                    <div class="nav-item" data-tab="database">
+                        <i data-lucide="database"></i>
+                        Music Database
+                    </div>
+                    <div class="nav-item" data-tab="analytics">
+                        <i data-lucide="bar-chart"></i>
+                        Analytics
+                    </div>
+                    <div class="nav-item" data-tab="settings">
+                        <i data-lucide="settings"></i>
+                        Settings
+                    </div>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Audio Scanner Tab -->
+            <div id="scanner-tab" class="tab-content active">
+                <div class="content-header">
+                    <h1 class="page-title">Audio Copyright Scanner</h1>
+                    <p class="page-subtitle">Analyze audio files for copyright violations and get safe alternatives</p>
+                </div>
+                
+                <div class="analysis-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i data-lucide="upload"></i>
+                                Upload Audio
+                            </h3>
+                        </div>
+                        
+                        <div class="upload-area" id="upload-area">
+                            <div class="upload-icon">
+                                <i data-lucide="music" size="48"></i>
+                            </div>
+                            <div class="upload-text">Drop audio file here or click to browse</div>
+                            <div class="upload-hint">Supports MP3, WAV, M4A, FLAC</div>
+                            <input type="file" id="audio-file-input" accept="audio/*" style="display: none;">
+                        </div>
+                        
+                        <div class="analysis-progress" id="analysis-progress">
+                            <div class="progress-spinner"></div>
+                            <div>Analyzing audio for copyright matches...</div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i data-lucide="sliders"></i>
+                                Analysis Options
+                            </h3>
+                        </div>
+                        
+                        <div style="margin-bottom: 16px;">
+                            <label style="display: block; margin-bottom: 8px; color: hsl(var(--neutral-300));">Target Platforms</label>
+                            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="platform" value="youtube" checked>
+                                    YouTube
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="platform" value="tiktok" checked>
+                                    TikTok
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="platform" value="instagram" checked>
+                                    Instagram
+                                </label>
+                                <label style="display: flex; align-items: center; gap: 8px;">
+                                    <input type="checkbox" name="platform" value="facebook">
+                                    Facebook
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div style="margin-bottom: 16px;">
+                            <label style="display: block; margin-bottom: 8px; color: hsl(var(--neutral-300));">Analysis Depth</label>
+                            <select style="width: 100%; padding: 8px; border-radius: 4px; background: hsl(var(--neutral-700)); color: hsl(var(--neutral-50)); border: 1px solid hsl(var(--neutral-600));">
+                                <option value="quick">Quick Scan (Fingerprinting only)</option>
+                                <option value="standard" selected>Standard (+ Alternatives)</option>
+                                <option value="comprehensive">Comprehensive (+ Fair Use + Legal)</option>
+                            </select>
+                        </div>
+                        
+                        <button class="btn btn-primary" id="start-analysis" disabled>
+                            <i data-lucide="play"></i>
+                            Start Analysis
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Results Panel -->
+                <div class="results-panel" id="results-panel">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i data-lucide="shield-alert"></i>
+                                Copyright Analysis Results
+                            </h3>
+                        </div>
+                        
+                        <div id="copyright-results">
+                            <!-- Results will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <i data-lucide="music"></i>
+                                Safe Alternatives
+                            </h3>
+                        </div>
+                        
+                        <div class="alternatives-grid" id="alternatives-grid">
+                            <!-- Alternatives will be populated here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Analytics Tab -->
+            <div id="analytics-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Copyright Analytics</h1>
+                    <p class="page-subtitle">Monitor copyright protection system performance</p>
+                </div>
+                
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="total-scans">0</div>
+                        <div class="stat-label">Total Audio Scans</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="safe-tracks">0</div>
+                        <div class="stat-label">Safe Tracks Found</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="copyright-matches">0</div>
+                        <div class="stat-label">Copyright Matches</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="alternatives-suggested">0</div>
+                        <div class="stat-label">Alternatives Suggested</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="trending-up"></i>
+                            System Performance
+                        </h3>
+                    </div>
+                    <div id="performance-chart">
+                        <!-- Chart would go here -->
+                        <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">
+                            Performance analytics visualization would be implemented here
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Other Tab Contents (Hidden by default) -->
+            <div id="batch-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Batch Analysis</h1>
+                    <p class="page-subtitle">Analyze multiple audio files simultaneously</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Batch analysis interface would be implemented here</p>
+            </div>
+            
+            <div id="realtime-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Real-time Monitor</h1>
+                    <p class="page-subtitle">Monitor live audio streams for copyright violations</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Real-time monitoring interface would be implemented here</p>
+            </div>
+            
+            <div id="alternatives-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Safe Music Alternatives</h1>
+                    <p class="page-subtitle">Browse and discover royalty-free music</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Music alternatives browser would be implemented here</p>
+            </div>
+            
+            <div id="fairuse-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Fair Use Analysis</h1>
+                    <p class="page-subtitle">Comprehensive legal fair use assessment</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Fair use analysis interface would be implemented here</p>
+            </div>
+            
+            <div id="compliance-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Legal Compliance</h1>
+                    <p class="page-subtitle">Platform-specific legal compliance monitoring</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Legal compliance dashboard would be implemented here</p>
+            </div>
+            
+            <div id="database-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Music Database</h1>
+                    <p class="page-subtitle">manage copyright database and safe music catalog</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Database management interface would be implemented here</p>
+            </div>
+            
+            <div id="settings-tab" class="tab-content hidden">
+                <div class="content-header">
+                    <h1 class="page-title">Settings</h1>
+                    <p class="page-subtitle">Configure copyright protection system</p>
+                </div>
+                <p style="color: hsl(var(--neutral-400)); text-align: center; padding: 48px;">Settings interface would be implemented here</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+            
+            // Initialize dashboard functionality
+            initializeDashboard();
+        });
+
+        function initializeDashboard() {
+            // Tab navigation
+            const navItems = document.querySelectorAll('.nav-item');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            navItems.forEach(item => {
+                item.addEventListener('click', function() {
+                    const targetTab = this.getAttribute('data-tab');
+                    
+                    // Update active nav item
+                    navItems.forEach(nav => nav.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Update active tab content
+                    tabContents.forEach(tab => {
+                        tab.classList.remove('active');
+                        tab.classList.add('hidden');
+                    });
+                    
+                    const targetContent = document.getElementById(targetTab + '-tab');
+                    if (targetContent) {
+                        targetContent.classList.add('active');
+                        targetContent.classList.remove('hidden');
+                    }
+                });
+            });
+            
+            // File upload functionality
+            const uploadArea = document.getElementById('upload-area');
+            const fileInput = document.getElementById('audio-file-input');
+            const startAnalysisBtn = document.getElementById('start-analysis');
+            
+            uploadArea.addEventListener('click', () => fileInput.click());
+            
+            uploadArea.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                uploadArea.classList.add('dragover');
+            });
+            
+            uploadArea.addEventListener('dragleave', () => {
+                uploadArea.classList.remove('dragover');
+            });
+            
+            uploadArea.addEventListener('drop', (e) => {
+                e.preventDefault();
+                uploadArea.classList.remove('dragover');
+                const files = e.dataTransfer.files;
+                if (files.length > 0) {
+                    handleFileSelection(files[0]);
+                }
+            });
+            
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    handleFileSelection(e.target.files[0]);
+                }
+            });
+            
+            startAnalysisBtn.addEventListener('click', startCopyrightAnalysis);
+            
+            // Load initial analytics
+            loadAnalytics();
+        }
+        
+        function handleFileSelection(file) {
+            // Validate file type
+            const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/mp4', 'audio/flac'];
+            if (!allowedTypes.includes(file.type)) {
+                alert('Please select a valid audio file (MP3, WAV, M4A, or FLAC)');
+                return;
+            }
+            
+            // Update UI
+            const uploadArea = document.getElementById('upload-area');
+            uploadArea.innerHTML = `
+                <div class="upload-icon">
+                    <i data-lucide="file-audio" size="48"></i>
+                </div>
+                <div class="upload-text">${file.name}</div>
+                <div class="upload-hint">${(file.size / 1024 / 1024).toFixed(1)} MB</div>
+            `;
+            lucide.createIcons();
+            
+            // Enable analysis button
+            document.getElementById('start-analysis').disabled = false;
+            
+            // Store file for analysis
+            window.selectedFile = file;
+        }
+        
+        function startCopyrightAnalysis() {
+            if (!window.selectedFile) {
+                alert('Please select an audio file first');
+                return;
+            }
+            
+            // Show progress
+            document.getElementById('analysis-progress').classList.add('active');
+            document.getElementById('start-analysis').disabled = true;
+            
+            // Simulate analysis (replace with actual API call)
+            setTimeout(() => {
+                showAnalysisResults();
+            }, 3000);
+        }
+        
+        function showAnalysisResults() {
+            // Hide progress
+            document.getElementById('analysis-progress').classList.remove('active');
+            
+            // Show results panel
+            document.getElementById('results-panel').classList.add('active');
+            
+            // Mock results data
+            const mockResults = {
+                riskLevel: 'medium',
+                similarityScore: 0.78,
+                matchedTitle: 'Popular Song Title',
+                matchedArtist: 'Famous Artist',
+                recommendations: [
+                    'Monitor for potential copyright claims',
+                    'Consider fair use documentation',
+                    'Review platform-specific guidelines'
+                ],
+                alternatives: [
+                    {
+                        title: 'Acoustic Inspiration',
+                        artist: 'Royalty Free Music',
+                        similarity: 0.85,
+                        license: 'CC BY 4.0',
+                        safe: true
+                    },
+                    {
+                        title: 'Electronic Dreams',
+                        artist: 'Creative Commons',
+                        similarity: 0.76,
+                        license: 'CC0',
+                        safe: true
+                    },
+                    {
+                        title: 'Calm Waters',
+                        artist: 'YouTube Audio Library',
+                        similarity: 0.71,
+                        license: 'Royalty Free',
+                        safe: true
+                    }
+                ]
+            };
+            
+            displayResults(mockResults);
+            document.getElementById('start-analysis').disabled = false;
+        }
+        
+        function displayResults(results) {
+            // Display copyright results
+            const resultsContainer = document.getElementById('copyright-results');
+            const riskClass = `risk-${results.riskLevel}`;
+            
+            resultsContainer.innerHTML = `
+                <div style="margin-bottom: 24px;">
+                    <div style="display: flex; align-items: center; gap: 16px; margin-bottom: 16px;">
+                        <span class="risk-indicator ${riskClass}">
+                            <i data-lucide="${getRiskIcon(results.riskLevel)}"></i>
+                            ${results.riskLevel.toUpperCase()} RISK
+                        </span>
+                        <span style="color: hsl(var(--neutral-300));">
+                            ${(results.similarityScore * 100).toFixed(1)}% similarity detected
+                        </span>
+                    </div>
+                    
+                    ${results.matchedTitle ? `
+                        <div style="margin-bottom: 16px; padding: 16px; background: hsl(var(--neutral-800)); border-radius: 6px;">
+                            <div style="font-weight: 600; margin-bottom: 4px;">Matched Content:</div>
+                            <div style="color: hsl(var(--neutral-300));">${results.matchedTitle} - ${results.matchedArtist}</div>
+                        </div>
+                    ` : ''}
+                    
+                    <div>
+                        <div style="font-weight: 600; margin-bottom: 8px;">Recommendations:</div>
+                        <ul style="color: hsl(var(--neutral-300)); padding-left: 20px;">
+                            ${results.recommendations.map(rec => `<li>${rec}</li>`).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+            
+            // Display alternatives
+            const alternativesGrid = document.getElementById('alternatives-grid');
+            alternativesGrid.innerHTML = results.alternatives.map(alt => `
+                <div class="alternative-card">
+                    <div class="alternative-title">${alt.title}</div>
+                    <div class="alternative-artist">${alt.artist}</div>
+                    <div class="similarity-bar">
+                        <div class="similarity-fill" style="width: ${alt.similarity * 100}%"></div>
+                    </div>
+                    <div style="display: flex; justify-content: between; align-items: center; font-size: 12px;">
+                        <span style="color: hsl(var(--neutral-400));">${alt.license}</span>
+                        <span class="risk-indicator risk-low">
+                            <i data-lucide="check"></i>
+                            SAFE
+                        </span>
+                    </div>
+                    <div style="margin-top: 12px; display: flex; gap: 8px;">
+                        <button class="btn btn-primary" style="font-size: 12px; padding: 4px 8px;">
+                            <i data-lucide="play"></i>
+                            Preview
+                        </button>
+                        <button class="btn btn-secondary" style="font-size: 12px; padding: 4px 8px;">
+                            <i data-lucide="download"></i>
+                            Use This
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            lucide.createIcons();
+        }
+        
+        function getRiskIcon(riskLevel) {
+            const icons = {
+                low: 'check-circle',
+                medium: 'alert-triangle',
+                high: 'alert-circle',
+                critical: 'x-circle'
+            };
+            return icons[riskLevel] || 'help-circle';
+        }
+        
+        function loadAnalytics() {
+            // Mock analytics data
+            document.getElementById('total-scans').textContent = '1,247';
+            document.getElementById('safe-tracks').textContent = '892';
+            document.getElementById('copyright-matches').textContent = '355';
+            document.getElementById('alternatives-suggested').textContent = '2,134';
+        }
+    </script>
+</body>
+</html>

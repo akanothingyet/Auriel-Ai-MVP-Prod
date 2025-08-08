@@ -1,0 +1,58 @@
+{
+  "initialized": "2025-01-28T12:00:00Z",
+  "last_updated": "2025-01-28T12:00:00Z",
+  "patterns": {
+    "successful_handoffs": [
+      {
+        "pattern": "frontend_to_backend_api_integration",
+        "from_agent": "frontend-specialist",
+        "to_agent": "backend-specialist",
+        "context_required": ["api_endpoints", "data_models", "authentication"],
+        "success_rate": 0.95,
+        "avg_completion_time_minutes": 15
+      },
+      {
+        "pattern": "ai_system_to_video_processing",
+        "from_agent": "ai-ml-engineer",
+        "to_agent": "video-processor",
+        "context_required": ["model_outputs", "processing_parameters", "quality_thresholds"],
+        "success_rate": 0.92,
+        "avg_completion_time_minutes": 8
+      }
+    ],
+    "bottleneck_patterns": [
+      {
+        "pattern": "database_schema_conflicts",
+        "affected_agents": ["directus-specialist", "supabase-specialist"],
+        "frequency": "medium",
+        "resolution_time_minutes": 25,
+        "common_solutions": ["schema_validation", "migration_rollback", "manual_reconciliation"]
+      }
+    ],
+    "optimization_patterns": [
+      {
+        "pattern": "parallel_testing_validation",
+        "agents": ["test-qa-specialist", "security-officer"],
+        "efficiency_gain": 0.60,
+        "prerequisites": ["isolated_test_environments", "shared_test_data"]
+      }
+    ]
+  },
+  "agent_collaboration_matrix": {
+    "frontend-specialist": {
+      "frequent_collaborators": ["ui-ux-design-expert", "edge-functions-dev"],
+      "handoff_success_rate": 0.94,
+      "common_dependencies": ["design_system", "api_contracts"]
+    },
+    "ai-ml-engineer": {
+      "frequent_collaborators": ["video-processor", "performance-optimizer"],
+      "handoff_success_rate": 0.88,
+      "common_dependencies": ["model_weights", "gpu_resources", "processing_pipelines"]
+    },
+    "devops-engineer": {
+      "frequent_collaborators": ["database-architect", "security-officer"],
+      "handoff_success_rate": 0.91,
+      "common_dependencies": ["infrastructure_state", "deployment_configs", "monitoring_setup"]
+    }
+  }
+}

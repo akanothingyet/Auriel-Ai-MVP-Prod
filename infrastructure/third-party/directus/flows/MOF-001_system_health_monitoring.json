@@ -1,0 +1,137 @@
+{
+  "id": "mof-001-system-health-monitoring",
+  "name": "System Health Monitoring",
+  "icon": "health_and_safety",
+  "color": "#f44336",
+  "description": "Real-time monitoring of platform health metrics with automatic alerting",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "scope": ["items.create", "items.update"],
+    "collections": ["platform_health_metrics"]
+  },
+  "operations": [
+    {
+      "id": "op-1-evaluate-severity",
+      "name": "Evaluate Health Metric Severity",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "_or": [
+            {
+              "status": {
+                "_eq": "warning"
+              }
+            },
+            {
+              "status": {
+                "_eq": "critical"
+              }
+            }
+          ]
+        }
+      },
+      "resolve": "op-2-check-threshold",
+      "reject": "op-6-log-normal-metric"
+    },
+    {
+      "id": "op-2-check-threshold",
+      "name": "Check Critical Threshold",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "metric_value": {
+            "_gte": "{{$trigger.threshold_critical}}"
+          }
+        }
+      },
+      "resolve": "op-3-create-incident",
+      "reject": "op-4-send-warning-alert"
+    },
+    {
+      "id": "op-3-create-incident",
+      "name": "Create Critical Incident",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/incidents",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "title": "Critical Health Alert: {{$trigger.metric_name}}",
+          "description": "Metric {{$trigger.metric_name}} exceeded critical threshold. Current value: {{$trigger.metric_value}}, Threshold: {{$trigger.threshold_critical}}",
+          "severity": "critical",
+          "status": "open",
+          "related_metric_id": "{{$trigger.id}}"
+        }
+      },
+      "resolve": "op-5-send-critical-alert"
+    },
+    {
+      "id": "op-4-send-warning-alert",
+      "name": "Send Warning Alert",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/send-alert",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "severity": "warning",
+          "metric": "{{$trigger.metric_name}}",
+          "value": "{{$trigger.metric_value}}",
+          "threshold": "{{$trigger.threshold_warning}}",
+          "timestamp": "{{$trigger.measured_at}}",
+          "message": "Warning: {{$trigger.metric_name}} exceeded warning threshold"
+        }
+      },
+      "resolve": "op-7-log-alert-sent"
+    },
+    {
+      "id": "op-5-send-critical-alert",
+      "name": "Send Critical Alert",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/send-critical-alert",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "severity": "critical",
+          "metric": "{{$trigger.metric_name}}",
+          "value": "{{$trigger.metric_value}}",
+          "threshold": "{{$trigger.threshold_critical}}",
+          "timestamp": "{{$trigger.measured_at}}",
+          "incident_id": "{{$last.id}}",
+          "message": "CRITICAL: {{$trigger.metric_name}} exceeded critical threshold - immediate attention required"
+        }
+      },
+      "resolve": "op-7-log-alert-sent"
+    },
+    {
+      "id": "op-6-log-normal-metric",
+      "name": "Log Normal Metric",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "Health metric recorded: {{$trigger.metric_name}} = {{$trigger.metric_value}} (normal)"
+      }
+    },
+    {
+      "id": "op-7-log-alert-sent",
+      "name": "Log Alert Sent",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Health alert sent for {{$trigger.metric_name}}: {{$trigger.metric_value}} (threshold: {{$trigger.threshold_warning || $trigger.threshold_critical}})"
+      }
+    }
+  ],
+  "options": {
+    "logs": true
+  }
+}

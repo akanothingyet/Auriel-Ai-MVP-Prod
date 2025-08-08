@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI Frontend Diagnostics</title>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 20px;
+            background-color: #0a0a0a;
+            color: #e0e0e0;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: #1a1a1a;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+        }
+        h1 {
+            color: #7c3aed;
+            margin-bottom: 30px;
+        }
+        .check-item {
+            margin: 15px 0;
+            padding: 15px;
+            border-radius: 8px;
+            background: #2a2a2a;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .status {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .status.checking {
+            background-color: #3b82f6;
+            color: white;
+        }
+        .status.success {
+            background-color: #10b981;
+            color: white;
+        }
+        .status.error {
+            background-color: #ef4444;
+            color: white;
+        }
+        .error-detail {
+            margin-top: 10px;
+            padding: 10px;
+            background: #1a1a1a;
+            border-left: 3px solid #ef4444;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+        }
+        button {
+            background: #7c3aed;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-top: 20px;
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: #6d28d9;
+        }
+        .console-output {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-family: 'Consolas', monospace;
+            font-size: 13px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+        }
+        .log-entry.error {
+            color: #ef4444;
+        }
+        .log-entry.warn {
+            color: #f59e0b;
+        }
+        .log-entry.info {
+            color: #3b82f6;
+        }
+        .log-entry.success {
+            color: #10b981;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 Auriel AI Frontend Diagnostics</h1>
+        
+        <div id="checks">
+            <div class="check-item" data-service="frontend">
+                <span>Frontend (localhost:3000)</span>
+                <span class="status checking">Checking...</span>
+            </div>
+            <div class="check-item" data-service="supabase">
+                <span>Supabase (localhost:54321)</span>
+                <span class="status checking">Checking...</span>
+            </div>
+            <div class="check-item" data-service="ai-server">
+                <span>AI Server (localhost:8000)</span>
+                <span class="status checking">Checking...</span>
+            </div>
+            <div class="check-item" data-service="websocket">
+                <span>WebSocket (localhost:3004)</span>
+                <span class="status checking">Checking...</span>
+            </div>
+            <div class="check-item" data-service="directus">
+                <span>Directus (localhost:8055)</span>
+                <span class="status checking">Checking...</span>
+            </div>
+        </div>
+
+        <button onclick="runDiagnostics()">Run Full Diagnostics</button>
+        <button onclick="checkConsoleErrors()">Check Console Errors</button>
+
+        <div class="console-output" id="console-output" style="display: none;">
+            <h3>Console Output</h3>
+            <div id="logs"></div>
+        </div>
+    </div>
+
+    <script>
+        const services = {
+            frontend: { url: 'http://localhost:3000', method: 'GET' },
+            supabase: { url: 'http://localhost:54321', method: 'GET' },
+            'ai-server': { url: 'http://localhost:8000/health', method: 'GET' },
+            websocket: { url: 'ws://localhost:3004', method: 'WS' },
+            directus: { url: 'http://localhost:8055/server/health', method: 'GET' }
+        };
+
+        function log(message, type = 'info') {
+            const logsDiv = document.getElementById('logs');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logsDiv.appendChild(entry);
+            logsDiv.scrollTop = logsDiv.scrollHeight;
+            
+            document.getElementById('console-output').style.display = 'block';
+        }
+
+        async function checkService(name, config) {
+            const checkItem = document.querySelector(`[data-service="${name}"]`);
+            const statusEl = checkItem.querySelector('.status');
+            
+            try {
+                if (config.method === 'WS') {
+                    // WebSocket check
+                    return new Promise((resolve) => {
+                        const ws = new WebSocket(config.url);
+                        const timeout = setTimeout(() => {
+                            ws.close();
+                            statusEl.className = 'status error';
+                            statusEl.textContent = 'Timeout';
+                            log(`❌ WebSocket ${name} connection timeout`, 'error');
+                            resolve(false);
+                        }, 5000);
+
+                        ws.onopen = () => {
+                            clearTimeout(timeout);
+                            ws.close();
+                            statusEl.className = 'status success';
+                            statusEl.textContent = 'Connected';
+                            log(`✅ WebSocket ${name} connected successfully`, 'success');
+                            resolve(true);
+                        };
+
+                        ws.onerror = () => {
+                            clearTimeout(timeout);
+                            statusEl.className = 'status error';
+                            statusEl.textContent = 'Failed';
+                            log(`❌ WebSocket ${name} connection failed`, 'error');
+                            resolve(false);
+                        };
+                    });
+                } else {
+                    // HTTP check
+                    const controller = new AbortController();
+                    const timeoutId = setTimeout(() => controller.abort(), 5000);
+                    
+                    const response = await fetch(config.url, {
+                        method: config.method,
+                        signal: controller.signal,
+                        mode: 'no-cors' // Avoid CORS issues for diagnostic
+                    });
+                    
+                    clearTimeout(timeoutId);
+                    
+                    // For no-cors, we can't read the response but no error means it's reachable
+                    statusEl.className = 'status success';
+                    statusEl.textContent = 'Reachable';
+                    log(`✅ ${name} is reachable at ${config.url}`, 'success');
+                    return true;
+                }
+            } catch (error) {
+                statusEl.className = 'status error';
+                statusEl.textContent = error.name === 'AbortError' ? 'Timeout' : 'Failed';
+                
+                const errorDetail = document.createElement('div');
+                errorDetail.className = 'error-detail';
+                errorDetail.textContent = error.message;
+                checkItem.appendChild(errorDetail);
+                
+                log(`❌ ${name} check failed: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        async function runDiagnostics() {
+            log('Starting diagnostics...', 'info');
+            
+            for (const [name, config] of Object.entries(services)) {
+                await checkService(name, config);
+            }
+            
+            log('Diagnostics complete!', 'info');
+            
+            // Additional console error check
+            checkConsoleErrors();
+        }
+
+        function checkConsoleErrors() {
+            log('Checking for console errors in the frontend...', 'info');
+            
+            // Open frontend in iframe to capture its console
+            const iframe = document.createElement('iframe');
+            iframe.style.display = 'none';
+            iframe.src = 'http://localhost:3000';
+            
+            iframe.onload = function() {
+                try {
+                    // This will fail due to same-origin policy but shows the attempt
+                    log('⚠️ Cannot read cross-origin console directly', 'warn');
+                    log('📋 Please open http://localhost:3000 and check console manually', 'info');
+                    log('Common errors to look for:', 'info');
+                    log('  - ERR_CONNECTION_REFUSED', 'info');
+                    log('  - CORS policy blocks', 'info');
+                    log('  - WebSocket connection failures', 'info');
+                    log('  - Module not found errors', 'info');
+                } catch (e) {
+                    log('Cross-origin access blocked (expected)', 'warn');
+                }
+                document.body.removeChild(iframe);
+            };
+            
+            document.body.appendChild(iframe);
+        }
+
+        // Auto-run diagnostics on load
+        window.addEventListener('load', runDiagnostics);
+
+        // Capture global errors
+        window.addEventListener('error', (event) => {
+            log(`Global error: ${event.message}`, 'error');
+        });
+
+        window.addEventListener('unhandledrejection', (event) => {
+            log(`Unhandled promise rejection: ${event.reason}`, 'error');
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+Display current agent workload, active tasks, and performance metrics. The workflow-orchestrator will provide a comprehensive view of team activity, bottlenecks, and optimization opportunities.

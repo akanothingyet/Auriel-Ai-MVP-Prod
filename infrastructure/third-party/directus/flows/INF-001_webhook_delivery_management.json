@@ -1,0 +1,160 @@
+{
+  "id": "inf-001-webhook-delivery-management",
+  "name": "Webhook Delivery Management",
+  "icon": "webhook",
+  "color": "#9c27b0",
+  "description": "Reliable webhook delivery system with retry logic and failure handling",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "scope": ["items.create", "items.update"],
+    "collections": ["*"]
+  },
+  "operations": [
+    {
+      "id": "op-1-check-webhook-subscriptions",
+      "name": "Check for Active Webhook Subscriptions",
+      "type": "request",
+      "options": {
+        "method": "GET",
+        "url": "{{$env.DIRECTUS_URL}}/items/webhook_subscriptions?filter[is_active][_eq]=true&filter[event_types][_contains]={{$trigger.$type}}",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}"
+        }
+      },
+      "resolve": "op-2-validate-subscriptions",
+      "reject": "op-8-log-no-subscriptions"
+    },
+    {
+      "id": "op-2-validate-subscriptions",
+      "name": "Validate Subscription Rate Limits",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "data": {
+            "_nnull": true
+          }
+        }
+      },
+      "resolve": "op-3-prepare-webhook-payload",
+      "reject": "op-8-log-no-subscriptions"
+    },
+    {
+      "id": "op-3-prepare-webhook-payload",
+      "name": "Prepare Webhook Payload",
+      "type": "transform",
+      "options": {
+        "json": {
+          "event_type": "{{$trigger.$type}}",
+          "collection": "{{$trigger.$collection}}",
+          "event_id": "{{$trigger.id}}",
+          "timestamp": "{{$now}}",
+          "data": "{{$trigger}}",
+          "accountability": {
+            "user": "{{$accountability.user}}",
+            "role": "{{$accountability.role}}",
+            "ip": "{{$accountability.ip}}"
+          },
+          "signature": "{{$env.WEBHOOK_SECRET}}"
+        }
+      },
+      "resolve": "op-4-deliver-webhooks"
+    },
+    {
+      "id": "op-4-deliver-webhooks",
+      "name": "Deliver Webhooks to Subscribers",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.WEBHOOK_DELIVERY_SERVICE_URL}}/deliver",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "payload": "{{$last}}",
+          "subscribers": "{{op-1-check-webhook-subscriptions.data}}",
+          "retry_config": {
+            "max_retries": 3,
+            "backoff_factor": 2,
+            "initial_delay": 1000
+          }
+        }
+      },
+      "resolve": "op-5-log-delivery-attempt",
+      "reject": "op-6-handle-delivery-failure"
+    },
+    {
+      "id": "op-5-log-delivery-attempt",
+      "name": "Log Successful Delivery Attempt",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/webhook_delivery_logs",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "event_type": "{{$trigger.$type}}",
+          "payload_hash": "{{$trigger.id}}",
+          "http_status": 200,
+          "retry_attempt": 0,
+          "delivery_status": "success"
+        }
+      },
+      "resolve": "op-7-log-webhook-success"
+    },
+    {
+      "id": "op-6-handle-delivery-failure",
+      "name": "Handle Webhook Delivery Failure",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/webhook_delivery_logs",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "event_type": "{{$trigger.$type}}",
+          "payload_hash": "{{$trigger.id}}",
+          "http_status": 0,
+          "retry_attempt": 0,
+          "delivery_status": "failed",
+          "error_message": "Webhook delivery service unavailable"
+        }
+      },
+      "resolve": "op-9-log-webhook-failure"
+    },
+    {
+      "id": "op-7-log-webhook-success",
+      "name": "Log Webhook Success",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "Webhook successfully delivered for {{$trigger.$type}} event on {{$trigger.$collection}} (ID: {{$trigger.id}})"
+      }
+    },
+    {
+      "id": "op-8-log-no-subscriptions",
+      "name": "Log No Active Subscriptions",
+      "type": "log",
+      "options": {
+        "level": "debug",
+        "message": "No active webhook subscriptions found for {{$trigger.$type}} event on {{$trigger.$collection}}"
+      }
+    },
+    {
+      "id": "op-9-log-webhook-failure",
+      "name": "Log Webhook Delivery Failure",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Webhook delivery failed for {{$trigger.$type}} event on {{$trigger.$collection}} (ID: {{$trigger.id}}) - will retry automatically"
+      }
+    }
+  ],
+  "options": {
+    "logs": true
+  }
+}

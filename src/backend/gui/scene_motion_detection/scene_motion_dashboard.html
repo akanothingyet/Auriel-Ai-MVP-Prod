@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scene & Motion Detection Dashboard - Auriel AI</title>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="../../desktop-app/src/styles/scene-motion-dashboard.css">
+</head>
+<body class="dashboard-container">
+    <!-- Header -->
+    <header class="dashboard-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <h1 class="dashboard-title">Scene & Motion Intelligence</h1>
+                <span class="subtitle">Advanced Computer Vision Analysis</span>
+            </div>
+            
+            <div class="header-controls">
+                <button class="control-btn" id="uploadBtn">
+                    <i data-lucide="upload"></i>
+                    Upload Video
+                </button>
+                
+                <button class="control-btn" id="analyzeBtn" disabled>
+                    <i data-lucide="play"></i>
+                    Start Analysis
+                </button>
+                
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Ready</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+        <!-- Left Panel - Video Player & Controls -->
+        <section class="video-panel">
+            <div class="video-container">
+                <video id="videoPlayer" class="video-player" controls>
+                    <source src="" type="video/mp4">
+                    Your browser does not support the video tag.
+                </video>
+                
+                <div class="video-overlay" id="analysisOverlay">
+                    <!-- Object detection boxes will be drawn here -->
+                    <canvas id="detectionCanvas"></canvas>
+                </div>
+            </div>
+            
+            <div class="video-controls">
+                <div class="playback-controls">
+                    <button class="play-btn" id="playPauseBtn">
+                        <i data-lucide="play"></i>
+                    </button>
+                    
+                    <div class="time-display">
+                        <span id="currentTime">00:00</span>
+                        <span>/</span>
+                        <span id="totalTime">00:00</span>
+                    </div>
+                    
+                    <input type="range" id="progressSlider" class="progress-slider" min="0" max="100" value="0">
+                </div>
+                
+                <div class="analysis-toggle">
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="objectDetectionToggle" checked>
+                        <span class="slider">Object Detection</span>
+                    </label>
+                    
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="motionToggle" checked>
+                        <span class="slider">Motion Tracking</span>
+                    </label>
+                    
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="saliencyToggle" checked>
+                        <span class="slider">Saliency Map</span>
+                    </label>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel - Analysis Results -->
+        <section class="analysis-panel">
+            <!-- Tabs for different analysis views -->
+            <div class="tab-container">
+                <div class="tab-nav">
+                    <button class="tab-btn active" data-tab="overview">
+                        <i data-lucide="bar-chart-3"></i>
+                        Overview
+                    </button>
+                    <button class="tab-btn" data-tab="objects">
+                        <i data-lucide="target"></i>
+                        Objects
+                    </button>
+                    <button class="tab-btn" data-tab="motion">
+                        <i data-lucide="move"></i>
+                        Motion
+                    </button>
+                    <button class="tab-btn" data-tab="scenes">
+                        <i data-lucide="film"></i>
+                        Scenes
+                    </button>
+                    <button class="tab-btn" data-tab="saliency">
+                        <i data-lucide="eye"></i>
+                        Attention
+                    </button>
+                </div>
+
+                <!-- Overview Tab -->
+                <div class="tab-content active" id="overview-tab">
+                    <div class="metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <i data-lucide="target" class="metric-icon"></i>
+                                <h3>Objects Detected</h3>
+                            </div>
+                            <div class="metric-value" id="objectCount">0</div>
+                            <div class="metric-change">+0 from last frame</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <i data-lucide="activity" class="metric-icon"></i>
+                                <h3>Motion Intensity</h3>
+                            </div>
+                            <div class="metric-value" id="motionIntensity">0.0</div>
+                            <div class="metric-change">Low activity</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <i data-lucide="scissors" class="metric-icon"></i>
+                                <h3>Scene Changes</h3>
+                            </div>
+                            <div class="metric-value" id="sceneChanges">0</div>
+                            <div class="metric-change">Last: Never</div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-header">
+                                <i data-lucide="eye" class="metric-icon"></i>
+                                <h3>Visual Interest</h3>
+                            </div>
+                            <div class="metric-value" id="visualInterest">0.0</div>
+                            <div class="metric-change">Below average</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Real-time Charts -->
+                    <div class="chart-container">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Objects Tab -->
+                <div class="tab-content" id="objects-tab">
+                    <div class="detection-summary">
+                        <h3>Detected Objects</h3>
+                        <div class="object-list" id="objectList">
+                            <!-- Dynamic object list will be populated here -->
+                        </div>
+                    </div>
+                    
+                    <div class="object-stats">
+                        <canvas id="objectChart"></canvas>
+                    </div>
+                    
+                    <div class="confidence-metrics">
+                        <h4>Detection Confidence</h4>
+                        <div class="confidence-bars" id="confidenceBars">
+                            <!-- Dynamic confidence bars -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Motion Tab -->
+                <div class="tab-content" id="motion-tab">
+                    <div class="motion-metrics">
+                        <div class="motion-summary">
+                            <h3>Motion Analysis</h3>
+                            <div class="motion-stats">
+                                <div class="stat-item">
+                                    <span class="stat-label">Camera Motion:</span>
+                                    <span class="stat-value" id="cameraMotion">Static</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Motion Vectors:</span>
+                                    <span class="stat-value" id="motionVectors">0</span>
+                                </div>
+                                <div class="stat-item">
+                                    <span class="stat-label">Dominant Direction:</span>
+                                    <span class="stat-value" id="motionDirection">None</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="motion-regions" id="motionRegions">
+                            <h4>Motion Regions</h4>
+                            <!-- Dynamic motion region list -->
+                        </div>
+                    </div>
+                    
+                    <div class="motion-chart">
+                        <canvas id="motionChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Scenes Tab -->
+                <div class="tab-content" id="scenes-tab">
+                    <div class="scene-timeline">
+                        <h3>Scene Timeline</h3>
+                        <div class="timeline-container" id="sceneTimeline">
+                            <!-- Dynamic scene timeline -->
+                        </div>
+                    </div>
+                    
+                    <div class="scene-details">
+                        <h4>Current Scene</h4>
+                        <div class="scene-info" id="currentSceneInfo">
+                            <div class="scene-prop">
+                                <span class="prop-label">Type:</span>
+                                <span class="prop-value" id="sceneType">Unknown</span>
+                            </div>
+                            <div class="scene-prop">
+                                <span class="prop-label">Duration:</span>
+                                <span class="prop-value" id="sceneDuration">0s</span>
+                            </div>
+                            <div class="scene-prop">
+                                <span class="prop-label">Shot Count:</span>
+                                <span class="prop-value" id="shotCount">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="transition-log">
+                        <h4>Recent Transitions</h4>
+                        <div class="transition-list" id="transitionList">
+                            <!-- Dynamic transition list -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Saliency Tab -->
+                <div class="tab-content" id="saliency-tab">
+                    <div class="attention-analysis">
+                        <h3>Visual Attention Analysis</h3>
+                        <div class="attention-metrics">
+                            <div class="attention-score">
+                                <span class="score-label">Attention Score:</span>
+                                <div class="score-bar">
+                                    <div class="score-fill" id="attentionScoreFill"></div>
+                                    <span class="score-text" id="attentionScore">0.0</span>
+                                </div>
+                            </div>
+                            
+                            <div class="attention-type">
+                                <span class="type-label">Pattern:</span>
+                                <span class="type-value" id="attentionPattern">Uniform</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="salient-regions">
+                        <h4>Salient Regions</h4>
+                        <div class="region-list" id="salientRegions">
+                            <!-- Dynamic salient region list -->
+                        </div>
+                    </div>
+                    
+                    <div class="frame-importance">
+                        <h4>Frame Quality Metrics</h4>
+                        <div class="quality-metrics" id="qualityMetrics">
+                            <div class="quality-item">
+                                <span class="quality-label">Clip Worthiness:</span>
+                                <div class="quality-bar">
+                                    <div class="quality-fill" id="clipWorthinessFill"></div>
+                                    <span class="quality-value" id="clipWorthiness">0.0</span>
+                                </div>
+                            </div>
+                            
+                            <div class="quality-item">
+                                <span class="quality-label">Thumbnail Quality:</span>
+                                <div class="quality-bar">
+                                    <div class="quality-fill" id="thumbnailQualityFill"></div>
+                                    <span class="quality-value" id="thumbnailQuality">0.0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="crop-suggestions">
+                        <h4>Optimal Crop Regions</h4>
+                        <div class="crop-list" id="cropSuggestions">
+                            <!-- Dynamic crop suggestions -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer Controls -->
+    <footer class="dashboard-footer">
+        <div class="export-controls">
+            <button class="export-btn" id="exportDataBtn">
+                <i data-lucide="download"></i>
+                Export Analysis Data
+            </button>
+            
+            <button class="export-btn" id="exportVideoBtn">
+                <i data-lucide="video"></i>
+                Export Annotated Video
+            </button>
+        </div>
+        
+        <div class="settings-controls">
+            <button class="settings-btn" id="settingsBtn">
+                <i data-lucide="settings"></i>
+                Analysis Settings
+            </button>
+        </div>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Analysis Settings</h3>
+                <button class="modal-close" id="closeSettingsBtn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="setting-group">
+                    <h4>Object Detection</h4>
+                    <div class="setting-item">
+                        <label>Confidence Threshold:</label>
+                        <input type="range" id="objectConfidenceThreshold" min="0.1" max="1.0" step="0.1" value="0.5">
+                        <span id="objectConfidenceValue">0.5</span>
+                    </div>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>Motion Detection</h4>
+                    <div class="setting-item">
+                        <label>Motion Sensitivity:</label>
+                        <input type="range" id="motionSensitivity" min="0.1" max="1.0" step="0.1" value="0.5">
+                        <span id="motionSensitivityValue">0.5</span>
+                    </div>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>Scene Detection</h4>
+                    <div class="setting-item">
+                        <label>Change Sensitivity:</label>
+                        <input type="range" id="sceneChangeSensitivity" min="0.1" max="1.0" step="0.1" value="0.3">
+                        <span id="sceneChangeSensitivityValue">0.3</span>
+                    </div>
+                </div>
+                
+                <div class="setting-group">
+                    <h4>Saliency Detection</h4>
+                    <div class="setting-item">
+                        <label>Saliency Threshold:</label>
+                        <input type="range" id="saliencyThreshold" min="0.1" max="1.0" step="0.1" value="0.7">
+                        <span id="saliencyThresholdValue">0.7</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="modal-btn secondary" id="resetSettingsBtn">Reset to Defaults</button>
+                <button class="modal-btn primary" id="applySettingsBtn">Apply Settings</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <h3>Analyzing Video...</h3>
+            <p id="loadingMessage">Initializing analysis systems...</p>
+            <div class="progress-container">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="analysisProgress"></div>
+                </div>
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Input (Hidden) -->
+    <input type="file" id="videoFileInput" accept="video/*" style="display: none;">
+
+    <!-- JavaScript -->
+    <script src="scene_motion_dashboard.js"></script>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            sceneMotionDashboard.init();
+        });
+    </script>
+</body>
+</html>

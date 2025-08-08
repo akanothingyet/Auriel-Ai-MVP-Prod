@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Competitive Intelligence Dashboard - Auriel AI</title>
+    
+    <!-- Chart.js for advanced visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <style>
+        /* Auriel AI Violet Theme Variables */
+        :root {
+            /* Primary Violet Colors */
+            --violet-50: 245 100% 98%;
+            --violet-100: 244 100% 95%;
+            --violet-200: 244 100% 89%;
+            --violet-300: 244 100% 82%;
+            --violet-400: 244 100% 71%;
+            --violet-500: 262.1 83.3% 57.8%;
+            --violet-600: 262.1 83.3% 47.8%;
+            --violet-700: 262.1 83.3% 37.8%;
+            --violet-800: 262.1 83.3% 27.8%;
+            --violet-900: 262.1 83.3% 17.8%;
+            
+            /* Critical Purple for Negative Metrics */
+            --critical-purple: 268 100% 70%;
+            --critical-purple-dark: 268 100% 60%;
+            --critical-purple-light: 268 100% 85%;
+            
+            /* Dark Theme Colors */
+            --neutral-950: 210 12% 4%;
+            --neutral-900: 210 12% 8%;
+            --neutral-850: 210 12% 12%;
+            --neutral-800: 217 19% 15%;
+            --neutral-700: 215 25% 25%;
+            --neutral-600: 215 25% 35%;
+            --neutral-500: 215 25% 45%;
+            --neutral-400: 215 25% 55%;
+            --neutral-300: 215 25% 65%;
+            --neutral-200: 215 25% 75%;
+            --neutral-100: 215 25% 85%;
+            --neutral-50: 215 25% 95%;
+            
+            /* Chart Colors (Violet Variations) */
+            --chart-1: 262.1 83.3% 57.8%;
+            --chart-2: 270 95% 75%;
+            --chart-3: 252 95% 75%;
+            --chart-4: 280 95% 75%;
+            --chart-5: 242 95% 75%;
+            --chart-6: 290 95% 75%;
+            --chart-7: 234 95% 75%;
+            
+            /* Semantic Colors */
+            --success-500: 142 76% 36%;
+            --warning-500: 43 96% 56%;
+            --danger-500: 0 84% 60%;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: hsl(var(--neutral-950));
+            color: hsl(var(--neutral-50));
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Layout Structure */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            grid-template-rows: 70px 1fr;
+            grid-template-areas:
+                "sidebar header"
+                "sidebar main";
+            min-height: 100vh;
+        }
+        
+        /* Header */
+        .dashboard-header {
+            grid-area: header;
+            background: hsl(var(--neutral-900));
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 2rem;
+        }
+        
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        
+        .refresh-btn {
+            background: hsl(var(--violet-600));
+            color: white;
+            border: none;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 150ms ease-out;
+        }
+        
+        .refresh-btn:hover {
+            background: hsl(var(--violet-700));
+            transform: translateY(-1px);
+        }
+        
+        /* Sidebar */
+        .dashboard-sidebar {
+            grid-area: sidebar;
+            background: hsl(var(--neutral-900));
+            border-right: 1px solid hsl(var(--neutral-700));
+            padding: 2rem 1rem;
+        }
+        
+        .sidebar-logo {
+            text-align: center;
+            margin-bottom: 2rem;
+            color: hsl(var(--violet-400));
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        
+        .nav-section {
+            margin-bottom: 2rem;
+        }
+        
+        .nav-section-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: hsl(var(--neutral-400));
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            margin-bottom: 0.25rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+            color: hsl(var(--neutral-300));
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            background: hsl(var(--violet-500) / 0.1);
+            color: hsl(var(--violet-400));
+        }
+        
+        .nav-item i {
+            width: 20px;
+            height: 20px;
+            color: currentColor;
+        }
+        
+        /* Main Content */
+        .dashboard-main {
+            grid-area: main;
+            padding: 2rem;
+            overflow-y: auto;
+            max-height: calc(100vh - 70px);
+        }
+        
+        /* Tab System */
+        .tab-container {
+            margin-bottom: 2rem;
+        }
+        
+        .tab-nav {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+        }
+        
+        .tab-button {
+            background: transparent;
+            border: none;
+            padding: 1rem 1.5rem;
+            color: hsl(var(--neutral-400));
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 150ms ease-out;
+            font-weight: 500;
+        }
+        
+        .tab-button.active {
+            color: hsl(var(--violet-400));
+            border-bottom-color: hsl(var(--violet-500));
+        }
+        
+        .tab-button:hover:not(.active) {
+            color: hsl(var(--neutral-200));
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Cards and Panels */
+        .card {
+            background: hsl(var(--neutral-850));
+            border-radius: 12px;
+            border: 1px solid hsl(var(--neutral-700));
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+        
+        .card-subtitle {
+            color: hsl(var(--neutral-400));
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        .grid-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 1.5rem;
+        }
+        
+        .grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+        }
+        
+        /* Metrics and Stats */
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+        
+        .metric-card {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+            margin-bottom: 0.5rem;
+        }
+        
+        .metric-label {
+            color: hsl(var(--neutral-400));
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .metric-change {
+            font-size: 0.75rem;
+            margin-top: 0.5rem;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+        
+        .metric-change.positive {
+            background: hsl(var(--success-500) / 0.1);
+            color: hsl(var(--success-500));
+        }
+        
+        .metric-change.negative {
+            background: hsl(var(--critical-purple) / 0.1);
+            color: hsl(var(--critical-purple));
+        }
+        
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        
+        .data-table th,
+        .data-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+        }
+        
+        .data-table th {
+            background: hsl(var(--neutral-800));
+            font-weight: 600;
+            color: hsl(var(--neutral-200));
+            font-size: 0.875rem;
+        }
+        
+        .data-table td {
+            color: hsl(var(--neutral-300));
+        }
+        
+        .data-table tr:hover {
+            background: hsl(var(--neutral-800) / 0.5);
+        }
+        
+        /* Progress Bars */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: hsl(var(--neutral-700));
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 0.5rem 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+            transition: width 300ms ease-out;
+        }
+        
+        /* Chart Containers */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin: 1rem 0;
+        }
+        
+        .chart-container.large {
+            height: 400px;
+        }
+        
+        /* Lists and Items */
+        .item-list {
+            list-style: none;
+        }
+        
+        .item-list li {
+            padding: 0.75rem 0;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .item-list li:last-child {
+            border-bottom: none;
+        }
+        
+        .item-name {
+            font-weight: 500;
+            color: hsl(var(--neutral-50));
+        }
+        
+        .item-value {
+            color: hsl(var(--violet-400));
+            font-weight: 600;
+        }
+        
+        /* Badges and Tags */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.25rem 0.5rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .badge.success {
+            background: hsl(var(--success-500) / 0.1);
+            color: hsl(var(--success-500));
+        }
+        
+        .badge.warning {
+            background: hsl(var(--warning-500) / 0.1);
+            color: hsl(var(--warning-500));
+        }
+        
+        .badge.danger {
+            background: hsl(var(--critical-purple) / 0.1);
+            color: hsl(var(--critical-purple));
+        }
+        
+        .badge.primary {
+            background: hsl(var(--violet-500) / 0.1);
+            color: hsl(var(--violet-400));
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .btn-primary {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: hsl(var(--violet-700));
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+        }
+        
+        .btn-secondary:hover {
+            background: hsl(var(--neutral-600));
+        }
+        
+        /* Loading States */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            color: hsl(var(--neutral-400));
+        }
+        
+        .spinner {
+            width: 24px;
+            height: 24px;
+            border: 2px solid hsl(var(--neutral-700));
+            border-top: 2px solid hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "header"
+                    "main";
+            }
+            
+            .dashboard-sidebar {
+                display: none;
+            }
+            
+            .grid-3, .grid-4 {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .metric-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-main {
+                padding: 1rem;
+            }
+            
+            .grid-2, .grid-3, .grid-4 {
+                grid-template-columns: 1fr;
+            }
+            
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .tab-nav {
+                overflow-x: auto;
+                white-space: nowrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <h1 class="header-title">Competitive Intelligence</h1>
+            <div class="header-actions">
+                <button class="refresh-btn" onclick="refreshData()">
+                    <i data-lucide="refresh-cw"></i>
+                    Refresh
+                </button>
+            </div>
+        </header>
+        
+        <!-- Sidebar Navigation -->
+        <aside class="dashboard-sidebar">
+            <div class="sidebar-logo">
+                <i data-lucide="zap"></i>
+                Auriel AI
+            </div>
+            
+            <nav>
+                <div class="nav-section">
+                    <h3 class="nav-section-title">Analysis</h3>
+                    <div class="nav-item active" onclick="showTab('overview')">
+                        <i data-lucide="bar-chart"></i>
+                        Overview
+                    </div>
+                    <div class="nav-item" onclick="showTab('competitors')">
+                        <i data-lucide="users"></i>
+                        Competitors
+                    </div>
+                    <div class="nav-item" onclick="showTab('trends')">
+                        <i data-lucide="trending-up"></i>
+                        Market Trends
+                    </div>
+                    <div class="nav-item" onclick="showTab('success-factors')">
+                        <i data-lucide="target"></i>
+                        Success Factors
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <h3 class="nav-section-title">Strategy</h3>
+                    <div class="nav-item" onclick="showTab('gaps')">
+                        <i data-lucide="search"></i>
+                        Gap Analysis
+                    </div>
+                    <div class="nav-item" onclick="showTab('differentiation')">
+                        <i data-lucide="diamond"></i>
+                        Differentiation
+                    </div>
+                    <div class="nav-item" onclick="showTab('opportunities')">
+                        <i data-lucide="lightbulb"></i>
+                        Opportunities
+                    </div>
+                </div>
+                
+                <div class="nav-section">
+                    <h3 class="nav-section-title">Intelligence</h3>
+                    <div class="nav-item" onclick="showTab('alerts')">
+                        <i data-lucide="alert-circle"></i>
+                        Alerts
+                    </div>
+                    <div class="nav-item" onclick="showTab('reports')">
+                        <i data-lucide="file-text"></i>
+                        Reports
+                    </div>
+                </div>
+            </nav>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="dashboard-main">
+            <!-- Overview Tab -->
+            <div id="overview-tab" class="tab-content active">
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="total-competitors">24</div>
+                        <div class="metric-label">Competitors Tracked</div>
+                        <div class="metric-change positive">+3 this month</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="active-trends">18</div>
+                        <div class="metric-label">Active Trends</div>
+                        <div class="metric-change positive">+5 emerging</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="opportunities">12</div>
+                        <div class="metric-label">Opportunities</div>
+                        <div class="metric-change positive">+8 new gaps</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="threat-level">Medium</div>
+                        <div class="metric-label">Threat Level</div>
+                        <div class="metric-change negative">↑ from Low</div>
+                    </div>
+                </div>
+                
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Market Trend Velocity</h3>
+                            <p class="card-subtitle">30-day trend momentum</p>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trend-velocity-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Competitive Landscape</h3>
+                            <p class="card-subtitle">Position mapping</p>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="competitive-landscape-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Top Performing Competitors</h3>
+                        <p class="card-subtitle">Ranked by overall performance score</p>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Competitor</th>
+                                <th>Performance Score</th>
+                                <th>Growth Rate</th>
+                                <th>Threat Level</th>
+                                <th>Key Strengths</th>
+                            </tr>
+                        </thead>
+                        <tbody id="competitor-performance-table">
+                            <!-- Data will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Competitors Tab -->
+            <div id="competitors-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Competitor Analysis</h3>
+                        <button class="btn btn-primary" onclick="analyzeCompetitor()">
+                            <i data-lucide="plus"></i>
+                            Add Competitor
+                        </button>
+                    </div>
+                    
+                    <div class="grid-3" id="competitor-cards">
+                        <!-- Competitor cards will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Content Strategy Comparison</h3>
+                    </div>
+                    <div class="chart-container large">
+                        <canvas id="content-strategy-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Market Trends Tab -->
+            <div id="trends-tab" class="tab-content">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Emerging Trends</h3>
+                            <span class="badge success">8 New</span>
+                        </div>
+                        <ul class="item-list" id="emerging-trends-list">
+                            <!-- Trends will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Declining Trends</h3>
+                            <span class="badge warning">3 Fading</span>
+                        </div>
+                        <ul class="item-list" id="declining-trends-list">
+                            <!-- Trends will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Trend Forecast</h3>
+                        <p class="card-subtitle">90-day projection</p>
+                    </div>
+                    <div class="chart-container large">
+                        <canvas id="trend-forecast-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Viral Patterns</h3>
+                    </div>
+                    <div class="grid-3" id="viral-patterns">
+                        <!-- Viral patterns will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Success Factors Tab -->
+            <div id="success-factors-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Key Success Factors</h3>
+                        <p class="card-subtitle">What drives competitive success</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="success-factors-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Content Success Patterns</h3>
+                        </div>
+                        <ul class="item-list" id="content-success-patterns">
+                            <!-- Patterns will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Engagement Optimization</h3>
+                        </div>
+                        <ul class="item-list" id="engagement-optimization">
+                            <!-- Optimization tips will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Gap Analysis Tab -->
+            <div id="gaps-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Market Gap Analysis</h3>
+                        <p class="card-subtitle">Opportunities in the competitive landscape</p>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="gap-analysis-chart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Quick Wins</h3>
+                            <span class="badge success">High Impact</span>
+                        </div>
+                        <ul class="item-list" id="quick-wins-list">
+                            <!-- Quick wins will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Strategic Opportunities</h3>
+                            <span class="badge primary">Long-term</span>
+                        </div>
+                        <ul class="item-list" id="strategic-opportunities-list">
+                            <!-- Strategic opportunities will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Differentiation Tab -->
+            <div id="differentiation-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Differentiation Strategy</h3>
+                        <p class="card-subtitle">Unique positioning opportunities</p>
+                    </div>
+                    <div class="grid-2">
+                        <div class="chart-container">
+                            <canvas id="differentiation-matrix-chart"></canvas>
+                        </div>
+                        <div>
+                            <h4 style="color: hsl(var(--violet-400)); margin-bottom: 1rem;">Recommended Positioning</h4>
+                            <div id="positioning-recommendations">
+                                <!-- Positioning recommendations will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid-3">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Blue Ocean Opportunities</h3>
+                        </div>
+                        <ul class="item-list" id="blue-ocean-opportunities">
+                            <!-- Blue ocean opportunities will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Innovation Pathways</h3>
+                        </div>
+                        <ul class="item-list" id="innovation-pathways">
+                            <!-- Innovation pathways will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Competitive Moats</h3>
+                        </div>
+                        <ul class="item-list" id="competitive-moats">
+                            <!-- Competitive moats will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Opportunities Tab -->
+            <div id="opportunities-tab" class="tab-content">
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-value">87%</div>
+                        <div class="metric-label">Market Attractiveness</div>
+                        <div class="metric-change positive">+12% this quarter</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">$2.4M</div>
+                        <div class="metric-label">Opportunity Value</div>
+                        <div class="metric-change positive">+$800K identified</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">6</div>
+                        <div class="metric-label">High-Priority Gaps</div>
+                        <div class="metric-change positive">+2 new</div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value">72%</div>
+                        <div class="metric-label">Success Probability</div>
+                        <div class="metric-change positive">+5% confidence</div>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Opportunity Pipeline</h3>
+                        <p class="card-subtitle">Prioritized by impact and feasibility</p>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Opportunity</th>
+                                <th>Type</th>
+                                <th>Impact</th>
+                                <th>Feasibility</th>
+                                <th>Time to Market</th>
+                                <th>Priority</th>
+                            </tr>
+                        </thead>
+                        <tbody id="opportunity-pipeline-table">
+                            <!-- Opportunities will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- Alerts Tab -->
+            <div id="alerts-tab" class="tab-content">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Competitive Alerts</h3>
+                        <span class="badge danger">3 Critical</span>
+                    </div>
+                    <div id="alerts-list">
+                        <!-- Alerts will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Threat Assessment</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="threat-assessment-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Monitoring Priorities</h3>
+                        </div>
+                        <ul class="item-list" id="monitoring-priorities">
+                            <!-- Monitoring priorities will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Reports Tab -->
+            <div id="reports-tab" class="tab-content">
+                <div class="grid-2">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Generate Report</h3>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <label style="color: hsl(var(--neutral-300));">
+                                Report Type:
+                                <select id="report-type" style="width: 100%; padding: 0.5rem; margin-top: 0.5rem; background: hsl(var(--neutral-800)); border: 1px solid hsl(var(--neutral-600)); color: hsl(var(--neutral-200)); border-radius: 4px;">
+                                    <option value="comprehensive">Comprehensive Analysis</option>
+                                    <option value="competitor">Competitor Analysis</option>
+                                    <option value="trends">Market Trends</option>
+                                    <option value="opportunities">Opportunities</option>
+                                </select>
+                            </label>
+                            <label style="color: hsl(var(--neutral-300));">
+                                Time Range:
+                                <select id="report-timeframe" style="width: 100%; padding: 0.5rem; margin-top: 0.5rem; background: hsl(var(--neutral-800)); border: 1px solid hsl(var(--neutral-600)); color: hsl(var(--neutral-200)); border-radius: 4px;">
+                                    <option value="7_days">Last 7 Days</option>
+                                    <option value="30_days" selected>Last 30 Days</option>
+                                    <option value="90_days">Last 90 Days</option>
+                                    <option value="1_year">Last Year</option>
+                                </select>
+                            </label>
+                            <button class="btn btn-primary" onclick="generateReport()">
+                                <i data-lucide="download"></i>
+                                Generate Report
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">Recent Reports</h3>
+                        </div>
+                        <ul class="item-list" id="recent-reports">
+                            <!-- Recent reports will be populated by JavaScript -->
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">Executive Summary</h3>
+                        <p class="card-subtitle">Key insights and recommendations</p>
+                    </div>
+                    <div id="executive-summary">
+                        <!-- Executive summary will be populated by JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Loading Modal -->
+    <div id="loading-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 1000; justify-content: center; align-items: center;">
+        <div style="text-align: center; color: hsl(var(--neutral-200));">
+            <div class="spinner" style="margin: 0 auto 1rem;"></div>
+            <p id="loading-message">Loading competitive intelligence...</p>
+        </div>
+    </div>
+    
+    <script src="competitive_intelligence_dashboard.js"></script>
+    <script>
+        // Initialize icons after DOM is loaded
+        document.addEventListener('DOMContentLoaded', function() {
+            lucide.createIcons();
+        });
+    </script>
+</body>
+</html>

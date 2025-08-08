@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Scene Detection Dashboard</title>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <link rel="stylesheet" href="../../desktop-app/src/styles/layout-patterns.css">
+    <link rel="stylesheet" href="../../desktop-app/src/styles/page-layout.css">
+    <style>
+        .scene-detection-dashboard {
+            padding: var(--spacing-6);
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .dashboard-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: var(--spacing-8);
+            padding: var(--spacing-4) 0;
+            border-bottom: 1px solid hsl(var(--violet-200));
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+        }
+
+        .header-title h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            color: hsl(var(--violet-900));
+        }
+
+        .processing-controls {
+            display: flex;
+            gap: var(--spacing-3);
+        }
+
+        .btn-primary {
+            background: hsl(var(--violet-500));
+            color: white;
+            border: none;
+            padding: var(--spacing-3) var(--spacing-6);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s ease;
+        }
+
+        .btn-primary:hover {
+            background: hsl(var(--violet-600));
+        }
+
+        .btn-secondary {
+            background: transparent;
+            color: hsl(var(--violet-600));
+            border: 1px solid hsl(var(--violet-300));
+            padding: var(--spacing-3) var(--spacing-6);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-secondary:hover {
+            background: hsl(var(--violet-50));
+            border-color: hsl(var(--violet-400));
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: var(--spacing-6);
+            margin-bottom: var(--spacing-8);
+        }
+
+        .video-preview-panel {
+            background: white;
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background: hsl(var(--violet-50));
+            padding: var(--spacing-4);
+            border-bottom: 1px solid hsl(var(--violet-200));
+            font-weight: 600;
+            color: hsl(var(--violet-800));
+        }
+
+        .video-container {
+            position: relative;
+            padding: var(--spacing-6);
+            aspect-ratio: 16/9;
+            background: hsl(var(--neutral-900));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .video-element {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .video-placeholder {
+            text-align: center;
+        }
+
+        .video-placeholder i {
+            font-size: 3rem;
+            margin-bottom: var(--spacing-4);
+            color: hsl(var(--violet-400));
+        }
+
+        .timeline-container {
+            padding: var(--spacing-4);
+        }
+
+        .timeline {
+            position: relative;
+            height: 60px;
+            background: hsl(var(--violet-50));
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-md);
+            margin: var(--spacing-4) 0;
+            overflow: hidden;
+        }
+
+        .scene-marker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: hsl(var(--violet-500) / 0.7);
+            border-right: 2px solid hsl(var(--violet-600));
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .scene-marker:hover {
+            background: hsl(var(--violet-600) / 0.8);
+            z-index: 2;
+        }
+
+        .scene-marker.active {
+            background: hsl(var(--violet-700));
+            z-index: 3;
+        }
+
+        .hook-marker {
+            position: absolute;
+            top: 0;
+            height: 100%;
+            background: linear-gradient(45deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+            border: 2px solid hsl(var(--violet-600));
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            z-index: 4;
+        }
+
+        .hook-marker::after {
+            content: '🚀';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 0.8rem;
+        }
+
+        .playhead {
+            position: absolute;
+            top: 0;
+            width: 2px;
+            height: 100%;
+            background: hsl(var(--critical-purple));
+            z-index: 5;
+            pointer-events: none;
+        }
+
+        .detection-settings {
+            background: white;
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-6);
+        }
+
+        .settings-group {
+            margin-bottom: var(--spacing-6);
+        }
+
+        .settings-group:last-child {
+            margin-bottom: 0;
+        }
+
+        .settings-label {
+            display: block;
+            font-weight: 600;
+            color: hsl(var(--violet-800));
+            margin-bottom: var(--spacing-2);
+        }
+
+        .settings-input {
+            width: 100%;
+            padding: var(--spacing-3);
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-md);
+            font-size: 0.875rem;
+        }
+
+        .settings-input:focus {
+            outline: none;
+            border-color: hsl(var(--violet-500));
+            box-shadow: 0 0 0 3px hsl(var(--violet-500) / 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            margin-top: var(--spacing-2);
+        }
+
+        .checkbox-group input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: hsl(var(--violet-500));
+        }
+
+        .results-panel {
+            background: white;
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+        }
+
+        .results-tabs {
+            display: flex;
+            border-bottom: 1px solid hsl(var(--violet-200));
+        }
+
+        .tab-button {
+            flex: 1;
+            padding: var(--spacing-3) var(--spacing-4);
+            background: hsl(var(--violet-50));
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            color: hsl(var(--violet-600));
+            transition: all 0.15s ease;
+        }
+
+        .tab-button.active {
+            background: white;
+            color: hsl(var(--violet-800));
+            border-bottom: 2px solid hsl(var(--violet-500));
+        }
+
+        .tab-content {
+            padding: var(--spacing-4);
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .scene-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--spacing-3);
+            border: 1px solid hsl(var(--violet-100));
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-2);
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .scene-item:hover {
+            border-color: hsl(var(--violet-300));
+            background: hsl(var(--violet-25));
+        }
+
+        .scene-info {
+            flex: 1;
+        }
+
+        .scene-time {
+            font-weight: 600;
+            color: hsl(var(--violet-800));
+        }
+
+        .scene-details {
+            font-size: 0.875rem;
+            color: hsl(var(--violet-600));
+            margin-top: var(--spacing-1);
+        }
+
+        .confidence-badge {
+            background: hsl(var(--violet-100));
+            color: hsl(var(--violet-700));
+            padding: var(--spacing-1) var(--spacing-2);
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .confidence-badge.high {
+            background: hsl(var(--success-500) / 0.1);
+            color: hsl(var(--success-700));
+        }
+
+        .confidence-badge.medium {
+            background: hsl(var(--warning-500) / 0.1);
+            color: hsl(var(--warning-700));
+        }
+
+        .hook-item {
+            background: linear-gradient(135deg, hsl(var(--violet-25)), hsl(var(--violet-50)));
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-md);
+            padding: var(--spacing-4);
+            margin-bottom: var(--spacing-3);
+        }
+
+        .hook-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: var(--spacing-2);
+        }
+
+        .hook-type {
+            background: hsl(var(--violet-500));
+            color: white;
+            padding: var(--spacing-1) var(--spacing-2);
+            border-radius: var(--radius-sm);
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .engagement-score {
+            font-weight: 700;
+            color: hsl(var(--violet-700));
+        }
+
+        .processing-status {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            padding: var(--spacing-4);
+            background: hsl(var(--violet-25));
+            border: 1px solid hsl(var(--violet-200));
+            border-radius: var(--radius-lg);
+            margin-bottom: var(--spacing-6);
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            background: hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 8px;
+            background: hsl(var(--violet-100));
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: hsl(var(--violet-500));
+            border-radius: var(--radius-sm);
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 1024px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .scene-detection-dashboard {
+                padding: var(--spacing-4);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="scene-detection-dashboard">
+        <div class="dashboard-header">
+            <div class="header-title">
+                <i data-lucide="scissors"></i>
+                <h1>Scene Detection</h1>
+            </div>
+            <div class="processing-controls">
+                <input type="file" id="videoInput" accept="video/*" style="display: none;">
+                <button class="btn-secondary" onclick="document.getElementById('videoInput').click()">
+                    <i data-lucide="upload"></i>
+                    Load Video
+                </button>
+                <button class="btn-primary" id="processBtn">
+                    <i data-lucide="play"></i>
+                    Process Scenes
+                </button>
+            </div>
+        </div>
+
+        <div class="processing-status" id="processingStatus" style="display: none;">
+            <div class="status-indicator"></div>
+            <span id="statusText">Processing video...</span>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill" style="width: 0%"></div>
+            </div>
+            <span id="progressText">0%</span>
+        </div>
+
+        <div class="dashboard-grid">
+            <div class="video-preview-panel">
+                <div class="panel-header">
+                    <i data-lucide="video"></i>
+                    Video Preview
+                </div>
+                <div class="video-container" id="videoContainer">
+                    <div class="video-placeholder">
+                        <i data-lucide="video-off"></i>
+                        <p>Load a video to begin scene detection</p>
+                    </div>
+                </div>
+                <div class="timeline-container">
+                    <div class="timeline" id="timeline">
+                        <div class="playhead" id="playhead" style="left: 0%"></div>
+                        <!-- Scene markers will be added dynamically -->
+                    </div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: var(--spacing-2);">
+                        <span class="timeline-label">0:00</span>
+                        <div style="display: flex; gap: var(--spacing-4); font-size: 0.875rem; color: hsl(var(--violet-600));">
+                            <span><span style="background: hsl(var(--violet-500)); width: 12px; height: 12px; display: inline-block; border-radius: 2px;"></span> Scenes</span>
+                            <span><span style="background: linear-gradient(45deg, hsl(var(--violet-500)), hsl(var(--violet-400))); width: 12px; height: 12px; display: inline-block; border-radius: 2px;"></span> Viral Hooks</span>
+                        </div>
+                        <span class="timeline-label" id="durationLabel">0:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="detection-settings">
+                <div class="panel-header">
+                    <i data-lucide="settings"></i>
+                    Detection Settings
+                </div>
+                
+                <div class="settings-group">
+                    <label class="settings-label" for="thresholdSlider">Detection Threshold</label>
+                    <input type="range" id="thresholdSlider" class="settings-input" min="0.1" max="0.8" step="0.05" value="0.3">
+                    <div style="display: flex; justify-content: space-between; font-size: 0.875rem; color: hsl(var(--violet-600)); margin-top: var(--spacing-1);">
+                        <span>Sensitive</span>
+                        <span id="thresholdValue">0.3</span>
+                        <span>Conservative</span>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <label class="settings-label" for="minSceneLength">Min Scene Length (seconds)</label>
+                    <input type="number" id="minSceneLength" class="settings-input" min="0.5" max="10" step="0.5" value="1.0">
+                </div>
+
+                <div class="settings-group">
+                    <label class="settings-label" for="maxSceneLength">Max Scene Length (seconds)</label>
+                    <input type="number" id="maxSceneLength" class="settings-input" min="5" max="120" step="5" value="30">
+                </div>
+
+                <div class="settings-group">
+                    <label class="settings-label">Processing Options</label>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="contentAware" checked>
+                        <label for="contentAware">Content-aware detection</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="adaptiveThreshold" checked>
+                        <label for="adaptiveThreshold">Adaptive thresholds</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="viralHooks" checked>
+                        <label for="viralHooks">Detect viral hooks</label>
+                    </div>
+                    <div class="checkbox-group">
+                        <input type="checkbox" id="gpuAcceleration" checked>
+                        <label for="gpuAcceleration">GPU acceleration</label>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <label class="settings-label">Export Format</label>
+                    <select class="settings-input" id="exportFormat">
+                        <option value="json">JSON</option>
+                        <option value="csv">CSV</option>
+                        <option value="both">Both</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-panel" id="resultsPanel" style="display: none;">
+            <div class="results-tabs">
+                <button class="tab-button active" data-tab="scenes">
+                    <i data-lucide="layers"></i>
+                    Scenes (<span id="sceneCount">0</span>)
+                </button>
+                <button class="tab-button" data-tab="hooks">
+                    <i data-lucide="zap"></i>
+                    Viral Hooks (<span id="hookCount">0</span>)
+                </button>
+                <button class="tab-button" data-tab="cuts">
+                    <i data-lucide="scissors"></i>
+                    Optimal Cuts (<span id="cutCount">0</span>)
+                </button>
+            </div>
+            
+            <div class="tab-content" id="scenesTab">
+                <div id="scenesList">
+                    <!-- Scene items will be added dynamically -->
+                </div>
+            </div>
+            
+            <div class="tab-content" id="hooksTab" style="display: none;">
+                <div id="hooksList">
+                    <!-- Hook items will be added dynamically -->
+                </div>
+            </div>
+            
+            <div class="tab-content" id="cutsTab" style="display: none;">
+                <div id="cutsList">
+                    <!-- Cut items will be added dynamically -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+
+        // Scene Detection Dashboard Logic
+        class SceneDetectionDashboard {
+            constructor() {
+                this.currentVideo = null;
+                this.sceneResults = null;
+                this.currentTab = 'scenes';
+                
+                this.initializeEventListeners();
+            }
+
+            initializeEventListeners() {
+                // Video input handling
+                document.getElementById('videoInput').addEventListener('change', (e) => {
+                    this.loadVideo(e.target.files[0]);
+                });
+
+                // Process button
+                document.getElementById('processBtn').addEventListener('click', () => {
+                    this.processVideo();
+                });
+
+                // Settings controls
+                document.getElementById('thresholdSlider').addEventListener('input', (e) => {
+                    document.getElementById('thresholdValue').textContent = e.target.value;
+                });
+
+                // Tab switching
+                document.querySelectorAll('.tab-button').forEach(button => {
+                    button.addEventListener('click', () => {
+                        this.switchTab(button.dataset.tab);
+                    });
+                });
+
+                // Timeline interaction
+                document.getElementById('timeline').addEventListener('click', (e) => {
+                    this.seekToTimelinePosition(e);
+                });
+            }
+
+            loadVideo(file) {
+                if (!file) return;
+
+                const videoContainer = document.getElementById('videoContainer');
+                const video = document.createElement('video');
+                video.className = 'video-element';
+                video.controls = true;
+                video.src = URL.createObjectURL(file);
+                
+                video.addEventListener('loadedmetadata', () => {
+                    const duration = this.formatTime(video.duration);
+                    document.getElementById('durationLabel').textContent = duration;
+                });
+
+                video.addEventListener('timeupdate', () => {
+                    this.updatePlayhead(video.currentTime, video.duration);
+                });
+
+                videoContainer.innerHTML = '';
+                videoContainer.appendChild(video);
+                
+                this.currentVideo = video;
+                document.getElementById('processBtn').disabled = false;
+            }
+
+            async processVideo() {
+                if (!this.currentVideo) return;
+
+                // Show processing status
+                const processingStatus = document.getElementById('processingStatus');
+                const processBtn = document.getElementById('processBtn');
+                
+                processingStatus.style.display = 'flex';
+                processBtn.disabled = true;
+                processBtn.innerHTML = '<i data-lucide="loader-2"></i> Processing...';
+                lucide.createIcons();
+
+                // Simulate scene detection processing
+                try {
+                    await this.simulateSceneDetection();
+                    this.displayResults();
+                } catch (error) {
+                    console.error('Scene detection failed:', error);
+                } finally {
+                    processingStatus.style.display = 'none';
+                    processBtn.disabled = false;
+                    processBtn.innerHTML = '<i data-lucide="play"></i> Process Scenes';
+                    lucide.createIcons();
+                }
+            }
+
+            async simulateSceneDetection() {
+                // Simulate processing with progress updates
+                const progressFill = document.getElementById('progressFill');
+                const progressText = document.getElementById('progressText');
+                const statusText = document.getElementById('statusText');
+
+                const steps = [
+                    { text: 'Analyzing video frames...', progress: 20 },
+                    { text: 'Detecting scene boundaries...', progress: 40 },
+                    { text: 'Identifying viral hooks...', progress: 60 },
+                    { text: 'Calculating optimal cuts...', progress: 80 },
+                    { text: 'Finalizing results...', progress: 100 }
+                ];
+
+                for (const step of steps) {
+                    statusText.textContent = step.text;
+                    progressFill.style.width = step.progress + '%';
+                    progressText.textContent = step.progress + '%';
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
+
+                // Generate mock results
+                this.sceneResults = this.generateMockResults();
+            }
+
+            generateMockResults() {
+                const duration = this.currentVideo.duration;
+                const numScenes = Math.floor(duration / 8) + Math.floor(Math.random() * 5);
+                
+                const scenes = [];
+                const hooks = [];
+                const cuts = [];
+
+                let currentTime = 0;
+                for (let i = 0; i < numScenes; i++) {
+                    const sceneLength = 5 + Math.random() * 15;
+                    const endTime = Math.min(currentTime + sceneLength, duration);
+                    
+                    scenes.push({
+                        id: i,
+                        startTime: currentTime,
+                        endTime: endTime,
+                        confidence: 0.6 + Math.random() * 0.4,
+                        contentScore: Math.random(),
+                        motionIntensity: Math.random()
+                    });
+
+                    // Generate viral hooks (some scenes)
+                    if (Math.random() > 0.6 && endTime - currentTime >= 3) {
+                        const hookStart = currentTime + Math.random() * (endTime - currentTime - 5);
+                        const hookEnd = Math.min(hookStart + 3 + Math.random() * 4, endTime);
+                        
+                        hooks.push({
+                            startTime: hookStart,
+                            endTime: hookEnd,
+                            type: ['action', 'reaction', 'reveal', 'peak_moment'][Math.floor(Math.random() * 4)],
+                            engagementScore: 0.5 + Math.random() * 0.5,
+                            description: 'High-engagement segment detected'
+                        });
+                    }
+
+                    // Generate optimal cuts
+                    if (i < numScenes - 1) {
+                        cuts.push({
+                            timestamp: endTime,
+                            quality: 0.7 + Math.random() * 0.3,
+                            viralPotential: Math.random()
+                        });
+                    }
+
+                    currentTime = endTime;
+                }
+
+                return { scenes, hooks, cuts };
+            }
+
+            displayResults() {
+                // Update counters
+                document.getElementById('sceneCount').textContent = this.sceneResults.scenes.length;
+                document.getElementById('hookCount').textContent = this.sceneResults.hooks.length;
+                document.getElementById('cutCount').textContent = this.sceneResults.cuts.length;
+
+                // Show results panel
+                document.getElementById('resultsPanel').style.display = 'block';
+
+                // Update timeline
+                this.updateTimeline();
+
+                // Update tabs content
+                this.updateScenesTab();
+                this.updateHooksTab();
+                this.updateCutsTab();
+            }
+
+            updateTimeline() {
+                const timeline = document.getElementById('timeline');
+                const duration = this.currentVideo.duration;
+
+                // Clear existing markers
+                timeline.querySelectorAll('.scene-marker, .hook-marker').forEach(el => el.remove());
+
+                // Add scene markers
+                this.sceneResults.scenes.forEach((scene, index) => {
+                    const marker = document.createElement('div');
+                    marker.className = 'scene-marker';
+                    marker.style.left = (scene.startTime / duration * 100) + '%';
+                    marker.style.width = ((scene.endTime - scene.startTime) / duration * 100) + '%';
+                    marker.title = `Scene ${index + 1}: ${this.formatTime(scene.startTime)} - ${this.formatTime(scene.endTime)}`;
+                    marker.addEventListener('click', () => {
+                        this.seekToTime(scene.startTime);
+                        this.highlightSceneItem(index);
+                    });
+                    timeline.appendChild(marker);
+                });
+
+                // Add hook markers
+                this.sceneResults.hooks.forEach((hook, index) => {
+                    const marker = document.createElement('div');
+                    marker.className = 'hook-marker';
+                    marker.style.left = (hook.startTime / duration * 100) + '%';
+                    marker.style.width = ((hook.endTime - hook.startTime) / duration * 100) + '%';
+                    marker.title = `Viral Hook: ${hook.type} (${hook.engagementScore.toFixed(2)} engagement)`;
+                    marker.addEventListener('click', () => {
+                        this.seekToTime(hook.startTime);
+                    });
+                    timeline.appendChild(marker);
+                });
+            }
+
+            updateScenesTab() {
+                const scenesList = document.getElementById('scenesList');
+                scenesList.innerHTML = '';
+
+                this.sceneResults.scenes.forEach((scene, index) => {
+                    const sceneItem = document.createElement('div');
+                    sceneItem.className = 'scene-item';
+                    sceneItem.dataset.index = index;
+
+                    const confidenceClass = scene.confidence > 0.8 ? 'high' : scene.confidence > 0.6 ? 'medium' : '';
+
+                    sceneItem.innerHTML = `
+                        <div class="scene-info">
+                            <div class="scene-time">Scene ${index + 1}: ${this.formatTime(scene.startTime)} - ${this.formatTime(scene.endTime)}</div>
+                            <div class="scene-details">Duration: ${this.formatTime(scene.endTime - scene.startTime)} • Content: ${(scene.contentScore * 100).toFixed(0)}% • Motion: ${(scene.motionIntensity * 100).toFixed(0)}%</div>
+                        </div>
+                        <div class="confidence-badge ${confidenceClass}">${(scene.confidence * 100).toFixed(0)}%</div>
+                    `;
+
+                    sceneItem.addEventListener('click', () => {
+                        this.seekToTime(scene.startTime);
+                        this.highlightSceneItem(index);
+                    });
+
+                    scenesList.appendChild(sceneItem);
+                });
+            }
+
+            updateHooksTab() {
+                const hooksList = document.getElementById('hooksList');
+                hooksList.innerHTML = '';
+
+                this.sceneResults.hooks.forEach((hook, index) => {
+                    const hookItem = document.createElement('div');
+                    hookItem.className = 'hook-item';
+
+                    hookItem.innerHTML = `
+                        <div class="hook-header">
+                            <div class="hook-type">${hook.type}</div>
+                            <div class="engagement-score">${(hook.engagementScore * 100).toFixed(0)}%</div>
+                        </div>
+                        <div class="scene-time">${this.formatTime(hook.startTime)} - ${this.formatTime(hook.endTime)}</div>
+                        <div class="scene-details">${hook.description}</div>
+                    `;
+
+                    hookItem.addEventListener('click', () => {
+                        this.seekToTime(hook.startTime);
+                    });
+
+                    hooksList.appendChild(hookItem);
+                });
+            }
+
+            updateCutsTab() {
+                const cutsList = document.getElementById('cutsList');
+                cutsList.innerHTML = '';
+
+                this.sceneResults.cuts.forEach((cut, index) => {
+                    const cutItem = document.createElement('div');
+                    cutItem.className = 'scene-item';
+
+                    const qualityClass = cut.quality > 0.8 ? 'high' : cut.quality > 0.6 ? 'medium' : '';
+
+                    cutItem.innerHTML = `
+                        <div class="scene-info">
+                            <div class="scene-time">Cut ${index + 1}: ${this.formatTime(cut.timestamp)}</div>
+                            <div class="scene-details">Viral Potential: ${(cut.viralPotential * 100).toFixed(0)}%</div>
+                        </div>
+                        <div class="confidence-badge ${qualityClass}">${(cut.quality * 100).toFixed(0)}%</div>
+                    `;
+
+                    cutItem.addEventListener('click', () => {
+                        this.seekToTime(cut.timestamp);
+                    });
+
+                    cutsList.appendChild(cutItem);
+                });
+            }
+
+            switchTab(tabName) {
+                // Update tab buttons
+                document.querySelectorAll('.tab-button').forEach(button => {
+                    button.classList.toggle('active', button.dataset.tab === tabName);
+                });
+
+                // Update tab content
+                document.querySelectorAll('.tab-content').forEach(content => {
+                    content.style.display = content.id === tabName + 'Tab' ? 'block' : 'none';
+                });
+
+                this.currentTab = tabName;
+            }
+
+            seekToTime(time) {
+                if (this.currentVideo) {
+                    this.currentVideo.currentTime = time;
+                }
+            }
+
+            seekToTimelinePosition(event) {
+                const timeline = event.currentTarget;
+                const rect = timeline.getBoundingClientRect();
+                const percentage = (event.clientX - rect.left) / rect.width;
+                const time = percentage * this.currentVideo.duration;
+                this.seekToTime(time);
+            }
+
+            updatePlayhead(currentTime, duration) {
+                const percentage = (currentTime / duration) * 100;
+                document.getElementById('playhead').style.left = percentage + '%';
+            }
+
+            highlightSceneItem(index) {
+                document.querySelectorAll('.scene-item').forEach(item => {
+                    item.classList.toggle('active', item.dataset.index == index);
+                });
+            }
+
+            formatTime(seconds) {
+                const minutes = Math.floor(seconds / 60);
+                const remainingSeconds = Math.floor(seconds % 60);
+                return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
+            }
+        }
+
+        // Initialize dashboard
+        const dashboard = new SceneDetectionDashboard();
+    </script>
+</body>
+</html>

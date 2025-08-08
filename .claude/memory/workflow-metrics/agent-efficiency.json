@@ -1,0 +1,62 @@
+{
+  "initialized": "2025-01-28T12:00:00Z",
+  "last_updated": "2025-01-28T12:00:00Z",
+  "agents": {
+    "devops-engineer": {
+      "terminal": "terminal_1",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["docker", "infrastructure", "monitoring"],
+      "last_active": null
+    },
+    "ai-ml-engineer": {
+      "terminal": "terminal_2",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["ai_systems", "model_integration", "machine_learning"],
+      "last_active": null
+    },
+    "test-qa-specialist": {
+      "terminal": "terminal_3",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["testing", "quality_assurance", "validation"],
+      "last_active": null
+    },
+    "frontend-specialist": {
+      "terminal": "terminal_4",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["react", "nextjs", "ui_components"],
+      "last_active": null
+    },
+    "directus-specialist": {
+      "terminal": "terminal_5",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["directus", "cms", "collections"],
+      "last_active": null
+    },
+    "workflow-orchestrator": {
+      "terminal": "main_terminal",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["task_routing", "coordination", "planning"],
+      "last_active": null
+    },
+    "context-manager": {
+      "terminal": "main_terminal",
+      "tasks_completed": 0,
+      "average_completion_time": null,
+      "success_rate": null,
+      "specialties": ["memory", "state_management", "context"],
+      "last_active": "2025-01-28T12:00:00Z"
+    }
+  }
+}

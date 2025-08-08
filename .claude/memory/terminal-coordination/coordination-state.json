@@ -1,0 +1,28 @@
+{
+  "coordination_initialized": "2025-01-28T12:00:00Z",
+  "last_sync": "2025-01-28T12:00:00Z",
+  "active_terminals": {},
+  "agent_assignments": {
+    "terminal_1": ["devops-engineer", "database-architect", "performance-optimizer"],
+    "terminal_2": ["ai-ml-engineer", "video-processor", "video-ai-specialist"],
+    "terminal_3": ["test-qa-specialist", "code-reviewer", "security-officer"],
+    "terminal_4": ["frontend-specialist", "ui-ux-design-expert", "edge-functions-dev"],
+    "terminal_5": ["directus-specialist", "supabase-specialist", "database-architect"],
+    "main_terminal": ["workflow-orchestrator", "context-manager", "lead-architect"]
+  },
+  "shared_state": {
+    "docker_services": "unknown",
+    "ai_systems_status": "unknown",
+    "test_status": "unknown",
+    "frontend_status": "unknown",
+    "database_status": "unknown"
+  },
+  "handoff_queue": [],
+  "performance_metrics": {
+    "last_updated": "2025-01-28T12:00:00Z",
+    "terminal_response_times": {},
+    "agent_efficiency": {},
+    "bottlenecks": []
+  },
+  "coordination_logs": []
+}

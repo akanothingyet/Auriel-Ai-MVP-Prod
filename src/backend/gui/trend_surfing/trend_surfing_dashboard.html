@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Trend Surfing Dashboard - Auriel AI</title>
+    <link rel="stylesheet" href="trend_surfing_dashboard.css">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Main Container -->
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <div class="logo-section">
+                    <i data-lucide="trending-up" class="logo-icon"></i>
+                    <h1>Trend Surfing Dashboard</h1>
+                    <span class="live-indicator">
+                        <span class="pulse-dot"></span>
+                        LIVE
+                    </span>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="activeTrends">15</span>
+                        <span class="stat-label">Active Trends</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="opportunities">7</span>
+                        <span class="stat-label">Opportunities</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="alerts">3</span>
+                        <span class="stat-label">Critical Alerts</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="dashboard-nav">
+            <button class="nav-tab active" data-tab="overview">
+                <i data-lucide="dashboard"></i>
+                Overview
+            </button>
+            <button class="nav-tab" data-tab="trends">
+                <i data-lucide="trending-up"></i>
+                Trending Now
+            </button>
+            <button class="nav-tab" data-tab="hijacking">
+                <i data-lucide="target"></i>
+                Viral Hijacking
+            </button>
+            <button class="nav-tab" data-tab="news">
+                <i data-lucide="newspaper"></i>
+                Breaking News
+            </button>
+            <button class="nav-tab" data-tab="analytics">
+                <i data-lucide="bar-chart-3"></i>
+                Analytics
+            </button>
+        </nav>
+
+        <!-- Tab Content -->
+        <main class="dashboard-content">
+            <!-- Overview Tab -->
+            <div class="tab-content active" id="overview-tab">
+                <div class="content-grid">
+                    <!-- Real-time Alerts -->
+                    <section class="alert-section">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="alert-triangle"></i>
+                                Critical Alerts
+                            </h2>
+                            <span class="alert-count" id="alertCount">3</span>
+                        </div>
+                        <div class="alert-list" id="alertList">
+                            <!-- Alert items will be dynamically generated -->
+                        </div>
+                    </section>
+
+                    <!-- Trending Topics -->
+                    <section class="trending-section">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="flame"></i>
+                                Hot Trends
+                            </h2>
+                            <button class="refresh-btn" id="refreshTrends">
+                                <i data-lucide="refresh-cw"></i>
+                            </button>
+                        </div>
+                        <div class="trend-grid" id="trendGrid">
+                            <!-- Trend cards will be dynamically generated -->
+                        </div>
+                    </section>
+
+                    <!-- Quick Actions -->
+                    <section class="actions-section">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="zap"></i>
+                                Quick Actions
+                            </h2>
+                        </div>
+                        <div class="action-buttons">
+                            <button class="action-btn primary" id="createContentBtn">
+                                <i data-lucide="plus-circle"></i>
+                                Create Trend Content
+                            </button>
+                            <button class="action-btn secondary" id="schedulePostBtn">
+                                <i data-lucide="calendar"></i>
+                                Schedule Posts
+                            </button>
+                            <button class="action-btn tertiary" id="analyzeCompetitionBtn">
+                                <i data-lucide="users"></i>
+                                Analyze Competition
+                            </button>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Trending Now Tab -->
+            <div class="tab-content" id="trends-tab">
+                <div class="trends-container">
+                    <!-- Trend Filters -->
+                    <div class="filter-bar">
+                        <select class="filter-select" id="platformFilter">
+                            <option value="all">All Platforms</option>
+                            <option value="tiktok">TikTok</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="twitter">Twitter</option>
+                        </select>
+                        <select class="filter-select" id="categoryFilter">
+                            <option value="all">All Categories</option>
+                            <option value="technology">Technology</option>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="education">Education</option>
+                            <option value="business">Business</option>
+                        </select>
+                        <button class="filter-btn" id="timeFilter">Last 24h</button>
+                    </div>
+
+                    <!-- Trend Chart -->
+                    <div class="chart-container">
+                        <canvas id="trendChart"></canvas>
+                    </div>
+
+                    <!-- Detailed Trend List -->
+                    <div class="trend-details" id="trendDetails">
+                        <!-- Detailed trend items will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Viral Hijacking Tab -->
+            <div class="tab-content" id="hijacking-tab">
+                <div class="hijacking-container">
+                    <!-- Hijack Opportunities -->
+                    <section class="opportunities-section">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="target"></i>
+                                Viral Hijacking Opportunities
+                            </h2>
+                            <div class="opportunity-stats">
+                                <span class="stat">
+                                    <span class="stat-number" id="highOpportunities">12</span>
+                                    High Priority
+                                </span>
+                                <span class="stat">
+                                    <span class="stat-number" id="timeWindow">2h</span>
+                                    Avg. Window
+                                </span>
+                            </div>
+                        </div>
+                        <div class="opportunity-list" id="opportunityList">
+                            <!-- Hijack opportunities will be populated here -->
+                        </div>
+                    </section>
+
+                    <!-- Campaign Builder -->
+                    <section class="campaign-section">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="play-circle"></i>
+                                Campaign Builder
+                            </h2>
+                        </div>
+                        <div class="campaign-builder" id="campaignBuilder">
+                            <div class="builder-placeholder">
+                                <i data-lucide="mouse-pointer-click"></i>
+                                <p>Select a viral opportunity to build a hijacking campaign</p>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Breaking News Tab -->
+            <div class="tab-content" id="news-tab">
+                <div class="news-container">
+                    <!-- News Feed -->
+                    <section class="news-feed">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="newspaper"></i>
+                                Breaking News Opportunities
+                            </h2>
+                            <div class="news-controls">
+                                <button class="control-btn" id="newsAutoRefresh">
+                                    <i data-lucide="rotate-cw"></i>
+                                    Auto Refresh
+                                </button>
+                                <select class="control-select" id="newsSourceFilter">
+                                    <option value="all">All Sources</option>
+                                    <option value="technology">Tech News</option>
+                                    <option value="business">Business</option>
+                                    <option value="entertainment">Entertainment</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="news-list" id="newsList">
+                            <!-- News items will be populated here -->
+                        </div>
+                    </section>
+
+                    <!-- Content Ideas -->
+                    <section class="ideas-section">
+                        <div class="section-header">
+                            <h2>
+                                <i data-lucide="lightbulb"></i>
+                                Content Ideas
+                            </h2>
+                        </div>
+                        <div class="ideas-list" id="contentIdeas">
+                            <!-- Content ideas will be populated here -->
+                        </div>
+                    </section>
+                </div>
+            </div>
+
+            <!-- Analytics Tab -->
+            <div class="tab-content" id="analytics-tab">
+                <div class="analytics-container">
+                    <!-- Performance Metrics -->
+                    <section class="metrics-section">
+                        <div class="metric-cards">
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <i data-lucide="trending-up" class="metric-icon"></i>
+                                    <span class="metric-title">Trend Success Rate</span>
+                                </div>
+                                <div class="metric-value">87%</div>
+                                <div class="metric-change positive">+12% vs last week</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <i data-lucide="eye" class="metric-icon"></i>
+                                    <span class="metric-title">Avg. Reach Boost</span>
+                                </div>
+                                <div class="metric-value">245%</div>
+                                <div class="metric-change positive">+38% vs last week</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <i data-lucide="clock" class="metric-icon"></i>
+                                    <span class="metric-title">Avg. Response Time</span>
+                                </div>
+                                <div class="metric-value">23 min</div>
+                                <div class="metric-change positive">-15 min vs last week</div>
+                            </div>
+                            <div class="metric-card">
+                                <div class="metric-header">
+                                    <i data-lucide="target" class="metric-icon"></i>
+                                    <span class="metric-title">Hijack Success</span>
+                                </div>
+                                <div class="metric-value">73%</div>
+                                <div class="metric-change positive">+8% vs last week</div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Charts and Insights -->
+                    <section class="charts-section">
+                        <div class="chart-grid">
+                            <div class="chart-card">
+                                <h3>Trend Performance Over Time</h3>
+                                <canvas id="performanceChart"></canvas>
+                            </div>
+                            <div class="chart-card">
+                                <h3>Platform Distribution</h3>
+                                <canvas id="platformChart"></canvas>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modals -->
+    <!-- Content Creation Modal -->
+    <div class="modal" id="contentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Create Trend Content</h2>
+                <button class="modal-close" data-modal="contentModal">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="content-form">
+                    <div class="form-group">
+                        <label for="trendSelect">Select Trend:</label>
+                        <select id="trendSelect" class="form-select">
+                            <option value="">Choose a trending topic...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="strategySelect">Hijacking Strategy:</label>
+                        <select id="strategySelect" class="form-select">
+                            <option value="early_rider">Early Rider</option>
+                            <option value="peak_surfer">Peak Surfer</option>
+                            <option value="contrarian_angle">Contrarian Angle</option>
+                            <option value="educational_hijack">Educational Hijack</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="platformSelect">Target Platform:</label>
+                        <select id="platformSelect" class="form-select">
+                            <option value="tiktok">TikTok</option>
+                            <option value="instagram">Instagram</option>
+                            <option value="youtube">YouTube</option>
+                            <option value="twitter">Twitter</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="contentIdea">Generated Content Idea:</label>
+                        <textarea id="contentIdea" class="form-textarea" rows="4" readonly></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label for="hashtags">Suggested Hashtags:</label>
+                        <input type="text" id="hashtags" class="form-input" readonly>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn secondary" data-modal="contentModal">Cancel</button>
+                <button class="btn primary" id="generateContent">Generate Campaign</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification System -->
+    <div class="notification-container" id="notifications">
+        <!-- Notifications will be dynamically added here -->
+    </div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Analyzing trends...</p>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="trend_surfing_dashboard.js"></script>
+</body>
+</html>

@@ -1,0 +1,273 @@
+# =================================================================
+# AURIEL AI - DEVELOPMENT DOCKER COMPOSE OVERRIDE
+# =================================================================
+# Development-specific overrides for local development
+# Usage: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# Version: 1.0
+
+services:
+  # =================================================================
+  # DATABASE OVERRIDES - DEVELOPMENT
+  # =================================================================
+  
+  postgres:
+    environment:
+      POSTGRES_HOST_AUTH_METHOD: trust
+      POSTGRES_INITDB_ARGS: "--auth-host=trust --auth-local=trust"
+    ports:
+      - "5432:5432"
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+
+  pgbouncer:
+    environment:
+      POOL_MODE: session
+      MAX_CLIENT_CONN: 100
+      DEFAULT_POOL_SIZE: 25
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: '0.25'
+
+  redis-master:
+    ports:
+      - "6379:6379"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  redis-video:
+    ports:
+      - "6380:6379"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  redis-session:
+    ports:
+      - "6381:6379"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  # =================================================================
+  # CONTROL PLANE OVERRIDES - DEVELOPMENT
+  # =================================================================
+
+  directus:
+    environment:
+      CACHE_ENABLED: false
+      LOG_LEVEL: debug
+      LOG_STYLE: pretty
+      CORS_ORIGIN: "*"
+      RATE_LIMITER_ENABLED: false
+    volumes:
+      - directus_uploads:/directus/uploads
+      - ./config/directus/extensions:/directus/extensions
+      - ../../directus:/directus/custom:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  # =================================================================
+  # AI SERVICES OVERRIDES - DEVELOPMENT
+  # =================================================================
+
+  ai-orchestration:
+    environment:
+      FLASK_ENV: development
+      FLASK_DEBUG: "1"
+      LOG_LEVEL: debug
+      AI_SYSTEMS_COUNT: 10
+      MAX_CONCURRENT_AI_JOBS: 2
+      DEBUG_MODE: "true"
+    volumes:
+      - app_data:/app/data
+      - app_logs:/app/logs
+      - ../../backend:/app/backend:ro
+      - ../../config:/app/config:ro
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+
+  mcp-server:
+    environment:
+      LOG_LEVEL: debug
+      DEBUG_MODE: "true"
+    volumes:
+      - mcp_data:/app/mcp-server
+      - ../../mcp-server:/app/mcp-server:ro
+      - ../../config:/app/config:ro
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.5'
+
+  # =================================================================
+  # STORAGE OVERRIDES - DEVELOPMENT
+  # =================================================================
+
+  minio:
+    environment:
+      MINIO_DEFAULT_BUCKETS: "directus,supabase,models,artifacts,datasets,videos,dev-testing"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '0.25'
+
+  # =================================================================
+  # FRONTEND SERVICES - DEVELOPMENT
+  # =================================================================
+
+  frontend:
+    build:
+      context: ../../auriel-ai-dashboard-v0-ui-dev
+      dockerfile: Dockerfile.dev
+      target: development
+    container_name: auriel-frontend-dev
+    environment:
+      NODE_ENV: development
+      NEXT_PUBLIC_SUPABASE_URL: http://localhost:54321
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      NEXT_PUBLIC_DIRECTUS_URL: http://localhost:8055
+      NEXT_PUBLIC_AI_ORCHESTRATOR_URL: http://localhost:8001
+      REACT_APP_HOT_RELOAD: true
+      REACT_APP_DEBUG_MODE: true
+    volumes:
+      - ../../auriel-ai-dashboard-v0-ui-dev/src:/app/src
+      - ../../auriel-ai-dashboard-v0-ui-dev/public:/app/public
+    ports:
+      - "3000:3000"
+      - "3001:3001"  # Hot reload port
+    networks:
+      - auriel-network
+    depends_on:
+      - kong
+      - directus
+      - ai-orchestration
+    command: npm run dev
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+
+  # =================================================================
+  # WEBSOCKET OVERRIDES - DEVELOPMENT
+  # =================================================================
+
+  websocket-server:
+    environment:
+      LOG_LEVEL: debug
+      DEBUG_MODE: "true"
+      CORS_ORIGIN: "http://localhost:3000"
+    ports:
+      - "8090:8080"
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+
+  # =================================================================
+  # ADDITIONAL DEVELOPMENT SERVICES
+  # =================================================================
+
+  # Hot reload file watcher (development only)
+  file-watcher:
+    image: node:18-alpine
+    container_name: auriel-file-watcher
+    working_dir: /app
+    command: >
+      sh -c "
+        npm install -g chokidar-cli &&
+        chokidar '**/*.py' '**/*.js' '**/*.ts' '**/*.tsx' -c 'echo File changed: {path}'
+      "
+    volumes:
+      - ../../:/app:ro
+    networks:
+      - auriel-network
+    profiles:
+      - development-tools
+
+  # Development database admin (development only)
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: auriel-pgadmin-dev
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@aurielai.local
+      PGADMIN_DEFAULT_PASSWORD: AurielPgAdminDev2024!
+      PGADMIN_CONFIG_SERVER_MODE: False
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: False
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+    networks:
+      - auriel-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    profiles:
+      - development-tools
+
+  # Redis admin interface (development only)
+  redis-commander:
+    image: rediscommander/redis-commander:latest
+    container_name: auriel-redis-commander-dev
+    environment:
+      REDIS_HOSTS: "master:redis-master:6379:0:${REDIS_PASSWORD},video:redis-video:6379:0:${REDIS_PASSWORD},session:redis-session:6379:0:${REDIS_PASSWORD}"
+      HTTP_USER: admin
+      HTTP_PASSWORD: AurielRedisDev2024!
+    ports:
+      - "8081:8081"
+    networks:
+      - auriel-network
+    depends_on:
+      - redis-master
+      - redis-video
+      - redis-session
+    profiles:
+      - development-tools
+
+  # Development SMTP server for email testing
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: auriel-mailhog-dev
+    ports:
+      - "1025:1025"  # SMTP
+      - "8025:8025"  # Web UI
+    networks:
+      - auriel-network
+    profiles:
+      - development-tools
+
+# =================================================================
+# ADDITIONAL DEVELOPMENT VOLUMES
+# =================================================================
+
+volumes:
+  pgadmin_data:
+    name: auriel-pgadmin-dev-data

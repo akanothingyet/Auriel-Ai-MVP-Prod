@@ -1,0 +1,10 @@
+# Spell checker ignore file for pyproject.toml
+auriel
+auriel-ai-executive-assistant
+Auriel
+setuptools
+psutil
+asyncio
+asyncio-throttle
+pytest
+flake8

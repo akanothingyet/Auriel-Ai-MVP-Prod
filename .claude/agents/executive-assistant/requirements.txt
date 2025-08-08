@@ -1,0 +1,29 @@
+# Executive Assistant System Requirements
+# These are additional dependencies needed by the executive-assistant system
+# that should be added to the main requirements.txt
+
+# Core dependencies
+psutil>=5.9.0          # System and process monitoring
+asyncio-throttle>=1.0.2  # Async rate limiting
+heapq-max>=0.2.1       # Priority queue operations
+
+# Already in main requirements.txt but critical for executive-assistant:
+# - asyncio (built-in with Python 3.7+)
+# - json (built-in)
+# - logging (built-in)
+# - pathlib (built-in)
+# - threading (built-in)
+# - concurrent.futures (built-in)
+# - dataclasses (built-in with Python 3.7+)
+# - enum (built-in)
+# - time (built-in)
+# - datetime (built-in)
+# - typing (built-in)
+# - os (built-in)
+# - sys (built-in)
+# - subprocess (built-in)
+
+# Optional but recommended for enhanced features
+aiofiles>=23.2.1       # Async file operations
+structlog>=24.1.0      # Structured logging
+prometheus-client>=0.19.0  # Metrics collection

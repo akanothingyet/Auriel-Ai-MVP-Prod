@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Object Tracking Dashboard - Auriel AI</title>
+    
+    <!-- External Dependencies -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+    
+    <!-- Design System Styles -->
+    <link rel="stylesheet" href="../../desktop-app/src/styles/design-system.css">
+    <link rel="stylesheet" href="../../desktop-app/src/styles/layout-patterns.css">
+    
+    <style>
+        .tracking-dashboard {
+            display: grid;
+            grid-template-columns: 1fr 320px;
+            grid-template-rows: auto 1fr auto;
+            grid-template-areas:
+                "header controls"
+                "main controls"
+                "timeline controls";
+            gap: var(--spacing-md);
+            height: 100vh;
+            padding: var(--spacing-md);
+            background: var(--color-neutral-950);
+            color: var(--color-neutral-50);
+        }
+
+        .tracking-header {
+            grid-area: header;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--spacing-md);
+            background: var(--color-neutral-850);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid var(--color-neutral-700);
+        }
+
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+        }
+
+        .tracking-main {
+            grid-area: main;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: var(--spacing-md);
+            min-height: 0;
+        }
+
+        .video-container {
+            position: relative;
+            background: var(--color-neutral-900);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid var(--color-neutral-700);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #tracking-video {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .tracking-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+
+        .object-box {
+            position: absolute;
+            border: 2px solid var(--color-violet-500);
+            border-radius: var(--border-radius-sm);
+            background: rgba(139, 92, 246, 0.1);
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+
+        .object-box.primary {
+            border-color: var(--color-violet-400);
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.5);
+        }
+
+        .object-label {
+            position: absolute;
+            top: -24px;
+            left: 0;
+            background: var(--color-violet-600);
+            color: white;
+            padding: 2px 6px;
+            border-radius: var(--border-radius-sm);
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .reframing-previews {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+            padding: var(--spacing-md);
+            background: var(--color-neutral-850);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid var(--color-neutral-700);
+        }
+
+        .preview-item {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            padding: var(--spacing-sm);
+            background: var(--color-neutral-800);
+            border-radius: var(--border-radius-md);
+            border: 1px solid var(--color-neutral-700);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preview-item:hover {
+            background: var(--color-neutral-750);
+            border-color: var(--color-violet-500);
+        }
+
+        .preview-item.active {
+            background: var(--color-violet-900);
+            border-color: var(--color-violet-500);
+        }
+
+        .preview-thumbnail {
+            width: 48px;
+            height: 48px;
+            background: var(--color-neutral-700);
+            border-radius: var(--border-radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .tracking-timeline {
+            grid-area: timeline;
+            background: var(--color-neutral-850);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid var(--color-neutral-700);
+            padding: var(--spacing-md);
+            min-height: 120px;
+        }
+
+        .tracking-controls {
+            grid-area: controls;
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-md);
+        }
+
+        .control-section {
+            background: var(--color-neutral-850);
+            border-radius: var(--border-radius-lg);
+            border: 1px solid var(--color-neutral-700);
+            padding: var(--spacing-md);
+        }
+
+        .section-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: var(--spacing-sm);
+            color: var(--color-violet-300);
+        }
+
+        .performance-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-sm);
+            margin-top: var(--spacing-sm);
+        }
+
+        .stat-item {
+            text-align: center;
+            padding: var(--spacing-sm);
+            background: var(--color-neutral-800);
+            border-radius: var(--border-radius-md);
+        }
+
+        .stat-value {
+            display: block;
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--color-violet-400);
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--color-neutral-400);
+            margin-top: 2px;
+        }
+
+        .tracking-options {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-sm);
+        }
+
+        .option-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .form-group {
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .form-label {
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 4px;
+            color: var(--color-neutral-300);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: var(--spacing-xs);
+            background: var(--color-neutral-800);
+            border: 1px solid var(--color-neutral-600);
+            border-radius: var(--border-radius-sm);
+            color: var(--color-neutral-50);
+            font-size: 12px;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--color-violet-500);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+        }
+
+        .btn {
+            padding: var(--spacing-sm) var(--spacing-md);
+            background: var(--color-violet-600);
+            color: white;
+            border: none;
+            border-radius: var(--border-radius-md);
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 12px;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+
+        .btn:hover {
+            background: var(--color-violet-500);
+        }
+
+        .btn:disabled {
+            background: var(--color-neutral-600);
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: var(--color-neutral-700);
+        }
+
+        .btn-secondary:hover {
+            background: var(--color-neutral-600);
+        }
+
+        .toggle {
+            position: relative;
+            width: 36px;
+            height: 20px;
+            background: var(--color-neutral-600);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .toggle.active {
+            background: var(--color-violet-600);
+        }
+
+        .toggle::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 16px;
+            height: 16px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.2s ease;
+        }
+
+        .toggle.active::after {
+            transform: translateX(16px);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: var(--color-neutral-700);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: var(--spacing-xs) 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--color-violet-600), var(--color-violet-400));
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+
+        .aspect-ratio-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--spacing-xs);
+            margin-top: var(--spacing-sm);
+        }
+
+        .aspect-btn {
+            padding: var(--spacing-xs);
+            background: var(--color-neutral-800);
+            border: 1px solid var(--color-neutral-600);
+            border-radius: var(--border-radius-sm);
+            color: var(--color-neutral-300);
+            cursor: pointer;
+            text-align: center;
+            font-size: 11px;
+            transition: all 0.2s ease;
+        }
+
+        .aspect-btn:hover,
+        .aspect-btn.active {
+            background: var(--color-violet-800);
+            border-color: var(--color-violet-500);
+            color: var(--color-violet-200);
+        }
+
+        @media (max-width: 1200px) {
+            .tracking-dashboard {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "header"
+                    "main"
+                    "timeline"
+                    "controls";
+            }
+            
+            .tracking-main {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="tracking-dashboard">
+        <!-- Header -->
+        <div class="tracking-header">
+            <div class="header-title">
+                <i data-lucide="monitor" class="text-violet-400" style="width: 24px; height: 24px;"></i>
+                <h1 style="margin: 0; font-size: 18px; font-weight: 700;">Object Tracking Dashboard</h1>
+            </div>
+            <div style="display: flex; gap: var(--spacing-sm);">
+                <button class="btn btn-secondary" id="load-video">
+                    <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
+                    Load Video
+                </button>
+                <button class="btn" id="start-tracking" disabled>
+                    <i data-lucide="play" style="width: 14px; height: 14px;"></i>
+                    Start Tracking
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="tracking-main">
+            <!-- Video Container -->
+            <div class="video-container">
+                <video id="tracking-video" controls style="display: none;">
+                    Your browser does not support the video tag.
+                </video>
+                <canvas class="tracking-overlay" id="tracking-overlay"></canvas>
+                <div id="video-placeholder" style="text-align: center; color: var(--color-neutral-400);">
+                    <i data-lucide="video" style="width: 48px; height: 48px; margin-bottom: var(--spacing-md);"></i>
+                    <p>Load a video to start object tracking</p>
+                </div>
+            </div>
+
+            <!-- Reframing Previews -->
+            <div class="reframing-previews">
+                <h3 class="section-title">Reframing Previews</h3>
+                <div class="preview-item active" data-aspect="16:9">
+                    <div class="preview-thumbnail">16:9</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 12px;">YouTube</div>
+                        <div style="font-size: 10px; color: var(--color-neutral-400);">Landscape</div>
+                    </div>
+                </div>
+                <div class="preview-item" data-aspect="9:16">
+                    <div class="preview-thumbnail">9:16</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 12px;">TikTok</div>
+                        <div style="font-size: 10px; color: var(--color-neutral-400);">Vertical</div>
+                    </div>
+                </div>
+                <div class="preview-item" data-aspect="1:1">
+                    <div class="preview-thumbnail">1:1</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 12px;">Instagram</div>
+                        <div style="font-size: 10px; color: var(--color-neutral-400);">Square</div>
+                    </div>
+                </div>
+                <div class="preview-item" data-aspect="4:5">
+                    <div class="preview-thumbnail">4:5</div>
+                    <div>
+                        <div style="font-weight: 600; font-size: 12px;">Instagram</div>
+                        <div style="font-size: 10px; color: var(--color-neutral-400);">Portrait</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Timeline -->
+        <div class="tracking-timeline">
+            <h3 class="section-title">Tracking Timeline</h3>
+            <div id="timeline-chart" style="height: 80px;"></div>
+        </div>
+
+        <!-- Controls -->
+        <div class="tracking-controls">
+            <!-- Performance Stats -->
+            <div class="control-section">
+                <h3 class="section-title">Performance</h3>
+                <div class="performance-stats">
+                    <div class="stat-item">
+                        <span class="stat-value" id="fps-stat">0</span>
+                        <span class="stat-label">FPS</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="tracks-stat">0</span>
+                        <span class="stat-label">Active Tracks</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="gpu-stat">0%</span>
+                        <span class="stat-label">GPU Usage</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-value" id="memory-stat">0MB</span>
+                        <span class="stat-label">Memory</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tracking Options -->
+            <div class="control-section">
+                <h3 class="section-title">Tracking Settings</h3>
+                <div class="tracking-options">
+                    <div class="form-group">
+                        <label class="form-label">Confidence Threshold</label>
+                        <input type="range" class="form-input" id="confidence-slider" 
+                               min="0.1" max="0.9" step="0.1" value="0.3">
+                        <span id="confidence-value" style="font-size: 11px; color: var(--color-neutral-400);">0.3</span>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label class="form-label">Max Objects</label>
+                        <input type="number" class="form-input" id="max-objects" 
+                               min="1" max="50" value="10">
+                    </div>
+
+                    <div class="option-row">
+                        <label class="form-label">GPU Acceleration</label>
+                        <div class="toggle active" id="gpu-toggle"></div>
+                    </div>
+
+                    <div class="option-row">
+                        <label class="form-label">Motion Compensation</label>
+                        <div class="toggle active" id="motion-toggle"></div>
+                    </div>
+
+                    <div class="option-row">
+                        <label class="form-label">Occlusion Handling</label>
+                        <div class="toggle active" id="occlusion-toggle"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Export Options -->
+            <div class="control-section">
+                <h3 class="section-title">Export</h3>
+                <div style="display: flex; flex-direction: column; gap: var(--spacing-xs);">
+                    <button class="btn btn-secondary" id="export-tracks">
+                        <i data-lucide="download" style="width: 14px; height: 14px;"></i>
+                        Export Tracking Data
+                    </button>
+                    <button class="btn btn-secondary" id="export-crops">
+                        <i data-lucide="scissors" style="width: 14px; height: 14px;"></i>
+                        Export Reframed Videos
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class ObjectTrackingDashboard {
+            constructor() {
+                this.video = null;
+                this.canvas = null;
+                this.ctx = null;
+                this.tracking = false;
+                this.currentFrame = 0;
+                this.trackedObjects = [];
+                this.reframingData = {};
+                this.performanceStats = {
+                    fps: 0,
+                    activeTracks: 0,
+                    gpuUsage: 0,
+                    memoryUsage: 0
+                };
+
+                this.init();
+            }
+
+            init() {
+                this.setupElements();
+                this.setupEventListeners();
+                this.initializePlotly();
+                this.startPerformanceMonitoring();
+            }
+
+            setupElements() {
+                this.video = document.getElementById('tracking-video');
+                this.canvas = document.getElementById('tracking-overlay');
+                this.ctx = this.canvas.getContext('2d');
+                
+                // Initialize lucide icons
+                lucide.createIcons();
+            }
+
+            setupEventListeners() {
+                // Video loading
+                document.getElementById('load-video').addEventListener('click', () => {
+                    this.loadVideo();
+                });
+
+                // Tracking controls
+                document.getElementById('start-tracking').addEventListener('click', () => {
+                    this.toggleTracking();
+                });
+
+                // Settings
+                document.getElementById('confidence-slider').addEventListener('input', (e) => {
+                    document.getElementById('confidence-value').textContent = e.target.value;
+                    this.updateTrackingSettings();
+                });
+
+                document.getElementById('max-objects').addEventListener('change', () => {
+                    this.updateTrackingSettings();
+                });
+
+                // Toggles
+                this.setupToggle('gpu-toggle');
+                this.setupToggle('motion-toggle');
+                this.setupToggle('occlusion-toggle');
+
+                // Aspect ratio previews
+                document.querySelectorAll('.preview-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        this.selectAspectRatio(item.dataset.aspect);
+                    });
+                });
+
+                // Export buttons
+                document.getElementById('export-tracks').addEventListener('click', () => {
+                    this.exportTrackingData();
+                });
+
+                document.getElementById('export-crops').addEventListener('click', () => {
+                    this.exportReframedVideos();
+                });
+
+                // Video events
+                this.video.addEventListener('loadedmetadata', () => {
+                    this.onVideoLoaded();
+                });
+
+                this.video.addEventListener('timeupdate', () => {
+                    this.onVideoTimeUpdate();
+                });
+            }
+
+            setupToggle(toggleId) {
+                const toggle = document.getElementById(toggleId);
+                toggle.addEventListener('click', () => {
+                    toggle.classList.toggle('active');
+                    this.updateTrackingSettings();
+                });
+            }
+
+            loadVideo() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = 'video/*';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const url = URL.createObjectURL(file);
+                        this.video.src = url;
+                        this.video.style.display = 'block';
+                        document.getElementById('video-placeholder').style.display = 'none';
+                        document.getElementById('start-tracking').disabled = false;
+                    }
+                };
+                input.click();
+            }
+
+            onVideoLoaded() {
+                // Set canvas size to match video
+                this.canvas.width = this.video.videoWidth;
+                this.canvas.height = this.video.videoHeight;
+                
+                // Update canvas display size to match video element
+                const videoRect = this.video.getBoundingClientRect();
+                this.canvas.style.width = videoRect.width + 'px';
+                this.canvas.style.height = videoRect.height + 'px';
+
+                console.log('Video loaded:', {
+                    width: this.video.videoWidth,
+                    height: this.video.videoHeight,
+                    duration: this.video.duration
+                });
+            }
+
+            onVideoTimeUpdate() {
+                if (this.tracking) {
+                    this.currentFrame = Math.floor(this.video.currentTime * 30); // Assuming 30 FPS
+                    this.updateTracking();
+                }
+            }
+
+            toggleTracking() {
+                const button = document.getElementById('start-tracking');
+                
+                if (!this.tracking) {
+                    this.startTracking();
+                    button.innerHTML = '<i data-lucide="pause" style="width: 14px; height: 14px;"></i>Stop Tracking';
+                } else {
+                    this.stopTracking();
+                    button.innerHTML = '<i data-lucide="play" style="width: 14px; height: 14px;"></i>Start Tracking';
+                }
+                
+                lucide.createIcons();
+            }
+
+            startTracking() {
+                this.tracking = true;
+                
+                // Simulate starting tracking backend
+                console.log('Starting object tracking...');
+                
+                // Start generating mock tracking data
+                this.trackingInterval = setInterval(() => {
+                    this.generateMockTrackingData();
+                }, 100); // Update every 100ms
+            }
+
+            stopTracking() {
+                this.tracking = false;
+                
+                if (this.trackingInterval) {
+                    clearInterval(this.trackingInterval);
+                    this.trackingInterval = null;
+                }
+                
+                console.log('Stopping object tracking...');
+            }
+
+            generateMockTrackingData() {
+                // Generate mock tracking data for demonstration
+                const numObjects = Math.floor(Math.random() * 5) + 1;
+                this.trackedObjects = [];
+
+                for (let i = 0; i < numObjects; i++) {
+                    this.trackedObjects.push({
+                        id: i + 1,
+                        x: Math.random() * (this.canvas.width - 100),
+                        y: Math.random() * (this.canvas.height - 100),
+                        width: 80 + Math.random() * 40,
+                        height: 80 + Math.random() * 40,
+                        confidence: 0.5 + Math.random() * 0.4,
+                        class: ['person', 'car', 'bike', 'dog'][Math.floor(Math.random() * 4)]
+                    });
+                }
+
+                this.updatePerformanceStats();
+                this.drawTrackingOverlay();
+            }
+
+            updateTracking() {
+                if (!this.tracking) return;
+                
+                // Update tracking visualization
+                this.drawTrackingOverlay();
+                this.updateTimeline();
+            }
+
+            drawTrackingOverlay() {
+                // Clear canvas
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+
+                // Draw tracking boxes
+                this.trackedObjects.forEach(obj => {
+                    this.drawTrackingBox(obj);
+                });
+            }
+
+            drawTrackingBox(obj) {
+                const { x, y, width, height, id, confidence, class: className } = obj;
+
+                // Box styling
+                this.ctx.strokeStyle = '#8B5CF6';
+                this.ctx.lineWidth = 2;
+                this.ctx.fillStyle = 'rgba(139, 92, 246, 0.1)';
+
+                // Draw box
+                this.ctx.fillRect(x, y, width, height);
+                this.ctx.strokeRect(x, y, width, height);
+
+                // Draw label
+                const label = `${className} #${id} (${(confidence * 100).toFixed(0)}%)`;
+                this.ctx.font = '12px Inter, sans-serif';
+                this.ctx.fillStyle = '#8B5CF6';
+                
+                const labelWidth = this.ctx.measureText(label).width + 12;
+                this.ctx.fillRect(x, y - 24, labelWidth, 20);
+                
+                this.ctx.fillStyle = 'white';
+                this.ctx.fillText(label, x + 6, y - 8);
+            }
+
+            updatePerformanceStats() {
+                this.performanceStats = {
+                    fps: 28 + Math.random() * 4, // Mock FPS around 30
+                    activeTracks: this.trackedObjects.length,
+                    gpuUsage: 60 + Math.random() * 20, // Mock GPU usage
+                    memoryUsage: 800 + Math.random() * 400 // Mock memory usage
+                };
+
+                // Update UI
+                document.getElementById('fps-stat').textContent = Math.round(this.performanceStats.fps);
+                document.getElementById('tracks-stat').textContent = this.performanceStats.activeTracks;
+                document.getElementById('gpu-stat').textContent = Math.round(this.performanceStats.gpuUsage) + '%';
+                document.getElementById('memory-stat').textContent = Math.round(this.performanceStats.memoryUsage) + 'MB';
+            }
+
+            selectAspectRatio(aspectRatio) {
+                // Update active preview
+                document.querySelectorAll('.preview-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                document.querySelector(`[data-aspect="${aspectRatio}"]`).classList.add('active');
+
+                // Show reframing overlay for selected aspect ratio
+                this.showReframingPreview(aspectRatio);
+            }
+
+            showReframingPreview(aspectRatio) {
+                // Clear existing overlays
+                this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+                
+                // Redraw tracking boxes
+                this.trackedObjects.forEach(obj => {
+                    this.drawTrackingBox(obj);
+                });
+
+                // Draw crop region for aspect ratio
+                const cropRegion = this.calculateCropRegion(aspectRatio);
+                if (cropRegion) {
+                    this.drawCropRegion(cropRegion);
+                }
+            }
+
+            calculateCropRegion(aspectRatio) {
+                if (!this.trackedObjects.length) return null;
+
+                // Simple crop calculation based on object positions
+                const [w, h] = aspectRatio.split(':').map(Number);
+                const targetRatio = w / h;
+                
+                const minX = Math.min(...this.trackedObjects.map(obj => obj.x));
+                const maxX = Math.max(...this.trackedObjects.map(obj => obj.x + obj.width));
+                const minY = Math.min(...this.trackedObjects.map(obj => obj.y));
+                const maxY = Math.max(...this.trackedObjects.map(obj => obj.y + obj.height));
+
+                const contentWidth = maxX - minX + 100; // Add padding
+                const contentHeight = maxY - minY + 100;
+                const contentRatio = contentWidth / contentHeight;
+
+                let cropWidth, cropHeight, cropX, cropY;
+
+                if (contentRatio > targetRatio) {
+                    cropHeight = contentWidth / targetRatio;
+                    cropWidth = contentWidth;
+                } else {
+                    cropWidth = contentHeight * targetRatio;
+                    cropHeight = contentHeight;
+                }
+
+                cropX = Math.max(0, (minX + maxX) / 2 - cropWidth / 2);
+                cropY = Math.max(0, (minY + maxY) / 2 - cropHeight / 2);
+
+                return { x: cropX, y: cropY, width: cropWidth, height: cropHeight };
+            }
+
+            drawCropRegion(region) {
+                const { x, y, width, height } = region;
+
+                // Draw semi-transparent overlay outside crop region
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                this.ctx.fillRect(0, 0, this.canvas.width, y); // Top
+                this.ctx.fillRect(0, y, x, height); // Left
+                this.ctx.fillRect(x + width, y, this.canvas.width - x - width, height); // Right
+                this.ctx.fillRect(0, y + height, this.canvas.width, this.canvas.height - y - height); // Bottom
+
+                // Draw crop region border
+                this.ctx.strokeStyle = '#F59E0B';
+                this.ctx.lineWidth = 3;
+                this.ctx.setLineDash([5, 5]);
+                this.ctx.strokeRect(x, y, width, height);
+                this.ctx.setLineDash([]);
+            }
+
+            updateTrackingSettings() {
+                const settings = {
+                    confidence: parseFloat(document.getElementById('confidence-slider').value),
+                    maxObjects: parseInt(document.getElementById('max-objects').value),
+                    useGpu: document.getElementById('gpu-toggle').classList.contains('active'),
+                    motionCompensation: document.getElementById('motion-toggle').classList.contains('active'),
+                    occlusionHandling: document.getElementById('occlusion-toggle').classList.contains('active')
+                };
+
+                console.log('Updating tracking settings:', settings);
+                // Here you would send settings to the backend
+            }
+
+            exportTrackingData() {
+                const data = {
+                    video_info: {
+                        width: this.video.videoWidth,
+                        height: this.video.videoHeight,
+                        duration: this.video.duration,
+                        fps: 30
+                    },
+                    tracking_data: this.trackedObjects,
+                    performance_stats: this.performanceStats,
+                    timestamp: new Date().toISOString()
+                };
+
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'tracking_data.json';
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+
+            exportReframedVideos() {
+                // Mock export functionality
+                alert('Exporting reframed videos for all aspect ratios...\nThis would generate cropped videos for TikTok, Instagram, and YouTube.');
+            }
+
+            initializePlotly() {
+                // Initialize empty timeline chart
+                const timelineData = [{
+                    x: [],
+                    y: [],
+                    type: 'scatter',
+                    mode: 'lines',
+                    name: 'Active Tracks',
+                    line: { color: '#8B5CF6', width: 2 }
+                }];
+
+                const layout = {
+                    height: 80,
+                    margin: { l: 30, r: 10, t: 10, b: 30 },
+                    paper_bgcolor: 'transparent',
+                    plot_bgcolor: 'transparent',
+                    font: { color: '#9CA3AF', size: 10 },
+                    xaxis: { 
+                        showgrid: false, 
+                        zeroline: false,
+                        color: '#6B7280',
+                        title: 'Time (s)'
+                    },
+                    yaxis: { 
+                        showgrid: false, 
+                        zeroline: false,
+                        color: '#6B7280',
+                        title: 'Tracks'
+                    }
+                };
+
+                const config = {
+                    displayModeBar: false,
+                    responsive: true
+                };
+
+                Plotly.newPlot('timeline-chart', timelineData, layout, config);
+            }
+
+            updateTimeline() {
+                if (!this.video) return;
+
+                const currentTime = this.video.currentTime;
+                const trackCount = this.trackedObjects.length;
+
+                Plotly.extendTraces('timeline-chart', {
+                    x: [[currentTime]],
+                    y: [[trackCount]]
+                }, [0], 100); // Keep last 100 data points
+            }
+
+            startPerformanceMonitoring() {
+                setInterval(() => {
+                    if (this.tracking) {
+                        this.updatePerformanceStats();
+                    }
+                }, 1000);
+            }
+        }
+
+        // Initialize dashboard when DOM is loaded
+        document.addEventListener('DOMContentLoaded', () => {
+            new ObjectTrackingDashboard();
+        });
+    </script>
+</body>
+</html>

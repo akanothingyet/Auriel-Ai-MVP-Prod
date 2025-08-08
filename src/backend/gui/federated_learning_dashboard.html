@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Federated Learning & Edge Deployment Dashboard</title>
+    <link rel="stylesheet" href="../desktop-app/src/styles/scene-motion-dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        .dashboard-container {
+            background: hsl(var(--neutral-950));
+            color: hsl(var(--neutral-50));
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            padding-bottom: 16px;
+        }
+
+        .dashboard-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .dashboard-title h1 {
+            color: hsl(var(--violet-500));
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: hsl(var(--neutral-850));
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid hsl(var(--neutral-700));
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: hsl(var(--success-500));
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .tabs-container {
+            margin-bottom: 24px;
+        }
+
+        .tabs-nav {
+            display: flex;
+            gap: 4px;
+            background: hsl(var(--neutral-850));
+            padding: 4px;
+            border-radius: 8px;
+            border: 1px solid hsl(var(--neutral-700));
+            overflow-x: auto;
+        }
+
+        .tab-button {
+            background: transparent;
+            border: none;
+            color: hsl(var(--neutral-400));
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tab-button:hover {
+            background: hsl(var(--neutral-800));
+            color: hsl(var(--neutral-200));
+        }
+
+        .tab-button.active {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .metric-card {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            padding: 24px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+        }
+
+        .metric-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .metric-title {
+            font-size: 14px;
+            color: hsl(var(--neutral-400));
+            font-weight: 500;
+        }
+
+        .metric-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+            margin-bottom: 8px;
+        }
+
+        .metric-change {
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .metric-change.positive {
+            color: hsl(var(--success-500));
+        }
+
+        .metric-change.negative {
+            color: hsl(var(--danger-500));
+        }
+
+        .chart-container {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+
+        .chart-wrapper {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 24px;
+        }
+
+        .device-card {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .device-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+
+        .device-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .device-status.online {
+            background: hsl(var(--success-500) / 0.2);
+            color: hsl(var(--success-500));
+        }
+
+        .device-status.offline {
+            background: hsl(var(--danger-500) / 0.2);
+            color: hsl(var(--danger-500));
+        }
+
+        .device-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .device-metric {
+            text-align: center;
+        }
+
+        .device-metric-value {
+            font-size: 20px;
+            font-weight: 600;
+            color: hsl(var(--violet-400));
+        }
+
+        .device-metric-label {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+        }
+
+        .model-variants-table {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .table-header {
+            background: hsl(var(--neutral-800));
+            padding: 16px 20px;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+        }
+
+        .table-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+
+        .table-content {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .table-row {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr 1fr 1fr;
+            gap: 16px;
+            padding: 16px 20px;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            align-items: center;
+        }
+
+        .table-row:last-child {
+            border-bottom: none;
+        }
+
+        .table-cell {
+            font-size: 14px;
+        }
+
+        .model-name {
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+
+        .optimization-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .optimization-badge.basic {
+            background: hsl(var(--warning-500) / 0.2);
+            color: hsl(var(--warning-500));
+        }
+
+        .optimization-badge.aggressive {
+            background: hsl(var(--violet-500) / 0.2);
+            color: hsl(var(--violet-400));
+        }
+
+        .optimization-badge.extreme {
+            background: hsl(var(--danger-500) / 0.2);
+            color: hsl(var(--danger-500));
+        }
+
+        .performance-score {
+            color: hsl(var(--success-500));
+            font-weight: 600;
+        }
+
+        .loading-state {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 200px;
+            color: hsl(var(--neutral-400));
+        }
+
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid hsl(var(--neutral-700));
+            border-top: 3px solid hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .export-controls {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: hsl(var(--violet-500));
+        }
+
+        .btn-secondary {
+            background: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+        }
+
+        .btn-secondary:hover {
+            background: hsl(var(--neutral-600));
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: hsl(var(--neutral-700));
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+            transition: width 0.3s ease;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding: 16px;
+            }
+
+            .dashboard-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 16px;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .device-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-row {
+                grid-template-columns: 1fr;
+                gap: 8px;
+            }
+
+            .tabs-nav {
+                flex-wrap: wrap;
+            }
+
+            .tab-button {
+                flex: 1;
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Dashboard Header -->
+        <div class="dashboard-header">
+            <div class="dashboard-title">
+                <i data-lucide="cpu" style="color: hsl(var(--violet-500)); width: 32px; height: 32px;"></i>
+                <h1>Federated Learning & Edge Deployment</h1>
+            </div>
+            <div class="status-indicator">
+                <div class="status-dot"></div>
+                <span id="systemStatus">System Online</span>
+            </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <div class="tabs-container">
+            <div class="tabs-nav">
+                <button class="tab-button active" data-tab="overview">
+                    <i data-lucide="home"></i>
+                    Overview
+                </button>
+                <button class="tab-button" data-tab="federation">
+                    <i data-lucide="network"></i>
+                    Federation Network
+                </button>
+                <button class="tab-button" data-tab="edge-devices">
+                    <i data-lucide="smartphone"></i>
+                    Edge Devices
+                </button>
+                <button class="tab-button" data-tab="model-variants">
+                    <i data-lucide="layers"></i>
+                    Model Variants
+                </button>
+                <button class="tab-button" data-tab="deployment">
+                    <i data-lucide="rocket"></i>
+                    Deployment
+                </button>
+                <button class="tab-button" data-tab="performance">
+                    <i data-lucide="activity"></i>
+                    Performance
+                </button>
+            </div>
+        </div>
+
+        <!-- Overview Tab -->
+        <div id="overview" class="tab-content active">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Federated Clients</div>
+                        <i data-lucide="users" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="federatedClients">127</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +12 this week
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Edge Devices</div>
+                        <i data-lucide="monitor" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="edgeDevices">43</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +7 today
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Model Variants</div>
+                        <i data-lucide="layers" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="modelVariants">18</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +3 new
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Total Inferences</div>
+                        <i data-lucide="zap" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="totalInferences">2.4M</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +15K today
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">Federation Network Activity (24h)</div>
+                    <div class="export-controls">
+                        <button class="btn btn-secondary" onclick="exportData('network-activity')">
+                            <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+                            Export
+                        </button>
+                    </div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="networkActivityChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Federation Network Tab -->
+        <div id="federation" class="tab-content">
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Privacy Level</div>
+                        <i data-lucide="shield" style="color: hsl(var(--success-500)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" style="color: hsl(var(--success-500));">HIGH</div>
+                    <div class="metric-change">
+                        ε = 1.0, δ = 1e-6
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Rounds Completed</div>
+                        <i data-lucide="rotate-cw" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="roundsCompleted">847</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +23 today
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Global Patterns</div>
+                        <i data-lucide="git-merge" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="globalPatterns">1,247</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +38 discovered
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Privacy Budget Used</div>
+                        <i data-lucide="battery" style="color: hsl(var(--warning-500)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" id="privacyBudget">67%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 67%;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">Federated Learning Performance</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="federationPerformanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edge Devices Tab -->
+        <div id="edge-devices" class="tab-content">
+            <div class="device-grid">
+                <div class="device-card">
+                    <div class="device-header">
+                        <div class="device-name">Desktop Linux #1</div>
+                        <div class="device-status online">Online</div>
+                    </div>
+                    <div class="device-metrics">
+                        <div class="device-metric">
+                            <div class="device-metric-value">156ms</div>
+                            <div class="device-metric-label">Avg Inference</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">8.2GB</div>
+                            <div class="device-metric-label">Memory</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">RTX 4080</div>
+                            <div class="device-metric-label">GPU</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">2.3K</div>
+                            <div class="device-metric-label">Inferences</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="device-card">
+                    <div class="device-header">
+                        <div class="device-name">Mobile Android #7</div>
+                        <div class="device-status online">Online</div>
+                    </div>
+                    <div class="device-metrics">
+                        <div class="device-metric">
+                            <div class="device-metric-value">420ms</div>
+                            <div class="device-metric-label">Avg Inference</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">6GB</div>
+                            <div class="device-metric-label">Memory</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">Adreno</div>
+                            <div class="device-metric-label">GPU</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">1.1K</div>
+                            <div class="device-metric-label">Inferences</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="device-card">
+                    <div class="device-header">
+                        <div class="device-name">Jetson Nano #3</div>
+                        <div class="device-status online">Online</div>
+                    </div>
+                    <div class="device-metrics">
+                        <div class="device-metric">
+                            <div class="device-metric-value">680ms</div>
+                            <div class="device-metric-label">Avg Inference</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">4GB</div>
+                            <div class="device-metric-label">Memory</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">Maxwell</div>
+                            <div class="device-metric-label">GPU</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">890</div>
+                            <div class="device-metric-label">Inferences</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="device-card">
+                    <div class="device-header">
+                        <div class="device-name">Raspberry Pi #12</div>
+                        <div class="device-status offline">Offline</div>
+                    </div>
+                    <div class="device-metrics">
+                        <div class="device-metric">
+                            <div class="device-metric-value">-</div>
+                            <div class="device-metric-label">Avg Inference</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">1GB</div>
+                            <div class="device-metric-label">Memory</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">CPU Only</div>
+                            <div class="device-metric-label">Processing</div>
+                        </div>
+                        <div class="device-metric">
+                            <div class="device-metric-value">0</div>
+                            <div class="device-metric-label">Inferences</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Model Variants Tab -->
+        <div id="model-variants" class="tab-content">
+            <div class="model-variants-table">
+                <div class="table-header">
+                    <div class="table-title">Deployed Model Variants</div>
+                </div>
+                <div class="table-content">
+                    <div class="table-row">
+                        <div class="table-cell">
+                            <div class="model-name">story_arc_detector_aggressive_onnx</div>
+                            <div style="font-size: 12px; color: hsl(var(--neutral-400));">Story Arc Detection</div>
+                        </div>
+                        <div class="table-cell">
+                            <div class="optimization-badge aggressive">Aggressive</div>
+                        </div>
+                        <div class="table-cell">42.3 MB</div>
+                        <div class="table-cell">128ms</div>
+                        <div class="table-cell">
+                            <div class="performance-score">94.2%</div>
+                        </div>
+                        <div class="table-cell">ONNX</div>
+                    </div>
+
+                    <div class="table-row">
+                        <div class="table-cell">
+                            <div class="model-name">audio_analyzer_basic_pytorch</div>
+                            <div style="font-size: 12px; color: hsl(var(--neutral-400));">Audio Analysis</div>
+                        </div>
+                        <div class="table-cell">
+                            <div class="optimization-badge basic">Basic</div>
+                        </div>
+                        <div class="table-cell">67.8 MB</div>
+                        <div class="table-cell">203ms</div>
+                        <div class="table-cell">
+                            <div class="performance-score">96.7%</div>
+                        </div>
+                        <div class="table-cell">PyTorch</div>
+                    </div>
+
+                    <div class="table-row">
+                        <div class="table-cell">
+                            <div class="model-name">scene_detector_extreme_tensorrt</div>
+                            <div style="font-size: 12px; color: hsl(var(--neutral-400));">Scene Detection</div>
+                        </div>
+                        <div class="table-cell">
+                            <div class="optimization-badge extreme">Extreme</div>
+                        </div>
+                        <div class="table-cell">23.1 MB</div>
+                        <div class="table-cell">67ms</div>
+                        <div class="table-cell">
+                            <div class="performance-score">89.4%</div>
+                        </div>
+                        <div class="table-cell">TensorRT</div>
+                    </div>
+
+                    <div class="table-row">
+                        <div class="table-cell">
+                            <div class="model-name">object_tracker_aggressive_onnx</div>
+                            <div style="font-size: 12px; color: hsl(var(--neutral-400));">Object Tracking</div>
+                        </div>
+                        <div class="table-cell">
+                            <div class="optimization-badge aggressive">Aggressive</div>
+                        </div>
+                        <div class="table-cell">56.4 MB</div>
+                        <div class="table-cell">189ms</div>
+                        <div class="table-cell">
+                            <div class="performance-score">91.8%</div>
+                        </div>
+                        <div class="table-cell">ONNX</div>
+                    </div>
+
+                    <div class="table-row">
+                        <div class="table-cell">
+                            <div class="model-name">face_emotion_basic_pytorch</div>
+                            <div style="font-size: 12px; color: hsl(var(--neutral-400));">Face & Emotion</div>
+                        </div>
+                        <div class="table-cell">
+                            <div class="optimization-badge basic">Basic</div>
+                        </div>
+                        <div class="table-cell">89.2 MB</div>
+                        <div class="table-cell">234ms</div>
+                        <div class="table-cell">
+                            <div class="performance-score">95.3%</div>
+                        </div>
+                        <div class="table-cell">PyTorch</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deployment Tab -->
+        <div id="deployment" class="tab-content">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">Deployment Status by Device Type</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="deploymentChart"></canvas>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Deployment Success Rate</div>
+                        <i data-lucide="check-circle" style="color: hsl(var(--success-500)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" style="color: hsl(var(--success-500));">98.7%</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 98.7%;"></div>
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Average Deployment Time</div>
+                        <i data-lucide="clock" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value">47s</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-down" style="width: 14px; height: 14px;"></i>
+                        -12s improvement
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Tab -->
+        <div id="performance" class="tab-content">
+            <div class="chart-container">
+                <div class="chart-header">
+                    <div class="chart-title">Inference Performance Trends</div>
+                </div>
+                <div class="chart-wrapper">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Avg Inference Time</div>
+                        <i data-lucide="zap" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value">187ms</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-down" style="width: 14px; height: 14px;"></i>
+                        -23ms faster
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Model Accuracy</div>
+                        <i data-lucide="target" style="color: hsl(var(--success-500)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" style="color: hsl(var(--success-500));">93.8%</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +1.2% improvement
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Memory Efficiency</div>
+                        <i data-lucide="hard-drive" style="color: hsl(var(--violet-400)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value">78%</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +5% optimized
+                    </div>
+                </div>
+
+                <div class="metric-card">
+                    <div class="metric-header">
+                        <div class="metric-title">Power Efficiency</div>
+                        <i data-lucide="battery" style="color: hsl(var(--success-500)); width: 20px; height: 20px;"></i>
+                    </div>
+                    <div class="metric-value" style="color: hsl(var(--success-500));">91%</div>
+                    <div class="metric-change positive">
+                        <i data-lucide="trend-up" style="width: 14px; height: 14px;"></i>
+                        +8% improvement
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="federated_learning_dashboard.js"></script>
+</body>
+</html>

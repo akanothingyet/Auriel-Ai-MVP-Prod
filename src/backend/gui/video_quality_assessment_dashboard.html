@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Quality Assessment Dashboard - Auriel AI</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        :root {
+            /* Auriel AI Violet Theme */
+            --violet-50: hsl(245, 100%, 98%);
+            --violet-100: hsl(244, 100%, 95%);
+            --violet-200: hsl(244, 100%, 89%);
+            --violet-300: hsl(244, 100%, 82%);
+            --violet-400: hsl(244, 100%, 71%);
+            --violet-500: hsl(262.1, 83.3%, 57.8%);
+            --violet-600: hsl(262.1, 83.3%, 47.8%);
+            --violet-700: hsl(262.1, 83.3%, 37.8%);
+            --violet-800: hsl(262.1, 83.3%, 27.8%);
+            --violet-900: hsl(262.1, 83.3%, 17.8%);
+            
+            /* Dark Theme Colors */
+            --bg-primary: #0A0A0A;
+            --bg-secondary: #1F1F1F;
+            --bg-tertiary: #2A2A2A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B0B0;
+            --text-muted: #808080;
+            --border-primary: #333333;
+            --border-secondary: #404040;
+            
+            /* Status Colors */
+            --success: #22C55E;
+            --warning: #F59E0B;
+            --error: #EF4444;
+            --info: var(--violet-500);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-primary);
+            padding: 2rem 1.5rem;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .sidebar-icon {
+            width: 2rem;
+            height: 2rem;
+            color: var(--violet-500);
+        }
+
+        .sidebar-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--violet-500), var(--violet-400));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .nav-link:hover,
+        .nav-link.active {
+            background: var(--violet-500);
+            color: white;
+            transform: translateX(4px);
+        }
+
+        .nav-icon {
+            width: 1.25rem;
+            height: 1.25rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: 2rem;
+            background: var(--bg-primary);
+        }
+
+        .header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .header-title {
+            font-size: 1.875rem;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .upload-section {
+            background: var(--bg-secondary);
+            border: 2px dashed var(--border-secondary);
+            border-radius: 12px;
+            padding: 3rem;
+            text-align: center;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .upload-section:hover {
+            border-color: var(--violet-500);
+            background: var(--bg-tertiary);
+        }
+
+        .upload-icon {
+            width: 4rem;
+            height: 4rem;
+            color: var(--violet-500);
+            margin: 0 auto 1rem;
+        }
+
+        .upload-btn {
+            background: var(--violet-500);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .upload-btn:hover {
+            background: var(--violet-600);
+            transform: translateY(-2px);
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.2s ease;
+            font-weight: 500;
+        }
+
+        .tab-btn.active {
+            color: var(--violet-500);
+            border-bottom-color: var(--violet-500);
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        /* Content Sections */
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .metric-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--violet-500);
+            box-shadow: 0 8px 25px rgba(139, 92, 246, 0.1);
+        }
+
+        .metric-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .metric-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .metric-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .metric-subtitle {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .metric-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            color: var(--violet-500);
+        }
+
+        /* Charts */
+        .chart-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .chart-canvas {
+            max-height: 400px;
+        }
+
+        /* Quality Status */
+        .quality-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            font-weight: 600;
+        }
+
+        .quality-excellent {
+            background: rgba(34, 197, 94, 0.1);
+            color: var(--success);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+        }
+
+        .quality-good {
+            background: rgba(139, 92, 246, 0.1);
+            color: var(--violet-400);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .quality-fair {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+        }
+
+        .quality-poor {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--error);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+        }
+
+        /* Artifact List */
+        .artifact-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .artifact-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .artifact-info {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .artifact-type {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .artifact-description {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .severity-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .severity-low { background: var(--success); }
+        .severity-medium { background: var(--warning); }
+        .severity-high { background: var(--error); }
+
+        /* Recommendations */
+        .recommendations {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .recommendation-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .recommendation-item:last-child {
+            border-bottom: none;
+        }
+
+        .recommendation-icon {
+            width: 1rem;
+            height: 1rem;
+            color: var(--violet-500);
+            margin-top: 0.125rem;
+            flex-shrink: 0;
+        }
+
+        /* Loading States */
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            width: 3rem;
+            height: 3rem;
+            border: 3px solid var(--border-primary);
+            border-top: 3px solid var(--violet-500);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .tab-nav {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="sidebar-header">
+                <i data-lucide="video" class="sidebar-icon"></i>
+                <div class="sidebar-title">Quality Assessment</div>
+            </div>
+            
+            <ul class="nav-menu">
+                <li class="nav-item">
+                    <a href="#" class="nav-link active" data-tab="overview">
+                        <i data-lucide="layout-dashboard" class="nav-icon"></i>
+                        Overview
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="vmaf">
+                        <i data-lucide="trending-up" class="nav-icon"></i>
+                        VMAF Analysis
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="psnr">
+                        <i data-lucide="bar-chart" class="nav-icon"></i>
+                        PSNR Analysis
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="perceptual">
+                        <i data-lucide="eye" class="nav-icon"></i>
+                        Perceptual Quality
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="artifacts">
+                        <i data-lucide="alert-triangle" class="nav-icon"></i>
+                        Artifact Detection
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="compression">
+                        <i data-lucide="settings" class="nav-icon"></i>
+                        Compression
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a href="#" class="nav-link" data-tab="recommendations">
+                        <i data-lucide="lightbulb" class="nav-icon"></i>
+                        Recommendations
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1 class="header-title">Video Quality Assessment Dashboard</h1>
+            </div>
+
+            <!-- Upload Section -->
+            <div class="upload-section" id="uploadSection">
+                <i data-lucide="upload" class="upload-icon"></i>
+                <h2>Upload Video for Quality Analysis</h2>
+                <p class="text-secondary mb-4">Support for MP4, MOV, AVI formats. Professional quality assessment using VMAF, PSNR, and perceptual metrics.</p>
+                <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                    <i data-lucide="file-plus"></i>
+                    Choose Video File
+                </button>
+                <input type="file" id="fileInput" class="file-input" accept="video/*" onchange="handleFileUpload(event)">
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-nav" id="tabNav" style="display: none;">
+                <button class="tab-btn active" data-tab="overview">Overview</button>
+                <button class="tab-btn" data-tab="vmaf">VMAF</button>
+                <button class="tab-btn" data-tab="psnr">PSNR</button>
+                <button class="tab-btn" data-tab="perceptual">Perceptual</button>
+                <button class="tab-btn" data-tab="artifacts">Artifacts</button>
+                <button class="tab-btn" data-tab="compression">Compression</button>
+                <button class="tab-btn" data-tab="recommendations">Recommendations</button>
+            </div>
+
+            <!-- Overview Tab -->
+            <div class="tab-content active" id="overview">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Overall Quality Score</div>
+                            <i data-lucide="award" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="overallScore">--</div>
+                        <div class="quality-status quality-excellent" id="qualityStatus" style="display: none;">
+                            <i data-lucide="check-circle"></i>
+                            Excellent Quality
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">VMAF Score</div>
+                            <i data-lucide="trending-up" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="vmafScore">--</div>
+                        <div class="metric-subtitle">Netflix quality metric</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">PSNR</div>
+                            <i data-lucide="bar-chart" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="psnrScore">--</div>
+                        <div class="metric-subtitle">Peak Signal-to-Noise Ratio</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">File Size</div>
+                            <i data-lucide="hard-drive" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="fileSize">--</div>
+                        <div class="metric-subtitle">Compression efficiency</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Quality Metrics Overview</h3>
+                    </div>
+                    <canvas id="overviewChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- VMAF Tab -->
+            <div class="tab-content" id="vmaf">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">VMAF Score Timeline</h3>
+                    </div>
+                    <canvas id="vmafChart" class="chart-canvas"></canvas>
+                </div>
+                
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">VMAF Mean</div>
+                            <i data-lucide="trending-up" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="vmafMean">--</div>
+                        <div class="metric-subtitle">Average quality</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">VMAF Harmonic Mean</div>
+                            <i data-lucide="activity" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="vmafHarmonic">--</div>
+                        <div class="metric-subtitle">Quality consistency</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Quality Classification</div>
+                            <i data-lucide="tag" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="vmafClassification">--</div>
+                        <div class="metric-subtitle">Industry standard</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PSNR Tab -->
+            <div class="tab-content" id="psnr">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">PSNR Analysis</h3>
+                    </div>
+                    <canvas id="psnrChart" class="chart-canvas"></canvas>
+                </div>
+
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Overall PSNR</div>
+                            <i data-lucide="bar-chart" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="psnrOverall">--</div>
+                        <div class="metric-subtitle">dB</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Red Channel</div>
+                            <i data-lucide="circle" class="metric-icon" style="color: #EF4444;"></i>
+                        </div>
+                        <div class="metric-value" id="psnrRed">--</div>
+                        <div class="metric-subtitle">dB</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Green Channel</div>
+                            <i data-lucide="circle" class="metric-icon" style="color: #22C55E;"></i>
+                        </div>
+                        <div class="metric-value" id="psnrGreen">--</div>
+                        <div class="metric-subtitle">dB</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Blue Channel</div>
+                            <i data-lucide="circle" class="metric-icon" style="color: #3B82F6;"></i>
+                        </div>
+                        <div class="metric-value" id="psnrBlue">--</div>
+                        <div class="metric-subtitle">dB</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Perceptual Tab -->
+            <div class="tab-content" id="perceptual">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">SSIM</div>
+                            <i data-lucide="eye" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="ssimScore">--</div>
+                        <div class="metric-subtitle">Structural similarity</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">MS-SSIM</div>
+                            <i data-lucide="layers" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="msssimScore">--</div>
+                        <div class="metric-subtitle">Multi-scale SSIM</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">VIF</div>
+                            <i data-lucide="info" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="vifScore">--</div>
+                        <div class="metric-subtitle">Visual information fidelity</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Perceptual Hash</div>
+                            <i data-lucide="hash" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="phashScore">--</div>
+                        <div class="metric-subtitle">Content similarity</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Human Vision Model Analysis</h3>
+                    </div>
+                    <canvas id="perceptualChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Artifacts Tab -->
+            <div class="tab-content" id="artifacts">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Total Artifacts</div>
+                            <i data-lucide="alert-triangle" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="totalArtifacts">--</div>
+                        <div class="metric-subtitle">Detected issues</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Artifact Density</div>
+                            <i data-lucide="grid" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="artifactDensity">--</div>
+                        <div class="metric-subtitle">Per megapixel</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Quality Impact</div>
+                            <i data-lucide="trending-down" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="qualityImpact">--</div>
+                        <div class="metric-subtitle">Degradation level</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Artifact Distribution</h3>
+                    </div>
+                    <canvas id="artifactChart" class="chart-canvas"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Detected Artifacts</h3>
+                    </div>
+                    <div class="artifact-list" id="artifactList">
+                        <!-- Artifacts will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Compression Tab -->
+            <div class="tab-content" id="compression">
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Compression Ratio</div>
+                            <i data-lucide="minimize-2" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="compressionRatio">--</div>
+                        <div class="metric-subtitle">Size reduction</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Bitrate</div>
+                            <i data-lucide="gauge" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="bitrate">--</div>
+                        <div class="metric-subtitle">kbps</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Efficiency Score</div>
+                            <i data-lucide="zap" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="efficiencyScore">--</div>
+                        <div class="metric-subtitle">Quality per bit</div>
+                    </div>
+
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <div class="metric-title">Optimal Setting</div>
+                            <i data-lucide="target" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="optimalSetting">--</div>
+                        <div class="metric-subtitle">Recommended CRF</div>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Rate-Distortion Curve</h3>
+                    </div>
+                    <canvas id="compressionChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+
+            <!-- Recommendations Tab -->
+            <div class="tab-content" id="recommendations">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Quality Improvement Recommendations</h3>
+                    </div>
+                    <div class="recommendations" id="recommendationsList">
+                        <!-- Recommendations will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Loading Overlay -->
+            <div class="loading" id="loadingOverlay" style="display: none;">
+                <div class="loading-spinner"></div>
+                <p>Analyzing video quality...</p>
+                <small class="text-muted">This may take a few moments</small>
+            </div>
+        </div>
+    </div>
+
+    <script src="video_quality_assessment_dashboard.js"></script>
+</body>
+</html>

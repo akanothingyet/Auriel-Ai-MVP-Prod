@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Auriel AI - Mobile Dashboard</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#00d4ff">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            overflow-x: hidden;
+            touch-action: pan-y;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        /* Mobile Header */
+        .mobile-header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 26, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 1rem;
+            border-bottom: 1px solid #333;
+            z-index: 1000;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .mobile-logo {
+            font-size: 1.25rem;
+            font-weight: 600;
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .connection-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff4444;
+            transition: background 0.3s;
+        }
+        
+        .connection-dot.connected {
+            background: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        
+        /* Main Container */
+        .mobile-container {
+            padding-top: 4rem;
+            padding-bottom: 5rem;
+            min-height: 100vh;
+        }
+        
+        /* Session Selector */
+        .session-selector {
+            padding: 1rem;
+            background: #151515;
+            border-bottom: 1px solid #333;
+        }
+        
+        .session-dropdown {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 10px;
+            color: #e0e0e0;
+            font-size: 1rem;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 1rem center;
+            background-size: 1.5rem;
+            padding-right: 3rem;
+        }
+        
+        /* Metrics Cards */
+        .metrics-scroll {
+            padding: 1rem;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        
+        .metrics-scroll::-webkit-scrollbar {
+            display: none;
+        }
+        
+        .metrics-row {
+            display: flex;
+            gap: 1rem;
+            width: max-content;
+        }
+        
+        .metric-card-mobile {
+            background: linear-gradient(135deg, #1a1a1a 0%, #1f1f1f 100%);
+            border: 1px solid #333;
+            border-radius: 16px;
+            padding: 1.25rem;
+            min-width: 140px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card-mobile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #00d4ff 0%, #00ff88 100%);
+        }
+        
+        .metric-icon {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 0.5rem;
+            opacity: 0.8;
+        }
+        
+        .metric-value-mobile {
+            font-size: 1.75rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        
+        .metric-label-mobile {
+            font-size: 0.875rem;
+            color: #888;
+        }
+        
+        /* Quick Stats */
+        .quick-stats {
+            padding: 1rem;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.75rem;
+        }
+        
+        .stat-item {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+        
+        .stat-label {
+            font-size: 0.75rem;
+            color: #888;
+            text-transform: uppercase;
+        }
+        
+        /* Performance Graph */
+        .performance-section {
+            padding: 1rem;
+        }
+        
+        .section-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+        }
+        
+        .mini-chart {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1rem;
+            height: 200px;
+            position: relative;
+        }
+        
+        /* Adaptations List */
+        .adaptations-section {
+            padding: 1rem;
+        }
+        
+        .adaptation-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .adaptation-info {
+            flex: 1;
+        }
+        
+        .adaptation-type-mobile {
+            font-size: 0.875rem;
+            color: #00d4ff;
+            margin-bottom: 0.25rem;
+        }
+        
+        .adaptation-time {
+            font-size: 0.75rem;
+            color: #888;
+        }
+        
+        .adaptation-badge {
+            padding: 0.25rem 0.75rem;
+            background: rgba(0, 212, 255, 0.2);
+            border: 1px solid #00d4ff;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            color: #00d4ff;
+        }
+        
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(26, 26, 26, 0.95);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid #333;
+            padding: 0.5rem;
+            display: flex;
+            justify-content: space-around;
+            z-index: 1000;
+        }
+        
+        .nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 0.5rem;
+            color: #888;
+            text-decoration: none;
+            transition: color 0.3s;
+        }
+        
+        .nav-item.active {
+            color: #00d4ff;
+        }
+        
+        .nav-icon {
+            width: 24px;
+            height: 24px;
+            margin-bottom: 0.25rem;
+        }
+        
+        .nav-label {
+            font-size: 0.75rem;
+        }
+        
+        /* Floating Action Button */
+        .fab {
+            position: fixed;
+            bottom: 5rem;
+            right: 1rem;
+            width: 56px;
+            height: 56px;
+            background: linear-gradient(135deg, #00d4ff 0%, #00a8cc 100%);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.4);
+            cursor: pointer;
+            transition: transform 0.3s;
+            z-index: 900;
+        }
+        
+        .fab:active {
+            transform: scale(0.95);
+        }
+        
+        /* Pull to Refresh */
+        .pull-to-refresh {
+            position: fixed;
+            top: 4rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(-100%);
+            padding: 0.5rem 1rem;
+            background: #1a1a1a;
+            border-radius: 20px;
+            font-size: 0.875rem;
+            transition: transform 0.3s;
+            z-index: 999;
+        }
+        
+        .pull-to-refresh.show {
+            transform: translateX(-50%) translateY(1rem);
+        }
+        
+        /* Loading State */
+        .skeleton {
+            background: linear-gradient(90deg, #1a1a1a 25%, #2a2a2a 50%, #1a1a1a 75%);
+            background-size: 200% 100%;
+            animation: loading 1.5s infinite;
+        }
+        
+        @keyframes loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        
+        /* Responsive Text */
+        @media (max-width: 375px) {
+            .metric-value-mobile {
+                font-size: 1.5rem;
+            }
+            
+            .stat-value {
+                font-size: 1.25rem;
+            }
+        }
+        
+        /* Dark Mode Support */
+        @media (prefers-color-scheme: light) {
+            /* Keep dark theme for consistency */
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="mobile-logo">Auriel AI</div>
+        <div class="connection-dot" id="connectionDot"></div>
+    </header>
+    
+    <!-- Pull to Refresh -->
+    <div class="pull-to-refresh" id="pullToRefresh">
+        Refreshing...
+    </div>
+    
+    <!-- Main Container -->
+    <div class="mobile-container" id="mainContainer">
+        <!-- Session Selector -->
+        <div class="session-selector">
+            <select class="session-dropdown" id="sessionSelect">
+                <option value="">Select Session</option>
+            </select>
+        </div>
+        
+        <!-- Metrics Scroll -->
+        <div class="metrics-scroll">
+            <div class="metrics-row">
+                <div class="metric-card-mobile">
+                    <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" stroke-width="2"/>
+                    </svg>
+                    <div class="metric-value-mobile" id="fpsMobile">--</div>
+                    <div class="metric-label-mobile">FPS</div>
+                </div>
+                
+                <div class="metric-card-mobile">
+                    <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <rect x="4" y="4" width="16" height="16" rx="2" stroke-width="2"/>
+                        <path d="M9 9h6M9 15h6" stroke-width="2"/>
+                    </svg>
+                    <div class="metric-value-mobile" id="cpuMobile">--%</div>
+                    <div class="metric-label-mobile">CPU</div>
+                </div>
+                
+                <div class="metric-card-mobile">
+                    <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" stroke-width="2"/>
+                    </svg>
+                    <div class="metric-value-mobile" id="qualityMobile">--</div>
+                    <div class="metric-label-mobile">Quality</div>
+                </div>
+                
+                <div class="metric-card-mobile">
+                    <svg class="metric-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke-width="2"/>
+                    </svg>
+                    <div class="metric-value-mobile" id="gpuMobile">--%</div>
+                    <div class="metric-label-mobile">GPU</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Stats -->
+        <div class="quick-stats">
+            <div class="stats-grid">
+                <div class="stat-item">
+                    <div class="stat-value" id="improvementStat">--%</div>
+                    <div class="stat-label">Improvement</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="adaptationsStat">0</div>
+                    <div class="stat-label">Adaptations</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="sessionsStat">0</div>
+                    <div class="stat-label">Active</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="uptimeStat">--</div>
+                    <div class="stat-label">Uptime</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Performance Graph -->
+        <div class="performance-section">
+            <h3 class="section-title">Performance Trend</h3>
+            <div class="mini-chart" id="miniChart">
+                <canvas id="mobileChart"></canvas>
+            </div>
+        </div>
+        
+        <!-- Recent Adaptations -->
+        <div class="adaptations-section">
+            <h3 class="section-title">Recent Adaptations</h3>
+            <div id="adaptationsList">
+                <!-- Adaptations will be populated here -->
+            </div>
+        </div>
+    </div>
+    
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <a href="#" class="nav-item active" data-page="dashboard">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <rect x="3" y="3" width="7" height="7" stroke-width="2"/>
+                <rect x="14" y="3" width="7" height="7" stroke-width="2"/>
+                <rect x="3" y="14" width="7" height="7" stroke-width="2"/>
+                <rect x="14" y="14" width="7" height="7" stroke-width="2"/>
+            </svg>
+            <span class="nav-label">Dashboard</span>
+        </a>
+        <a href="#" class="nav-item" data-page="metrics">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2" stroke-width="2"/>
+            </svg>
+            <span class="nav-label">Metrics</span>
+        </a>
+        <a href="#" class="nav-item" data-page="patterns">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="12" r="10" stroke-width="2"/>
+                <path d="M12 6v6l4 2" stroke-width="2"/>
+            </svg>
+            <span class="nav-label">Patterns</span>
+        </a>
+        <a href="#" class="nav-item" data-page="settings">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <circle cx="12" cy="12" r="3" stroke-width="2"/>
+                <path d="M12 1v6m0 6v6m11-7h-6m-6 0H1" stroke-width="2"/>
+            </svg>
+            <span class="nav-label">Settings</span>
+        </a>
+    </nav>
+    
+    <!-- Floating Action Button -->
+    <div class="fab" onclick="optimizeNow()">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2">
+            <path d="M12 2v6m0 4v6m0 4v-2m0-16v2m10-2h-6m-4 0H2m20 10h-6m-4 0H2"/>
+        </svg>
+    </div>
+    
+    <!-- Lightweight Chart Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.2.1/dist/chart.umd.min.js"></script>
+    
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let currentSessionId = null;
+        let mobileChart = null;
+        
+        // Touch handling for pull to refresh
+        let touchStartY = 0;
+        let touchEndY = 0;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initWebSocket();
+            initMobileChart();
+            loadSessions();
+            setupTouchHandlers();
+            setupNavigation();
+        });
+        
+        // WebSocket initialization
+        function initWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.hostname}:8765`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('Connected');
+                document.getElementById('connectionDot').classList.add('connected');
+                
+                // Subscribe to mobile-optimized updates
+                ws.send(JSON.stringify({
+                    type: 'subscribe',
+                    data: {
+                        channels: ['metrics', 'adaptations'],
+                        platform: 'mobile'
+                    }
+                }));
+            };
+            
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleMessage(message);
+            };
+            
+            ws.onclose = () => {
+                document.getElementById('connectionDot').classList.remove('connected');
+                setTimeout(initWebSocket, 5000);
+            };
+        }
+        
+        function handleMessage(message) {
+            switch (message.type) {
+                case 'metrics_update':
+                    updateMetrics(message.data);
+                    break;
+                case 'adaptation_made':
+                    addAdaptation(message.data);
+                    break;
+                case 'system_stats':
+                    updateStats(message.data);
+                    break;
+            }
+        }
+        
+        // Update metrics
+        function updateMetrics(data) {
+            if (data.fps !== undefined) {
+                document.getElementById('fpsMobile').textContent = Math.round(data.fps);
+            }
+            if (data.cpu_usage !== undefined) {
+                document.getElementById('cpuMobile').textContent = Math.round(data.cpu_usage) + '%';
+            }
+            if (data.gpu_usage !== undefined) {
+                document.getElementById('gpuMobile').textContent = Math.round(data.gpu_usage) + '%';
+            }
+            if (data.quality_score !== undefined) {
+                document.getElementById('qualityMobile').textContent = (data.quality_score * 100).toFixed(0);
+            }
+            
+            // Update chart
+            if (mobileChart && data.fps !== undefined) {
+                const now = new Date();
+                mobileChart.data.labels.push(now);
+                mobileChart.data.datasets[0].data.push(data.fps);
+                
+                // Keep only last 20 points
+                if (mobileChart.data.labels.length > 20) {
+                    mobileChart.data.labels.shift();
+                    mobileChart.data.datasets[0].data.shift();
+                }
+                
+                mobileChart.update('none');
+            }
+        }
+        
+        // Update stats
+        function updateStats(data) {
+            if (data.average_improvement) {
+                document.getElementById('improvementStat').textContent = 
+                    (parseFloat(data.average_improvement) * 100).toFixed(0) + '%';
+            }
+            if (data.active_sessions !== undefined) {
+                document.getElementById('sessionsStat').textContent = data.active_sessions;
+            }
+        }
+        
+        // Initialize mobile chart
+        function initMobileChart() {
+            const ctx = document.getElementById('mobileChart').getContext('2d');
+            mobileChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'FPS',
+                        data: [],
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    interaction: {
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            display: false
+                        },
+                        y: {
+                            display: true,
+                            grid: {
+                                color: '#333',
+                                drawBorder: false
+                            },
+                            ticks: {
+                                color: '#888',
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Load sessions
+        async function loadSessions() {
+            try {
+                const response = await fetch('/api/sessions');
+                const data = await response.json();
+                
+                const select = document.getElementById('sessionSelect');
+                select.innerHTML = '<option value="">Select Session</option>';
+                
+                data.sessions.forEach(session => {
+                    const option = document.createElement('option');
+                    option.value = session.session_id;
+                    option.textContent = `${session.video_id} (${Math.round(session.progress)}%)`;
+                    select.appendChild(option);
+                });
+                
+                // Update session count
+                document.getElementById('sessionsStat').textContent = data.sessions.length;
+            } catch (error) {
+                console.error('Failed to load sessions:', error);
+            }
+        }
+        
+        // Session selection
+        document.getElementById('sessionSelect').addEventListener('change', (e) => {
+            currentSessionId = e.target.value;
+            if (currentSessionId && ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'update_metrics',
+                    data: { session_id: currentSessionId }
+                }));
+            }
+        });
+        
+        // Add adaptation
+        function addAdaptation(data) {
+            const list = document.getElementById('adaptationsList');
+            
+            const card = document.createElement('div');
+            card.className = 'adaptation-card';
+            
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            
+            card.innerHTML = `
+                <div class="adaptation-info">
+                    <div class="adaptation-type-mobile">${data.adaptation_type || 'Optimization'}</div>
+                    <div class="adaptation-time">${time}</div>
+                </div>
+                <div class="adaptation-badge">${Math.round((data.confidence || 0.7) * 100)}%</div>
+            `;
+            
+            list.insertBefore(card, list.firstChild);
+            
+            // Keep only last 5
+            while (list.children.length > 5) {
+                list.removeChild(list.lastChild);
+            }
+            
+            // Update count
+            const current = parseInt(document.getElementById('adaptationsStat').textContent) || 0;
+            document.getElementById('adaptationsStat').textContent = current + 1;
+        }
+        
+        // Optimize action
+        async function optimizeNow() {
+            if (!currentSessionId) {
+                // Vibrate if available
+                if (navigator.vibrate) {
+                    navigator.vibrate(50);
+                }
+                alert('Please select a session first');
+                return;
+            }
+            
+            // Visual feedback
+            const fab = document.querySelector('.fab');
+            fab.style.transform = 'scale(0.9)';
+            setTimeout(() => {
+                fab.style.transform = '';
+            }, 200);
+            
+            try {
+                const response = await fetch('/api/control/adapt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: currentSessionId })
+                });
+                
+                const result = await response.json();
+                console.log('Optimization triggered:', result);
+                
+                // Haptic feedback
+                if (navigator.vibrate) {
+                    navigator.vibrate([50, 50, 50]);
+                }
+            } catch (error) {
+                console.error('Optimization failed:', error);
+            }
+        }
+        
+        // Touch handlers for pull to refresh
+        function setupTouchHandlers() {
+            const container = document.getElementById('mainContainer');
+            const pullIndicator = document.getElementById('pullToRefresh');
+            
+            container.addEventListener('touchstart', (e) => {
+                touchStartY = e.touches[0].clientY;
+            });
+            
+            container.addEventListener('touchmove', (e) => {
+                touchEndY = e.touches[0].clientY;
+                
+                if (window.scrollY === 0 && touchEndY > touchStartY + 50) {
+                    pullIndicator.classList.add('show');
+                }
+            });
+            
+            container.addEventListener('touchend', () => {
+                if (pullIndicator.classList.contains('show')) {
+                    pullIndicator.classList.remove('show');
+                    refresh();
+                }
+            });
+        }
+        
+        // Refresh data
+        function refresh() {
+            loadSessions();
+            
+            // Haptic feedback
+            if (navigator.vibrate) {
+                navigator.vibrate(50);
+            }
+        }
+        
+        // Navigation
+        function setupNavigation() {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    
+                    // Update active state
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    
+                    // Haptic feedback
+                    if (navigator.vibrate) {
+                        navigator.vibrate(10);
+                    }
+                    
+                    // Handle navigation (simplified for demo)
+                    const page = item.dataset.page;
+                    console.log('Navigate to:', page);
+                });
+            });
+        }
+        
+        // Auto-refresh
+        setInterval(refresh, 30000); // Every 30 seconds
+        
+        // Update uptime
+        let startTime = Date.now();
+        setInterval(() => {
+            const uptime = Math.floor((Date.now() - startTime) / 60000);
+            document.getElementById('uptimeStat').textContent = uptime + 'm';
+        }, 60000);
+    </script>
+</body>
+</html>

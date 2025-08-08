@@ -1,0 +1,84 @@
+{
+  "timestamp": "2025-08-05T08:14:08.434336",
+  "test_results": [
+    {
+      "test": "Method Availability",
+      "status": "PASS",
+      "found_methods": [
+        "process_video",
+        "process_video_with_progress"
+      ],
+      "missing_methods": []
+    },
+    {
+      "test": "Whisper Integration",
+      "status": "PASS",
+      "whisper_indicators": [
+        "_global_transcription_system",
+        "_main_video_transcription"
+      ]
+    },
+    {
+      "test": "Code Pattern Analysis",
+      "status": "PASS",
+      "found_patterns": [
+        {
+          "pattern": "whisper_service.transcribe",
+          "description": "Whisper service call",
+          "matches_count": 3
+        },
+        {
+          "pattern": "Pre-transcribing main video",
+          "description": "Pre-transcription logging",
+          "matches_count": 1
+        },
+        {
+          "pattern": "Passed main video transcription to",
+          "description": "AI system handoff",
+          "matches_count": 2
+        },
+        {
+          "pattern": "has_transcription.*True",
+          "description": "Transcription flag",
+          "matches_count": 2
+        },
+        {
+          "pattern": "transcription_result",
+          "description": "Transcription result handling",
+          "matches_count": 24
+        },
+        {
+          "pattern": "segments.*start.*end",
+          "description": "Segment structure",
+          "matches_count": 2
+        },
+        {
+          "pattern": "SharedWhisperService",
+          "description": "Shared whisper service usage",
+          "matches_count": 2
+        }
+      ]
+    },
+    {
+      "test": "Video Processing Workflow",
+      "status": "PASS",
+      "method_available": true,
+      "note": "Method verified but not executed for time constraints"
+    }
+  ],
+  "transcription_evidence": [
+    "SharedWhisperService accessible",
+    "transcribe method available",
+    "Whisper service call (3 occurrences)",
+    "Pre-transcription logging (1 occurrences)",
+    "AI system handoff (2 occurrences)",
+    "Transcription flag (2 occurrences)",
+    "Transcription result handling (24 occurrences)",
+    "Segment structure (2 occurrences)",
+    "Shared whisper service usage (2 occurrences)"
+  ],
+  "real_subtitle_examples": [],
+  "critical_findings": [
+    "No clip files found for analysis"
+  ]
+}

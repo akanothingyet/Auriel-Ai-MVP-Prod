@@ -1,0 +1,1 @@
+Save current project context as checkpoint "$ARGUMENTS". The context-manager will capture comprehensive project state including active tasks, decisions, and configurations for future restoration.

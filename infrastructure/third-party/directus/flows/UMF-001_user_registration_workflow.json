@@ -1,0 +1,161 @@
+{
+  "id": "umf-001-user-registration-workflow",
+  "name": "User Registration Workflow",
+  "icon": "person_add",
+  "color": "#2196f3",
+  "description": "Automated user onboarding workflow with preference setup and welcome notifications",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "scope": ["items.create"],
+    "collections": ["users"]
+  },
+  "operations": [
+    {
+      "id": "op-1-validate-user-data",
+      "name": "Validate User Registration Data",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "_and": [
+            {
+              "email": {
+                "_nnull": true
+              }
+            },
+            {
+              "name": {
+                "_nnull": true
+              }
+            }
+          ]
+        }
+      },
+      "resolve": "op-2-create-user-preferences",
+      "reject": "op-7-log-invalid-registration"
+    },
+    {
+      "id": "op-2-create-user-preferences",
+      "name": "Create Default User Preferences",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/user_preferences",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "user_id": "{{$trigger.id}}",
+          "preference_category": "notifications",
+          "preference_data": {
+            "email_notifications": true,
+            "marketing_emails": false,
+            "platform_updates": true,
+            "video_processing_alerts": true
+          },
+          "confidence_level": 1.0
+        }
+      },
+      "resolve": "op-3-create-user-analytics-profile"
+    },
+    {
+      "id": "op-3-create-user-analytics-profile",
+      "name": "Initialize User Analytics Profile",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/user_analytics",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "user_id": "{{$trigger.id}}",
+          "session_id": "{{$trigger.id}}-registration",
+          "action_type": "user_registration",
+          "target_object_type": "user",
+          "target_object_id": "{{$trigger.id}}",
+          "metadata": {
+            "registration_source": "web_portal",
+            "user_agent": "{{$accountability.user_agent || 'unknown'}}",
+            "ip_address": "{{$accountability.ip || 'unknown'}}"
+          }
+        }
+      },
+      "resolve": "op-4-send-welcome-email"
+    },
+    {
+      "id": "op-4-send-welcome-email",
+      "name": "Send Welcome Email",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.EMAIL_SERVICE_URL}}/send-welcome",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "to": "{{$trigger.email}}",
+          "template": "welcome",
+          "data": {
+            "user_name": "{{$trigger.name || $trigger.first_name || 'there'}}",
+            "user_email": "{{$trigger.email}}",
+            "login_url": "{{$env.FRONTEND_URL}}/login",
+            "support_email": "{{$env.SUPPORT_EMAIL}}",
+            "user_id": "{{$trigger.id}}"
+          }
+        }
+      },
+      "resolve": "op-5-create-onboarding-checklist"
+    },
+    {
+      "id": "op-5-create-onboarding-checklist",
+      "name": "Create Onboarding Checklist",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.DIRECTUS_URL}}/items/user_preferences",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "user_id": "{{$trigger.id}}",
+          "preference_category": "onboarding",
+          "preference_data": {
+            "welcome_email_sent": true,
+            "profile_completion": false,
+            "first_video_upload": false,
+            "tutorial_completed": false,
+            "team_setup": false,
+            "billing_configured": false
+          },
+          "confidence_level": 1.0
+        }
+      },
+      "resolve": "op-6-log-successful-registration"
+    },
+    {
+      "id": "op-6-log-successful-registration",
+      "name": "Log Successful Registration",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "User successfully registered and onboarded: {{$trigger.email}} (ID: {{$trigger.id}})"
+      }
+    },
+    {
+      "id": "op-7-log-invalid-registration",
+      "name": "Log Invalid Registration Attempt",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Invalid user registration attempt - missing required fields (Email: {{$trigger.email || 'missing'}}, Name: {{$trigger.name || 'missing'}})"
+      }
+    }
+  ],
+  "options": {
+    "logs": true
+  }
+}

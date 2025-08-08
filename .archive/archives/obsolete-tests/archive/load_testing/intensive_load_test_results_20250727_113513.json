@@ -1,0 +1,505 @@
+{
+  "test_session": {
+    "session_id": "load_test_100u_25j_1753633925",
+    "test_type": "intensive_100_users_25_jobs",
+    "test_duration_seconds": 187.29137516021729,
+    "concurrent_users": 100,
+    "total_video_jobs": 25,
+    "users_with_jobs": 25,
+    "avg_jobs_per_active_user": 1.0,
+    "configuration": {
+      "concurrent_users": 100,
+      "total_video_jobs": 25,
+      "test_duration_seconds": 1800,
+      "ramp_up_time_seconds": 180,
+      "think_time_min": 1.0,
+      "think_time_max": 5.0,
+      "base_url": "http://localhost:54321",
+      "database_path": "/Users/hudsonmolthan/Documents/GitHub/Auriel AI - Repositories/auriel-ai-mvp-mvp/tests/load_testing/intensive_load_test_results.db",
+      "enable_gpu_monitoring": true,
+      "enable_detailed_profiling": true,
+      "performance_thresholds": {
+        "avg_response_time_ms": 3000,
+        "p95_response_time_ms": 8000,
+        "success_rate": 0.95,
+        "throughput_rps": 15,
+        "cpu_utilization": 80.0,
+        "memory_utilization": 85.0,
+        "gpu_utilization": 90.0
+      }
+    }
+  },
+  "overall_performance": {
+    "total_requests": 120,
+    "successful_requests": 0,
+    "failed_requests": 120,
+    "success_rate": 0.0,
+    "throughput_rps": 0.6407128993385132
+  },
+  "response_time_metrics": {
+    "average_ms": 0.23333333333333334,
+    "median_ms": 0.0,
+    "p95_ms": 1.0,
+    "p99_ms": 2.0,
+    "min_ms": 0,
+    "max_ms": 3
+  },
+  "concurrency_metrics": {
+    "peak_concurrent_requests": 0,
+    "avg_concurrent_requests": 0,
+    "concurrent_users": 100
+  },
+  "resource_utilization": {
+    "avg_cpu_percent": 23.089247311827958,
+    "peak_cpu_percent": 31.7,
+    "avg_memory_percent": 52.005376344086024,
+    "peak_memory_percent": 53.0,
+    "avg_gpu_percent": 0.0,
+    "peak_gpu_percent": 0.0,
+    "avg_concurrent_requests": 0,
+    "peak_concurrent_requests": 0,
+    "peak_connections": 0,
+    "avg_load_average": 3.949964297715054
+  },
+  "ai_systems_performance": {
+    "intelligent-intake": {
+      "total_requests": 17,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.13697488771531022,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "clip-selection": {
+      "total_requests": 9,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.2222222222222222,
+      "p95_response_time_ms": 1.0,
+      "throughput_rps": 0.07474063191825671,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "face-emotion": {
+      "total_requests": 12,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.09604125856908324,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "viral-intelligence": {
+      "total_requests": 12,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.5,
+      "p95_response_time_ms": 1.4499999999999993,
+      "throughput_rps": 0.09328981735374892,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "quality-prediction": {
+      "total_requests": 12,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.3333333333333333,
+      "p95_response_time_ms": 1.0,
+      "throughput_rps": 0.07110611321057056,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "pattern-recognition": {
+      "total_requests": 8,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.25,
+      "p95_response_time_ms": 1.0,
+      "throughput_rps": 0.048002058559960675,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.0 RPS"
+      ]
+    },
+    "transcription": {
+      "total_requests": 4,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.0,
+      "error_rate": 0.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 0.0,
+      "bottlenecks": []
+    },
+    "batch-processing": {
+      "total_requests": 4,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.0,
+      "error_rate": 0.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 0.0,
+      "bottlenecks": []
+    },
+    "real-time-learning": {
+      "total_requests": 3,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.0,
+      "error_rate": 0.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 0.0,
+      "bottlenecks": []
+    },
+    "platform-intelligence": {
+      "total_requests": 8,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.375,
+      "p95_response_time_ms": 1.6499999999999995,
+      "throughput_rps": 0.07082468536727522,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "performance-optimization": {
+      "total_requests": 5,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.2,
+      "p95_response_time_ms": 0.7999999999999998,
+      "throughput_rps": 0.04715337081794334,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.0 RPS"
+      ]
+    },
+    "video-quality-assessment": {
+      "total_requests": 5,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.04556248211756026,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.0 RPS"
+      ]
+    },
+    "aesthetic-scorer": {
+      "total_requests": 9,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.3333333333333333,
+      "p95_response_time_ms": 1.0,
+      "throughput_rps": 0.08295390958978953,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "trend-forecasting": {
+      "total_requests": 8,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.125,
+      "p95_response_time_ms": 0.6499999999999995,
+      "throughput_rps": 0.06983915276528327,
+      "error_rate": 1.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 1,
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ]
+    },
+    "audio-intelligence": {
+      "total_requests": 1,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.0,
+      "error_rate": 0.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 0.0,
+      "bottlenecks": []
+    },
+    "adversarial-detector": {
+      "total_requests": 3,
+      "success_rate": 0.0,
+      "avg_response_time_ms": 0.0,
+      "p95_response_time_ms": 0.0,
+      "throughput_rps": 0.0,
+      "error_rate": 0.0,
+      "peak_concurrent_requests": 1,
+      "avg_concurrent_requests": 0.0,
+      "bottlenecks": []
+    }
+  },
+  "user_distribution": {
+    "total_users": 100,
+    "users_with_jobs": 25,
+    "users_idle": 75,
+    "avg_jobs_per_active_user": 1.0
+  },
+  "performance_evaluation": {
+    "avg_response_time": {
+      "value": 0.23333333333333334,
+      "threshold": 3000,
+      "passed": true
+    },
+    "p95_response_time": {
+      "value": 1.0,
+      "threshold": 8000,
+      "passed": "True"
+    },
+    "success_rate": {
+      "value": 0.0,
+      "threshold": 0.95,
+      "passed": false
+    },
+    "throughput": {
+      "value": 0.6407128993385132,
+      "threshold": 15,
+      "passed": false
+    }
+  },
+  "overall_result": "FAILED",
+  "bottlenecks_detected": [
+    {
+      "timestamp": "2025-07-27 11:33:10.751562",
+      "type": "ai_system_bottleneck",
+      "ai_system": "intelligent-intake",
+      "severity": "medium",
+      "description": "Performance issues detected in intelligent-intake under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0,
+        "error_rate": 1.0,
+        "throughput_rps": 0.22531205041914082,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.2 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for intelligent-intake; Scale intelligent-intake horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:19.357823",
+      "type": "ai_system_bottleneck",
+      "ai_system": "intelligent-intake",
+      "severity": "medium",
+      "description": "Performance issues detected in intelligent-intake under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0,
+        "error_rate": 1.0,
+        "throughput_rps": 0.1948166939829461,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.2 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for intelligent-intake; Scale intelligent-intake horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:23.672113",
+      "type": "ai_system_bottleneck",
+      "ai_system": "intelligent-intake",
+      "severity": "medium",
+      "description": "Performance issues detected in intelligent-intake under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0,
+        "error_rate": 1.0,
+        "throughput_rps": 0.19935936798249682,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.2 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for intelligent-intake; Scale intelligent-intake horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:24.866928",
+      "type": "ai_system_bottleneck",
+      "ai_system": "viral-intelligence",
+      "severity": "medium",
+      "description": "Performance issues detected in viral-intelligence under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0.2,
+        "error_rate": 1.0,
+        "throughput_rps": 0.18648972987813392,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.2 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for viral-intelligence; Scale viral-intelligence horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:34.933884",
+      "type": "ai_system_bottleneck",
+      "ai_system": "trend-forecasting",
+      "severity": "medium",
+      "description": "Performance issues detected in trend-forecasting under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0.2,
+        "error_rate": 1.0,
+        "throughput_rps": 0.06520149372044598,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for trend-forecasting; Scale trend-forecasting horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:37.562214",
+      "type": "ai_system_bottleneck",
+      "ai_system": "platform-intelligence",
+      "severity": "medium",
+      "description": "Performance issues detected in platform-intelligence under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0.6,
+        "error_rate": 1.0,
+        "throughput_rps": 0.06707281745815037,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for platform-intelligence; Scale platform-intelligence horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:42.656339",
+      "type": "ai_system_bottleneck",
+      "ai_system": "intelligent-intake",
+      "severity": "medium",
+      "description": "Performance issues detected in intelligent-intake under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0,
+        "error_rate": 1.0,
+        "throughput_rps": 0.14788322850943209,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for intelligent-intake; Scale intelligent-intake horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:42.921580",
+      "type": "ai_system_bottleneck",
+      "ai_system": "intelligent-intake",
+      "severity": "medium",
+      "description": "Performance issues detected in intelligent-intake under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0,
+        "error_rate": 1.0,
+        "throughput_rps": 0.1655567131756264,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.2 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for intelligent-intake; Scale intelligent-intake horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:43.352996",
+      "type": "ai_system_bottleneck",
+      "ai_system": "trend-forecasting",
+      "severity": "medium",
+      "description": "Performance issues detected in trend-forecasting under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0.16666666666666666,
+        "error_rate": 1.0,
+        "throughput_rps": 0.07050150114114563,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for trend-forecasting; Scale trend-forecasting horizontally to handle 100+ concurrent users"
+    },
+    {
+      "timestamp": "2025-07-27 11:33:46.334506",
+      "type": "ai_system_bottleneck",
+      "ai_system": "face-emotion",
+      "severity": "medium",
+      "description": "Performance issues detected in face-emotion under intensive load",
+      "metrics": {
+        "avg_response_time_ms": 0,
+        "error_rate": 1.0,
+        "throughput_rps": 0.09081155400039399,
+        "peak_concurrent": 1
+      },
+      "bottlenecks": [
+        "High error rate: 100.00%",
+        "Low throughput: 0.1 RPS"
+      ],
+      "recommendation": "Implement robust error handling and circuit breakers for face-emotion; Scale face-emotion horizontally to handle 100+ concurrent users"
+    }
+  ],
+  "optimization_recommendations": [
+    "Consider better job distribution among users to maximize resource utilization",
+    "Implement connection pooling optimization for 100+ concurrent users",
+    "Consider implementing user session caching to reduce overhead",
+    "Optimize database connection pooling for high user concurrency",
+    "Implement intelligent request routing based on current system load",
+    "Consider implementing user request prioritization based on job complexity",
+    "Optimize AI model serving for batch inference with high user load",
+    "Implement circuit breakers to prevent cascade failures under load",
+    "Consider implementing adaptive rate limiting per user",
+    "Optimize resource allocation for mixed user activity patterns",
+    "Implement comprehensive monitoring for user experience under load"
+  ],
+  "database_path": "/Users/hudsonmolthan/Documents/GitHub/Auriel AI - Repositories/auriel-ai-mvp-mvp/tests/load_testing/intensive_load_test_results.db",
+  "test_efficiency": {
+    "requests_per_job": 4.8,
+    "requests_per_user": 1.2,
+    "utilization_rate": 0.25
+  }
+}

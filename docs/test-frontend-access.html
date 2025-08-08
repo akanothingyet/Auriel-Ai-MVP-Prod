@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Frontend Access Test</title>
+</head>
+<body>
+    <h1>Testing Frontend Access</h1>
+    <p>Checking frontend availability on different ports...</p>
+    
+    <h2>Port Status:</h2>
+    <ul>
+        <li>Port 3000: <span id="port3000">Checking...</span></li>
+        <li>Port 3008: <span id="port3008">Checking...</span></li>
+    </ul>
+    
+    <script>
+        // Test port 3000
+        fetch('http://localhost:3000/')
+            .then(response => {
+                document.getElementById('port3000').textContent = `✅ Accessible (Status: ${response.status})`;
+            })
+            .catch(error => {
+                document.getElementById('port3000').textContent = '❌ Not accessible - ' + error.message;
+            });
+            
+        // Test port 3008
+        fetch('http://localhost:3008/')
+            .then(response => {
+                document.getElementById('port3008').textContent = `✅ Accessible (Status: ${response.status})`;
+            })
+            .catch(error => {
+                document.getElementById('port3008').textContent = '❌ Not accessible - ' + error.message;
+            });
+    </script>
+</body>
+</html>

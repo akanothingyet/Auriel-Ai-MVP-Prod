@@ -1,0 +1,1 @@
+Analyze the task "$ARGUMENTS" and recommend the optimal Claude model. The model-selection-optimizer will assess complexity and return whether to use Opus 4 (for planning/complex tasks) or Sonnet 4 (default for implementation).

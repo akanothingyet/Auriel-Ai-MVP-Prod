@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Content Creation Assistant - Auriel AI</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* Auriel AI Violet Theme Variables */
+        :root {
+            --violet-50: 245 100% 98%;
+            --violet-100: 244 100% 95%;
+            --violet-200: 244 100% 89%;
+            --violet-300: 244 100% 82%;
+            --violet-400: 244 100% 71%;
+            --violet-500: 262.1 83.3% 57.8%;
+            --violet-600: 262.1 83.3% 47.8%;
+            --violet-700: 262.1 83.3% 37.8%;
+            --violet-800: 262.1 83.3% 27.8%;
+            --violet-900: 262.1 83.3% 17.8%;
+            
+            --critical-purple: 268 100% 70%;
+            --critical-purple-dark: 268 100% 60%;
+            --critical-purple-light: 268 100% 85%;
+            
+            --chart-1: 262.1 83.3% 57.8%;
+            --chart-2: 270 95% 75%;
+            --chart-3: 252 95% 75%;
+            --chart-4: 280 95% 75%;
+            --chart-5: 242 95% 75%;
+            
+            /* Dark theme */
+            --neutral-950: 0 0% 4%;
+            --neutral-850: 0 0% 12%;
+            --neutral-800: 0 0% 16%;
+            --neutral-700: 0 0% 26%;
+            --neutral-600: 0 0% 36%;
+            --neutral-400: 0 0% 64%;
+            --neutral-200: 0 0% 84%;
+            --neutral-50: 0 0% 98%;
+            
+            --success-500: 142 76% 36%;
+            --danger-500: 0 84% 60%;
+            --warning-500: 38 92% 50%;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: hsl(var(--neutral-950));
+            color: hsl(var(--neutral-50));
+            line-height: 1.5;
+            overflow-x: hidden;
+        }
+        
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: 100vh;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            background-color: hsl(var(--neutral-850));
+            border-right: 1px solid hsl(var(--neutral-700));
+            padding: 24px;
+            overflow-y: auto;
+        }
+        
+        .sidebar-header {
+            margin-bottom: 32px;
+        }
+        
+        .sidebar-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .sidebar-subtitle {
+            font-size: 14px;
+            color: hsl(var(--neutral-400));
+        }
+        
+        .sidebar-nav {
+            list-style: none;
+        }
+        
+        .nav-item {
+            margin-bottom: 8px;
+        }
+        
+        .nav-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: hsl(var(--neutral-200));
+            text-decoration: none;
+            border-radius: 8px;
+            transition: all 150ms ease-out;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .nav-link:hover, .nav-link.active {
+            background-color: hsl(var(--violet-500) / 0.1);
+            color: hsl(var(--violet-400));
+        }
+        
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+            color: currentColor;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding: 24px 32px;
+            overflow-y: auto;
+            max-height: 100vh;
+        }
+        
+        .content-header {
+            margin-bottom: 32px;
+        }
+        
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, hsl(var(--violet-400)), hsl(var(--violet-600)));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .page-description {
+            font-size: 16px;
+            color: hsl(var(--neutral-400));
+        }
+        
+        /* Tab System */
+        .tab-container {
+            margin-bottom: 32px;
+        }
+        
+        .tab-nav {
+            display: flex;
+            gap: 4px;
+            background-color: hsl(var(--neutral-800));
+            padding: 4px;
+            border-radius: 12px;
+            margin-bottom: 24px;
+        }
+        
+        .tab-btn {
+            flex: 1;
+            padding: 12px 16px;
+            background: none;
+            border: none;
+            color: hsl(var(--neutral-400));
+            font-size: 14px;
+            font-weight: 500;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+        }
+        
+        .tab-btn.active {
+            background-color: hsl(var(--violet-500));
+            color: white;
+        }
+        
+        .tab-btn:hover:not(.active) {
+            background-color: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Cards */
+        .card {
+            background-color: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .card-icon {
+            width: 20px;
+            height: 20px;
+            color: hsl(var(--violet-400));
+        }
+        
+        /* Forms */
+        .form-group {
+            margin-bottom: 24px;
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: hsl(var(--neutral-200));
+            margin-bottom: 8px;
+        }
+        
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 12px 16px;
+            background-color: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-600));
+            border-radius: 8px;
+            color: hsl(var(--neutral-50));
+            font-size: 14px;
+            transition: all 150ms ease-out;
+        }
+        
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: hsl(var(--violet-500));
+            box-shadow: 0 0 0 3px hsl(var(--violet-500) / 0.1);
+        }
+        
+        .form-textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, hsl(var(--violet-500)), hsl(var(--violet-600)));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, hsl(var(--violet-600)), hsl(var(--violet-700)));
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background-color: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+            border: 1px solid hsl(var(--neutral-600));
+        }
+        
+        .btn-secondary:hover {
+            background-color: hsl(var(--neutral-600));
+            color: hsl(var(--neutral-50));
+        }
+        
+        .btn-success {
+            background-color: hsl(var(--success-500));
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background-color: hsl(var(--success-500) / 0.9);
+        }
+        
+        /* Generated Content Display */
+        .generated-content {
+            background-color: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-600));
+            border-radius: 8px;
+            padding: 20px;
+            margin: 16px 0;
+        }
+        
+        .content-preview {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 16px;
+        }
+        
+        .content-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid hsl(var(--neutral-700));
+        }
+        
+        .metric {
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+            display: block;
+        }
+        
+        .metric-label {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Alternatives */
+        .alternatives-container {
+            margin-top: 24px;
+        }
+        
+        .alternative-item {
+            background-color: hsl(var(--neutral-800) / 0.5);
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+        
+        .alternative-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        
+        .alternative-title {
+            font-size: 14px;
+            font-weight: 500;
+            color: hsl(var(--neutral-200));
+        }
+        
+        .use-alternative {
+            font-size: 12px;
+            padding: 6px 12px;
+        }
+        
+        /* Progress Indicators */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: hsl(var(--neutral-700));
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+            border-radius: 4px;
+            transition: width 300ms ease-out;
+        }
+        
+        /* Loading States */
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid hsl(var(--neutral-600));
+            border-top: 3px solid hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: hsl(var(--neutral-200));
+            margin-top: 16px;
+            text-align: center;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                position: fixed;
+                top: 0;
+                left: -280px;
+                width: 280px;
+                height: 100vh;
+                z-index: 100;
+                transition: transform 300ms ease-out;
+            }
+            
+            .sidebar.open {
+                transform: translateX(280px);
+            }
+            
+            .mobile-nav-toggle {
+                position: fixed;
+                top: 20px;
+                left: 20px;
+                z-index: 101;
+                background-color: hsl(var(--violet-500));
+                border: none;
+                padding: 12px;
+                border-radius: 8px;
+                cursor: pointer;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 16px;
+            }
+            
+            .content-metrics {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+        
+        /* Platform-specific styling */
+        .platform-indicator {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        
+        .platform-tiktok {
+            background-color: hsl(var(--chart-2) / 0.2);
+            color: hsl(var(--chart-2));
+        }
+        
+        .platform-instagram {
+            background-color: hsl(var(--chart-3) / 0.2);
+            color: hsl(var(--chart-3));
+        }
+        
+        .platform-youtube {
+            background-color: hsl(var(--chart-4) / 0.2);
+            color: hsl(var(--chart-4));
+        }
+        
+        .platform-twitter {
+            background-color: hsl(var(--chart-5) / 0.2);
+            color: hsl(var(--chart-5));
+        }
+        
+        /* Improvement suggestions */
+        .suggestions-list {
+            list-style: none;
+            margin-top: 16px;
+        }
+        
+        .suggestion-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            padding: 8px;
+            margin-bottom: 8px;
+            background-color: hsl(var(--warning-500) / 0.1);
+            border-left: 3px solid hsl(var(--warning-500));
+            border-radius: 4px;
+        }
+        
+        .suggestion-icon {
+            color: hsl(var(--warning-500));
+            margin-top: 2px;
+        }
+        
+        .suggestion-text {
+            color: hsl(var(--neutral-200));
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Mobile nav toggle -->
+    <button class="mobile-nav-toggle" id="mobileNavToggle" style="display: none;">
+        <i data-lucide="menu" style="width: 20px; height: 20px; color: white;"></i>
+    </button>
+
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h1 class="sidebar-title">
+                    <i data-lucide="sparkles"></i>
+                    AI Content Creator
+                </h1>
+                <p class="sidebar-subtitle">Beyond editing - create original content</p>
+            </div>
+            
+            <nav>
+                <ul class="sidebar-nav">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link active" data-tab="script-generator">
+                            <i data-lucide="file-text" class="nav-icon"></i>
+                            Script Generator
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="broll-suggestions">
+                            <i data-lucide="video" class="nav-icon"></i>
+                            B-Roll Suggestions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="creative-transitions">
+                            <i data-lucide="shuffle" class="nav-icon"></i>
+                            Creative Transitions
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="voiceover-optimization">
+                            <i data-lucide="mic" class="nav-icon"></i>
+                            Voice-over Scripts
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="content-gap-filling">
+                            <i data-lucide="zap" class="nav-icon"></i>
+                            Gap Filling
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link" data-tab="analytics">
+                            <i data-lucide="bar-chart-3" class="nav-icon"></i>
+                            Analytics
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="content-header">
+                <h1 class="page-title">AI Content Creation Assistant</h1>
+                <p class="page-description">Generate original content with advanced AI assistance</p>
+            </div>
+            
+            <!-- Script Generator Tab -->
+            <div class="tab-content active" id="script-generator">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="edit-3" class="card-icon"></i>
+                            Script Generation Engine
+                        </h3>
+                    </div>
+                    
+                    <form id="scriptGeneratorForm">
+                        <div class="form-group">
+                            <label class="form-label">Topic/Theme</label>
+                            <input type="text" class="form-input" id="scriptTopic" placeholder="Enter your content topic" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Additional Context</label>
+                            <textarea class="form-textarea" id="scriptContext" placeholder="Provide any additional context, background, or specific points to cover"></textarea>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">Platform</label>
+                                <select class="form-select" id="scriptPlatform" required>
+                                    <option value="tiktok">TikTok</option>
+                                    <option value="instagram">Instagram</option>
+                                    <option value="youtube">YouTube</option>
+                                    <option value="twitter">Twitter</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Content Type</label>
+                                <select class="form-select" id="scriptContentType" required>
+                                    <option value="educational">Educational</option>
+                                    <option value="entertainment">Entertainment</option>
+                                    <option value="storytelling">Storytelling</option>
+                                    <option value="promotional">Promotional</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Tone</label>
+                                <select class="form-select" id="scriptTone" required>
+                                    <option value="casual">Casual</option>
+                                    <option value="professional">Professional</option>
+                                    <option value="energetic">Energetic</option>
+                                    <option value="conversational">Conversational</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Duration (seconds)</label>
+                                <input type="number" class="form-input" id="scriptDuration" min="15" max="300" value="60" required>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="wand-2"></i>
+                            Generate Script
+                        </button>
+                    </form>
+                    
+                    <!-- Generated Script Display -->
+                    <div id="scriptResults" style="display: none;">
+                        <h4 style="margin-top: 32px; margin-bottom: 16px; color: hsl(var(--violet-400));">Generated Script</h4>
+                        <div class="generated-content">
+                            <div class="platform-indicator" id="resultPlatform"></div>
+                            <div class="content-preview" id="scriptContent"></div>
+                            
+                            <div class="content-metrics">
+                                <div class="metric">
+                                    <span class="metric-value" id="wordCount">--</span>
+                                    <span class="metric-label">Words</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-value" id="estimatedDuration">--</span>
+                                    <span class="metric-label">Est. Duration</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-value" id="readabilityScore">--</span>
+                                    <span class="metric-label">Readability</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-value" id="engagementScore">--</span>
+                                    <span class="metric-label">Engagement</span>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group" style="margin-top: 16px;">
+                                <button class="btn btn-success" id="useScript">
+                                    <i data-lucide="check"></i>
+                                    Use This Script
+                                </button>
+                                <button class="btn btn-secondary" id="regenerateScript">
+                                    <i data-lucide="refresh-cw"></i>
+                                    Regenerate
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Improvement Suggestions -->
+                        <div id="improvementSuggestions" style="margin-top: 24px;">
+                            <h5 style="color: hsl(var(--neutral-200)); margin-bottom: 12px;">Improvement Suggestions</h5>
+                            <ul class="suggestions-list" id="suggestionsList"></ul>
+                        </div>
+                        
+                        <!-- Alternative Versions -->
+                        <div class="alternatives-container" id="alternativeVersions" style="display: none;">
+                            <h5 style="color: hsl(var(--neutral-200)); margin-bottom: 16px;">Alternative Versions</h5>
+                            <div id="alternativesList"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- B-Roll Suggestions Tab -->
+            <div class="tab-content" id="broll-suggestions">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="camera" class="card-icon"></i>
+                            B-Roll Suggestion System
+                        </h3>
+                    </div>
+                    
+                    <form id="brollForm">
+                        <div class="form-group">
+                            <label class="form-label">Content Context</label>
+                            <textarea class="form-textarea" id="brollContext" placeholder="Describe your content and what kind of B-roll shots you need" required></textarea>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">Video Style</label>
+                                <select class="form-select" id="brollStyle">
+                                    <option value="dynamic">Dynamic</option>
+                                    <option value="cinematic">Cinematic</option>
+                                    <option value="casual">Casual</option>
+                                    <option value="professional">Professional</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Content Duration</label>
+                                <input type="number" class="form-input" id="brollDuration" min="30" max="600" value="60">
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="camera"></i>
+                            Generate B-Roll Plan
+                        </button>
+                    </form>
+                    
+                    <div id="brollResults" style="display: none;">
+                        <h4 style="margin-top: 32px; margin-bottom: 16px; color: hsl(var(--violet-400));">B-Roll Shooting Plan</h4>
+                        <div class="generated-content">
+                            <div id="brollPlan"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Creative Transitions Tab -->
+            <div class="tab-content" id="creative-transitions">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="arrow-right-left" class="card-icon"></i>
+                            Creative Transition Generator
+                        </h3>
+                    </div>
+                    
+                    <form id="transitionForm">
+                        <div class="form-group">
+                            <label class="form-label">Content Before Transition</label>
+                            <textarea class="form-textarea" id="contentBefore" placeholder="Describe what happens before the transition" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Content After Transition</label>
+                            <textarea class="form-textarea" id="contentAfter" placeholder="Describe what happens after the transition" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Transition Style</label>
+                            <select class="form-select" id="transitionStyle">
+                                <option value="narrative_bridge">Narrative Bridge</option>
+                                <option value="visual_metaphor">Visual Metaphor</option>
+                                <option value="question_hook">Question Hook</option>
+                                <option value="callback_reference">Callback Reference</option>
+                                <option value="emotional_pivot">Emotional Pivot</option>
+                                <option value="time_jump">Time Jump</option>
+                                <option value="perspective_shift">Perspective Shift</option>
+                                <option value="tension_builder">Tension Builder</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="shuffle"></i>
+                            Generate Transitions
+                        </button>
+                    </form>
+                    
+                    <div id="transitionResults" style="display: none;">
+                        <h4 style="margin-top: 32px; margin-bottom: 16px; color: hsl(var(--violet-400));">Creative Transitions</h4>
+                        <div id="transitionList"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Voice-over Optimization Tab -->
+            <div class="tab-content" id="voiceover-optimization">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="volume-2" class="card-icon"></i>
+                            Voice-over Script Optimization
+                        </h3>
+                    </div>
+                    
+                    <form id="voiceoverForm">
+                        <div class="form-group">
+                            <label class="form-label">Script Content</label>
+                            <textarea class="form-textarea" id="voiceoverScript" placeholder="Enter your script that needs voice-over optimization" required></textarea>
+                        </div>
+                        
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 16px;">
+                            <div class="form-group">
+                                <label class="form-label">Speaking Pace</label>
+                                <select class="form-select" id="speakingPace">
+                                    <option value="slow">Slow (120 WPM)</option>
+                                    <option value="medium" selected>Medium (150 WPM)</option>
+                                    <option value="fast">Fast (180 WPM)</option>
+                                </select>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label class="form-label">Voice Style</label>
+                                <select class="form-select" id="voiceStyle">
+                                    <option value="conversational">Conversational</option>
+                                    <option value="authoritative">Authoritative</option>
+                                    <option value="friendly">Friendly</option>
+                                    <option value="energetic">Energetic</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="mic"></i>
+                            Optimize for Voice-over
+                        </button>
+                    </form>
+                    
+                    <div id="voiceoverResults" style="display: none;">
+                        <h4 style="margin-top: 32px; margin-bottom: 16px; color: hsl(var(--violet-400));">Optimized Voice-over Script</h4>
+                        <div class="generated-content">
+                            <div id="optimizedScript"></div>
+                            <div class="content-metrics">
+                                <div class="metric">
+                                    <span class="metric-value" id="voReadingTime">--</span>
+                                    <span class="metric-label">Reading Time</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-value" id="voPausePoints">--</span>
+                                    <span class="metric-label">Pause Points</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="metric-value" id="voEmphasisPoints">--</span>
+                                    <span class="metric-label">Emphasis Points</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Content Gap Filling Tab -->
+            <div class="tab-content" id="content-gap-filling">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="puzzle" class="card-icon"></i>
+                            Content Gap Filling Assistant
+                        </h3>
+                    </div>
+                    
+                    <form id="gapFillingForm">
+                        <div class="form-group">
+                            <label class="form-label">Existing Content</label>
+                            <textarea class="form-textarea" id="existingContent" placeholder="Paste your existing content here" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Missing Segments Description</label>
+                            <textarea class="form-textarea" id="missingSegments" placeholder="Describe what's missing or where you need content gaps filled" required></textarea>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Gap Filling Strategy</label>
+                            <select class="form-select" id="gapStrategy">
+                                <option value="narrative_bridge">Narrative Bridge</option>
+                                <option value="explanatory_content">Explanatory Content</option>
+                                <option value="transitional_elements">Transitional Elements</option>
+                                <option value="supporting_examples">Supporting Examples</option>
+                                <option value="emotional_connection">Emotional Connection</option>
+                            </select>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary">
+                            <i data-lucide="zap"></i>
+                            Fill Content Gaps
+                        </button>
+                    </form>
+                    
+                    <div id="gapFillingResults" style="display: none;">
+                        <h4 style="margin-top: 32px; margin-bottom: 16px; color: hsl(var(--violet-400));">Gap Filling Solutions</h4>
+                        <div id="gapSolutions"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Analytics Tab -->
+            <div class="tab-content" id="analytics">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i data-lucide="trending-up" class="card-icon"></i>
+                            Content Creation Analytics
+                        </h3>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 24px; margin-bottom: 32px;">
+                        <div class="metric-card card" style="text-align: center; background: linear-gradient(135deg, hsl(var(--violet-500) / 0.1), hsl(var(--violet-600) / 0.1));">
+                            <div class="metric-value" style="font-size: 32px; color: hsl(var(--violet-400));">247</div>
+                            <div class="metric-label" style="font-size: 14px;">Scripts Generated</div>
+                        </div>
+                        
+                        <div class="metric-card card" style="text-align: center; background: linear-gradient(135deg, hsl(var(--chart-2) / 0.1), hsl(var(--chart-3) / 0.1));">
+                            <div class="metric-value" style="font-size: 32px; color: hsl(var(--chart-2));">156</div>
+                            <div class="metric-label" style="font-size: 14px;">B-Roll Plans Created</div>
+                        </div>
+                        
+                        <div class="metric-card card" style="text-align: center; background: linear-gradient(135deg, hsl(var(--chart-4) / 0.1), hsl(var(--chart-5) / 0.1));">
+                            <div class="metric-value" style="font-size: 32px; color: hsl(var(--chart-4));">89</div>
+                            <div class="metric-label" style="font-size: 14px;">Creative Transitions</div>
+                        </div>
+                        
+                        <div class="metric-card card" style="text-align: center; background: linear-gradient(135deg, hsl(var(--success-500) / 0.1), hsl(var(--warning-500) / 0.1));">
+                            <div class="metric-value" style="font-size: 32px; color: hsl(var(--success-500));">94.2%</div>
+                            <div class="metric-label" style="font-size: 14px;">Success Rate</div>
+                        </div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 24px;">
+                        <div class="card">
+                            <h4 style="margin-bottom: 16px; color: hsl(var(--neutral-200));">Content Type Distribution</h4>
+                            <canvas id="contentTypeChart" style="max-height: 300px;"></canvas>
+                        </div>
+                        
+                        <div class="card">
+                            <h4 style="margin-bottom: 16px; color: hsl(var(--neutral-200));">Platform Usage</h4>
+                            <canvas id="platformChart" style="max-height: 300px;"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div>
+            <div class="loading-spinner"></div>
+            <div class="loading-text" id="loadingText">Generating content...</div>
+        </div>
+    </div>
+
+    <script src="content_creation_dashboard.js"></script>
+</body>
+</html>

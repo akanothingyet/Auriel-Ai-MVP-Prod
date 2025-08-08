@@ -1,0 +1,70 @@
+#!/bin/bash
+# Git hook to run tests before push
+
+# Color codes
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+NC='\033[0m'
+
+echo -e "${YELLOW}Running pre-push checks...${NC}"
+
+# Check if virtual environment exists
+if [ ! -d "venv" ]; then
+    echo -e "${RED}❌ Virtual environment not found!${NC}"
+    echo "Please run: python -m venv venv && source venv/bin/activate && pip install -r requirements-dev.txt"
+    exit 1
+fi
+
+# Activate virtual environment
+source venv/bin/activate
+
+# Run security audit
+echo -e "${YELLOW}Running security audit...${NC}"
+python scripts/security/security_audit.py
+if [ $? -ne 0 ]; then
+    echo -e "${RED}❌ Security audit failed!${NC}"
+    echo "Please fix security issues before pushing"
+    exit 1
+fi
+
+# Run linting
+echo -e "${YELLOW}Running code quality checks...${NC}"
+
+# Check if black is installed
+if command -v black &> /dev/null; then
+    black --check src/python
+    if [ $? -ne 0 ]; then
+        echo -e "${RED}❌ Black formatting check failed!${NC}"
+        echo "Run: black src/python"
+        exit 1
+    fi
+else
+    echo -e "${YELLOW}⚠️  Black not found, skipping formatting check${NC}"
+fi
+
+# Check if isort is installed
+if command -v isort &> /dev/null; then
+    isort --check-only src/python
+    if [ $? -ne 0 ]; then
+        echo -e "${RED}❌ Import sorting check failed!${NC}"
+        echo "Run: isort src/python"
+        exit 1
+    fi
+else
+    echo -e "${YELLOW}⚠️  isort not found, skipping import check${NC}"
+fi
+
+# Check if flake8 is installed
+if command -v flake8 &> /dev/null; then
+    flake8 src/python
+    if [ $? -ne 0 ]; then
+        echo -e "${RED}❌ Flake8 linting failed!${NC}"
+        exit 1
+    fi
+else
+    echo -e "${YELLOW}⚠️  flake8 not found, skipping linting${NC}"
+fi
+
+echo -e "${GREEN}✅ All pre-push checks passed!${NC}"
+exit 0

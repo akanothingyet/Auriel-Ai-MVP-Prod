@@ -1,0 +1,27 @@
+{
+  "name": "batch-monitor-dashboard",
+  "version": "1.0.0",
+  "description": "Real-time batch processing monitoring dashboard for Directus - provides live progress tracking and management controls",
+  "keywords": [
+    "directus",
+    "extension",
+    "module",
+    "batch",
+    "monitoring",
+    "dashboard",
+    "websocket",
+    "realtime"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "module",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^11.0.0"
+  },
+  "dependencies": {
+    "vue": "^3.0.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

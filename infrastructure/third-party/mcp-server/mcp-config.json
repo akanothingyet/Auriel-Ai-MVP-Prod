@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "auriel-ai-unified": {
+      "command": "node",
+      "args": ["/Users/hudsonmolthan/Documents/GitHub/Auriel AI - Repositories/auriel-ai-mvp-mvp/mcp-server/server-unified.js"],
+      "description": "Unified Auriel AI MCP Server with PostgreSQL and Supabase"
+    },
+    "auriel-ai-docker": {
+      "command": "docker",
+      "args": ["exec", "-i", "auriel-mcp-server", "node", "/app/server-unified.js"],
+      "description": "Auriel AI MCP Server running in Docker"
+    }
+  }
+}

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Story Arc Visualization Timeline - Auriel AI</title>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="story_arc_timeline.css">
+</head>
+<body class="timeline-container">
+    <!-- Header -->
+    <header class="timeline-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <h1 class="timeline-title">Story Arc Intelligence</h1>
+                <span class="subtitle">Narrative Structure Analysis</span>
+            </div>
+            
+            <div class="header-controls">
+                <button class="control-btn" id="uploadBtn">
+                    <i data-lucide="upload"></i>
+                    Upload Video
+                </button>
+                
+                <button class="control-btn" id="analyzeBtn" disabled>
+                    <i data-lucide="play"></i>
+                    Analyze Story
+                </button>
+                
+                <button class="control-btn violet-primary" id="exportBtn" disabled>
+                    <i data-lucide="download"></i>
+                    Export Insights
+                </button>
+                
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Ready</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="timeline-main">
+        <!-- Left Panel - Video Player & Timeline -->
+        <section class="video-panel">
+            <div class="video-container">
+                <video id="videoPlayer" class="video-player" controls>
+                    Your browser does not support the video tag.
+                </video>
+                
+                <!-- Timeline Overlay -->
+                <div class="timeline-overlay" id="timelineOverlay">
+                    <canvas id="arcVisualization" class="arc-canvas"></canvas>
+                </div>
+            </div>
+            
+            <!-- Timeline Controls -->
+            <div class="timeline-controls">
+                <div class="timeline-scrubber" id="timelineScrubber">
+                    <div class="scrubber-track">
+                        <div class="scrubber-progress" id="scrubberProgress"></div>
+                        <div class="scrubber-handle" id="scrubberHandle"></div>
+                    </div>
+                    
+                    <!-- Story Markers -->
+                    <div class="story-markers" id="storyMarkers"></div>
+                </div>
+                
+                <div class="timeline-info">
+                    <span class="current-time" id="currentTime">00:00</span>
+                    <span class="separator">/</span>
+                    <span class="total-time" id="totalTime">00:00</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel - Analysis Results -->
+        <section class="analysis-panel">
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" data-tab="overview">
+                    <i data-lucide="layout-dashboard"></i>
+                    Overview
+                </button>
+                <button class="tab-btn" data-tab="arc-details">
+                    <i data-lucide="trending-up"></i>
+                    Arc Details
+                </button>
+                <button class="tab-btn" data-tab="key-moments">
+                    <i data-lucide="zap"></i>
+                    Key Moments
+                </button>
+                <button class="tab-btn" data-tab="suggestions">
+                    <i data-lucide="lightbulb"></i>
+                    Suggestions
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- Overview Tab -->
+                <div class="tab-panel active" id="overview-tab">
+                    <div class="metrics-grid">
+                        <div class="metric-card violet-gradient">
+                            <div class="metric-icon">
+                                <i data-lucide="activity"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h3>Story Type</h3>
+                                <p class="metric-value" id="storyType">--</p>
+                                <span class="metric-label">Arc Pattern</span>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i data-lucide="target"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h3>Coherence</h3>
+                                <p class="metric-value" id="coherenceScore">--%</p>
+                                <span class="metric-label">Narrative Flow</span>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i data-lucide="trending-up"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h3>Engagement</h3>
+                                <p class="metric-value" id="engagementScore">--%</p>
+                                <span class="metric-label">Predicted</span>
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <div class="metric-icon">
+                                <i data-lucide="star"></i>
+                            </div>
+                            <div class="metric-content">
+                                <h3>Resolution</h3>
+                                <p class="metric-value" id="resolutionScore">--%</p>
+                                <span class="metric-label">Satisfaction</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Tension Curve Chart -->
+                    <div class="chart-container">
+                        <h3 class="section-title">Narrative Tension Curve</h3>
+                        <canvas id="tensionChart" class="analysis-chart"></canvas>
+                    </div>
+                    
+                    <!-- Story Elements Timeline -->
+                    <div class="elements-timeline">
+                        <h3 class="section-title">Story Elements</h3>
+                        <div class="elements-track" id="elementsTrack">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Arc Details Tab -->
+                <div class="tab-panel" id="arc-details-tab">
+                    <div class="arc-analysis">
+                        <h3 class="section-title">Story Arc Analysis</h3>
+                        
+                        <div class="arc-type-display">
+                            <div class="arc-icon">
+                                <i data-lucide="trending-up"></i>
+                            </div>
+                            <div class="arc-info">
+                                <h4 id="arcTypeName">--</h4>
+                                <p id="arcDescription">--</p>
+                            </div>
+                        </div>
+                        
+                        <div class="arc-phases">
+                            <h4>Narrative Phases</h4>
+                            <div class="phase-list" id="phaseList">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <div class="arc-metrics">
+                            <h4>Arc Quality Metrics</h4>
+                            <div class="quality-bars">
+                                <div class="quality-item">
+                                    <span>Setup Quality</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill violet-bg" id="setupQuality"></div>
+                                    </div>
+                                </div>
+                                <div class="quality-item">
+                                    <span>Conflict Development</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill violet-bg" id="conflictQuality"></div>
+                                    </div>
+                                </div>
+                                <div class="quality-item">
+                                    <span>Climax Impact</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill violet-bg" id="climaxQuality"></div>
+                                    </div>
+                                </div>
+                                <div class="quality-item">
+                                    <span>Resolution Satisfaction</span>
+                                    <div class="progress-bar">
+                                        <div class="progress-fill violet-bg" id="resolutionQuality"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Key Moments Tab -->
+                <div class="tab-panel" id="key-moments-tab">
+                    <div class="moments-analysis">
+                        <h3 class="section-title">Key Story Moments</h3>
+                        
+                        <div class="moments-list" id="momentsList">
+                            <!-- Populated dynamically -->
+                        </div>
+                        
+                        <div class="clip-suggestions">
+                            <h4>Optimal Clip Points</h4>
+                            <div class="clips-grid" id="clipsGrid">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Suggestions Tab -->
+                <div class="tab-panel" id="suggestions-tab">
+                    <div class="suggestions-content">
+                        <h3 class="section-title">Improvement Suggestions</h3>
+                        
+                        <div class="suggestions-list" id="suggestionsList">
+                            <!-- Populated dynamically -->
+                        </div>
+                        
+                        <div class="competitive-advantages">
+                            <h4>Competitive Advantages</h4>
+                            <div class="advantages-list" id="advantagesList">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-spinner"></div>
+            <p class="loading-text">Analyzing narrative structure...</p>
+            <div class="loading-progress">
+                <div class="loading-bar" id="loadingBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="story_arc_timeline.js"></script>
+</body>
+</html>

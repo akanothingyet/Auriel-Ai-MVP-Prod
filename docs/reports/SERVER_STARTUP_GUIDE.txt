@@ -1,0 +1,81 @@
+================================================================
+                    AURIEL AI SERVER STARTUP GUIDE
+================================================================
+
+QUICK START (Recommended):
+1. Double-click "start.bat" 
+2. Wait for server to start
+3. Open browser to http://localhost:8000/upload
+
+================================================================
+
+ALTERNATIVE METHODS:
+
+Method 1 - Batch File (Easiest):
+  > start.bat
+
+Method 2 - Python Direct:
+  > python simple_server.py
+
+Method 3 - Python with uvicorn:
+  > python -m uvicorn simple_server:app --host 0.0.0.0 --port 8000 --reload
+
+Method 4 - Full Server (Advanced):
+  > python start_server.py
+
+================================================================
+
+TROUBLESHOOTING:
+
+Problem: "ERR_CONNECTION_REFUSED" when accessing localhost:8000
+Solution: 
+  1. Run stop_server.bat to clear port 8000
+  2. Run start.bat to start fresh
+
+Problem: "Port 8000 is already in use"
+Solution:
+  1. Run stop_server.bat
+  2. Wait 10 seconds  
+  3. Run start.bat again
+
+Problem: "Python is not recognized"
+Solution:
+  1. Install Python from https://python.org
+  2. Make sure "Add to PATH" is checked during installation
+
+Problem: Missing dependencies
+Solution:
+  The start.bat automatically installs dependencies, but you can also run:
+  > pip install fastapi uvicorn python-multipart jinja2
+
+================================================================
+
+URLS AFTER STARTUP:
+
+Main Interface:     http://localhost:8000
+Upload Page:        http://localhost:8000/upload
+API Documentation:  http://localhost:8000/docs
+Health Check:       http://localhost:8000/health
+Upload Status:      http://localhost:8000/uploads
+
+================================================================
+
+FILES OVERVIEW:
+
+start.bat           - One-click server startup (RECOMMENDED)
+stop_server.bat     - Stop any running servers
+simple_server.py    - Minimal working server
+start_server.py     - Full server with AI systems
+quick_start.py      - Alternative startup method
+
+================================================================
+
+SUPPORT:
+
+If you continue to have issues:
+1. Check that Python 3.7+ is installed
+2. Make sure no other service is using port 8000
+3. Try running: python simple_server.py directly
+4. Check the console output for specific error messages
+
+================================================================

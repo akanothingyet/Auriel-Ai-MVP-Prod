@@ -1,0 +1,1 @@
+Retrieve stored memories related to "$ARGUMENTS". The memory-manager will search through accumulated knowledge, patterns, and past decisions to provide relevant information.

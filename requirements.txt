@@ -1,0 +1,158 @@
+# Core dependencies for Auriel AI
+# Cross-platform requirements
+
+# System and platform utilities
+psutil>=5.9.0
+py-cpuinfo>=9.0.0
+
+# File and path handling
+pathlib2>=2.3.7; python_version < '3.4'
+
+# Networking and API
+requests>=2.31.0
+urllib3>=2.0.0
+
+# Data processing
+numpy>=1.24.0
+scipy>=1.10.0
+
+# Configuration and data formats
+pyyaml>=6.0
+toml>=0.10.2
+python-dotenv>=1.0.0
+
+# Logging and monitoring
+colorlog>=6.7.0
+tqdm>=4.65.0
+
+# Security and encryption
+cryptography>=41.0.0
+PyJWT>=2.8.0
+python-jose[cryptography]>=3.5.0
+
+# Optional credential storage
+keyring>=24.0.0
+
+# Process management
+supervisor>=4.2.5
+
+# Testing
+pytest>=7.4.0
+pytest-cov>=4.1.0
+pytest-mock>=3.11.0
+
+# Code quality
+black>=23.0.0
+flake8>=6.0.0
+mypy>=1.4.0
+pylint>=2.17.0
+
+# Documentation
+sphinx>=7.0.0
+sphinx-rtd-theme>=1.3.0
+
+# Web framework
+flask>=3.0.0
+flask-cors>=4.0.0
+werkzeug>=3.0.1
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.0.0
+
+# Database
+psycopg2-binary>=2.9.0
+redis>=4.5.0
+
+# ML and AI
+torch>=2.0.0
+torchvision>=0.15.0
+torchaudio>=2.0.0
+transformers>=4.30.0
+scikit-learn>=1.3.0
+opencv-python>=4.8.0
+faiss-cpu>=1.7.4
+sentence-transformers>=2.2.2
+tf-keras>=2.15.0  # Required for sentence-transformers compatibility
+
+# Additional AI/ML dependencies for 52 AI systems
+pillow>=10.0.0
+imageio>=2.31.0
+imageio-ffmpeg>=0.4.8
+librosa>=0.10.0
+soundfile>=0.12.0
+h5py>=3.9.0
+joblib>=1.3.0
+onnx>=1.14.0
+onnxruntime>=1.16.0
+statsmodels>=0.14.0
+pandas>=2.0.0
+matplotlib>=3.7.0
+seaborn>=0.12.0
+
+# Critical missing dependencies for AI systems
+praat-parselmouth>=0.4.3
+dlib>=19.24.0
+mediapipe>=0.10.0
+spacy>=3.6.0
+nltk>=3.8.0
+textblob>=0.17.0
+
+# Specific AI intelligence systems
+openai-whisper>=20230314
+insightface>=0.7.0
+deepface>=0.0.79
+prophet>=1.1.0
+xgboost>=1.7.0
+lightgbm>=3.3.0
+diffusers>=0.14.0
+accelerate>=0.16.0
+scenedetect[opencv]>=0.6.0
+mmaction2>=0.24.0
+demucs>=4.0.0
+pydub>=0.25.0
+noisereduce>=2.0.0
+nudenet>=2.0.0
+
+# Async and performance
+aiohttp>=3.8.0
+asyncio-throttle>=1.0.2
+
+# Video processing
+ffmpeg-python>=0.2.0
+moviepy>=1.0.3
+
+# Additional critical AI system dependencies
+ultralytics>=8.0.0  # For YOLO models
+cmake>=3.24.0  # Required for dlib compilation
+face-recognition>=1.3.0  # Face detection/recognition
+pytesseract>=0.3.10  # OCR capabilities
+easyocr>=1.7.0  # Alternative OCR engine
+# whisper-openai>=20231117  # Updated Whisper version - removed due to package not found
+torchaudio>=2.1.0  # Audio processing for PyTorch
+timm>=0.9.0  # Computer vision models
+detectron2>=0.6  # Object detection framework (optional)
+yolov5>=7.0.0  # YOLO v5 models
+supervision>=0.16.0  # Computer vision utilities
+
+# Additional ML utilities
+huggingface-hub>=0.17.0  # Model hub access
+accelerate>=0.24.0  # Training acceleration
+wandb>=0.16.0  # Experiment tracking (optional)
+tensorboard>=2.15.0  # Visualization
+plotly>=5.17.0  # Interactive plotting
+
+# Audio/Speech processing enhancements
+nemo-toolkit[all]>=1.22.0  # NVIDIA speech AI toolkit (optional)
+speechbrain>=0.5.16  # Speech processing toolkit
+pyaudio>=0.2.11  # Audio I/O
+webrtcvad>=2.0.10  # Voice activity detection
+
+# Computer vision enhancements
+albumentations>=1.3.0  # Image augmentation
+imgaug>=0.4.0  # Image augmentation alternative
+kornia>=0.7.0  # Differentiable computer vision
+open3d>=0.18.0  # 3D data processing (optional)
+
+# Async file operations for chunked upload
+aiofiles>=23.0.0
+aioredis>=2.0.0

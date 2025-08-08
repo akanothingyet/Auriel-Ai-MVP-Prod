@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Performance Optimization Engine - Auriel AI</title>
+    
+    <!-- Responsive design for mobile -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    
+    <!-- PWA support -->
+    <link rel="manifest" href="/static/manifest.json">
+    <meta name="theme-color" content="#1a1a2e">
+    
+    <!-- Chart.js for real-time charts -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+    
+    <!-- Socket.IO for real-time updates -->
+    <script src="https://cdn.socket.io/4.5.0/socket.io.min.js"></script>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .platform-info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            padding: 10px 20px;
+            display: inline-block;
+            backdrop-filter: blur(10px);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .card h3 {
+            margin-bottom: 15px;
+            font-size: 1.3rem;
+            color: #ffffff;
+        }
+        
+        .control-panel {
+            grid-column: 1 / -1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(45deg, #00c851, #007e33);
+            color: white;
+        }
+        
+        .btn-danger {
+            background: linear-gradient(45deg, #ff4444, #cc0000);
+            color: white;
+        }
+        
+        .btn-info {
+            background: linear-gradient(45deg, #33b5e5, #0099cc);
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        
+        .status-running {
+            background: #00c851;
+            box-shadow: 0 0 10px #00c851;
+        }
+        
+        .status-stopped {
+            background: #ff4444;
+            box-shadow: 0 0 10px #ff4444;
+        }
+        
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        
+        .metric-card {
+            background: rgba(255,255,255,0.05);
+            padding: 15px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 15px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+        
+        .progress-cpu {
+            background: linear-gradient(90deg, #00c851, #ffbb33);
+        }
+        
+        .progress-memory {
+            background: linear-gradient(90deg, #33b5e5, #ff4444);
+        }
+        
+        .progress-gpu {
+            background: linear-gradient(90deg, #ff4444, #cc0000);
+        }
+        
+        .optimization-log {
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+        }
+        
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 5px;
+            border-left: 3px solid #00c851;
+            padding-left: 10px;
+        }
+        
+        .log-entry.warning {
+            border-left-color: #ffbb33;
+        }
+        
+        .log-entry.error {
+            border-left-color: #ff4444;
+        }
+        
+        .strategy-selector {
+            margin: 15px 0;
+        }
+        
+        .strategy-selector select {
+            padding: 10px;
+            border-radius: 5px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-size: 1rem;
+            width: 100%;
+        }
+        
+        .strategy-selector select option {
+            background: #333;
+            color: white;
+        }
+        
+        .recommendation-card {
+            background: rgba(255,193,7,0.1);
+            border: 1px solid rgba(255,193,7,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        .recommendation-title {
+            font-weight: bold;
+            color: #ffc107;
+            margin-bottom: 5px;
+        }
+        
+        .bottleneck-card {
+            background: rgba(220,53,69,0.1);
+            border: 1px solid rgba(220,53,69,0.3);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        .bottleneck-title {
+            font-weight: bold;
+            color: #dc3545;
+            margin-bottom: 5px;
+        }
+        
+        .security-status {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 10px 0;
+        }
+        
+        .security-metric {
+            text-align: center;
+        }
+        
+        .security-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+        
+        .security-label {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+        
+        /* Mobile responsiveness */
+        @media (max-width: 768px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 15px;
+            }
+            
+            .control-panel {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .btn {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+            
+            .metric-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .metric-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .security-status {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+        
+        /* Platform-specific styles */
+        .platform-windows {
+            background: linear-gradient(135deg, #0078d4 0%, #106ebe 100%);
+        }
+        
+        .platform-darwin {
+            background: linear-gradient(135deg, #007aff 0%, #5856d6 100%);
+        }
+        
+        .platform-linux {
+            background: linear-gradient(135deg, #e95420 0%, #772953 100%);
+        }
+        
+        /* Loading animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255,255,255,.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Notification styles */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            border-radius: 5px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+        
+        .notification.success {
+            background: #00c851;
+        }
+        
+        .notification.error {
+            background: #ff4444;
+        }
+        
+        .notification.warning {
+            background: #ffbb33;
+        }
+    </style>
+</head>
+<body class="platform-{{ initial_data.platform }}">
+    <div class="container">
+        <div class="header">
+            <h1>Performance Optimization Engine</h1>
+            <div class="platform-info">
+                <span id="platform-name">{{ initial_data.platform|title }}</span> Platform
+                <span class="status-indicator" id="engine-status"></span>
+                <span id="engine-status-text">Unknown</span>
+            </div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <!-- Control Panel -->
+            <div class="card control-panel">
+                <button class="btn btn-primary" id="start-optimization">
+                    <span class="loading" id="start-loading" style="display: none;"></span>
+                    Start Optimization
+                </button>
+                <button class="btn btn-danger" id="stop-optimization">
+                    <span class="loading" id="stop-loading" style="display: none;"></span>
+                    Stop Optimization
+                </button>
+                <button class="btn btn-info" id="refresh-data">
+                    <span class="loading" id="refresh-loading" style="display: none;"></span>
+                    Refresh Data
+                </button>
+                
+                <div class="strategy-selector">
+                    <select id="optimization-strategy">
+                        <option value="conservative">Conservative</option>
+                        <option value="balanced" selected>Balanced</option>
+                        <option value="aggressive">Aggressive</option>
+                        <option value="adaptive">Adaptive</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Real-time Performance Metrics -->
+            <div class="card">
+                <h3>Real-time Performance</h3>
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <div class="metric-value" id="cpu-usage">0%</div>
+                        <div class="metric-label">CPU Usage</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-cpu" id="cpu-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="memory-usage">0%</div>
+                        <div class="metric-label">Memory Usage</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-memory" id="memory-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="gpu-usage">0%</div>
+                        <div class="metric-label">GPU Usage</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill progress-gpu" id="gpu-progress" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-value" id="active-tasks">0</div>
+                        <div class="metric-label">Active Tasks</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Chart -->
+            <div class="card">
+                <h3>Performance Trends</h3>
+                <div class="chart-container">
+                    <canvas id="performance-chart"></canvas>
+                </div>
+            </div>
+            
+            <!-- Optimization Recommendations -->
+            <div class="card">
+                <h3>Optimization Recommendations</h3>
+                <div id="recommendations-container">
+                    <div class="recommendation-card">
+                        <div class="recommendation-title">System Analysis</div>
+                        <div>Analyzing system performance patterns...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Bottleneck Detection -->
+            <div class="card">
+                <h3>Bottleneck Analysis</h3>
+                <div id="bottlenecks-container">
+                    <div class="bottleneck-card">
+                        <div class="bottleneck-title">System Status</div>
+                        <div>Monitoring for performance bottlenecks...</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Security Status -->
+            <div class="card">
+                <h3>Security Status</h3>
+                <div class="security-status">
+                    <div class="security-metric">
+                        <div class="security-value" id="active-sessions">0</div>
+                        <div class="security-label">Active Sessions</div>
+                    </div>
+                    <div class="security-metric">
+                        <div class="security-value" id="blocked-ips">0</div>
+                        <div class="security-label">Blocked IPs</div>
+                    </div>
+                    <div class="security-metric">
+                        <div class="security-value" id="security-events">0</div>
+                        <div class="security-label">Security Events</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Resource Allocation -->
+            <div class="card">
+                <h3>Resource Allocation</h3>
+                <div id="allocation-info">
+                    <div class="metric-grid">
+                        <div class="metric-card">
+                            <div class="metric-value" id="available-cores">0</div>
+                            <div class="metric-label">Available CPU Cores</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="available-memory">0 GB</div>
+                            <div class="metric-label">Available Memory</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="queue-length">0</div>
+                            <div class="metric-label">Queue Length</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-value" id="cache-hit-rate">0%</div>
+                            <div class="metric-label">Cache Hit Rate</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Optimization Log -->
+            <div class="card">
+                <h3>Optimization Log</h3>
+                <div class="optimization-log" id="optimization-log">
+                    <div class="log-entry">
+                        <span>[{{ initial_data.timestamp or 'Unknown' }}]</span> Performance Optimization Engine initialized
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification area -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Initialize data from server
+        const initialData = {{ initial_data|safe }};
+        
+        // WebSocket connection
+        const socket = io();
+        
+        // Chart configuration
+        let performanceChart;
+        
+        // Initialize the dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeCharts();
+            initializeControls();
+            updateEngineStatus(initialData.engine_status);
+            
+            if (initialData.performance) {
+                updatePerformanceMetrics(initialData.performance);
+            }
+        });
+        
+        // Initialize charts
+        function initializeCharts() {
+            const ctx = document.getElementById('performance-chart').getContext('2d');
+            
+            performanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [
+                        {
+                            label: 'CPU Usage',
+                            data: [],
+                            borderColor: 'rgb(0, 200, 81)',
+                            backgroundColor: 'rgba(0, 200, 81, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Memory Usage',
+                            data: [],
+                            borderColor: 'rgb(51, 181, 229)',
+                            backgroundColor: 'rgba(51, 181, 229, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'GPU Usage',
+                            data: [],
+                            borderColor: 'rgb(255, 68, 68)',
+                            backgroundColor: 'rgba(255, 68, 68, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: 'white'
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                unit: 'minute'
+                            },
+                            ticks: {
+                                color: 'white'
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                color: 'white',
+                                callback: function(value) {
+                                    return value + '%';
+                                }
+                            },
+                            grid: {
+                                color: 'rgba(255, 255, 255, 0.1)'
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialize controls
+        function initializeControls() {
+            document.getElementById('start-optimization').addEventListener('click', startOptimization);
+            document.getElementById('stop-optimization').addEventListener('click', stopOptimization);
+            document.getElementById('refresh-data').addEventListener('click', refreshData);
+            document.getElementById('optimization-strategy').addEventListener('change', updateStrategy);
+        }
+        
+        // Socket event handlers
+        socket.on('connect', function() {
+            console.log('Connected to server');
+            showNotification('Connected to Performance Optimization Engine', 'success');
+        });
+        
+        socket.on('disconnect', function() {
+            console.log('Disconnected from server');
+            showNotification('Disconnected from server', 'warning');
+        });
+        
+        socket.on('performance_update', function(data) {
+            updatePerformanceMetrics(data.performance);
+            updateOptimizationHistory(data.optimizations);
+            updateBottleneckAnalysis(data.bottlenecks);
+            updateSecurityStatus(data.security);
+            updateChart(data.performance);
+        });
+        
+        // Update performance metrics
+        function updatePerformanceMetrics(performance) {
+            if (!performance) return;
+            
+            document.getElementById('cpu-usage').textContent = `${performance.cpu_usage?.toFixed(1) || 0}%`;
+            document.getElementById('memory-usage').textContent = `${performance.memory_usage?.toFixed(1) || 0}%`;
+            document.getElementById('gpu-usage').textContent = `${performance.gpu_usage?.toFixed(1) || 0}%`;
+            document.getElementById('active-tasks').textContent = performance.active_tasks || 0;
+            
+            // Update progress bars
+            document.getElementById('cpu-progress').style.width = `${performance.cpu_usage || 0}%`;
+            document.getElementById('memory-progress').style.width = `${performance.memory_usage || 0}%`;
+            document.getElementById('gpu-progress').style.width = `${performance.gpu_usage || 0}%`;
+            
+            // Update engine status
+            updateEngineStatus(performance.is_running ? 'running' : 'stopped');
+        }
+        
+        // Update engine status
+        function updateEngineStatus(status) {
+            const statusIndicator = document.getElementById('engine-status');
+            const statusText = document.getElementById('engine-status-text');
+            
+            statusIndicator.className = `status-indicator status-${status}`;
+            statusText.textContent = status.charAt(0).toUpperCase() + status.slice(1);
+            
+            // Update button states
+            const startBtn = document.getElementById('start-optimization');
+            const stopBtn = document.getElementById('stop-optimization');
+            
+            if (status === 'running') {
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            } else {
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+        }
+        
+        // Update chart with new data
+        function updateChart(performance) {
+            if (!performance || !performanceChart) return;
+            
+            const now = new Date();
+            
+            // Add new data point
+            performanceChart.data.labels.push(now);
+            performanceChart.data.datasets[0].data.push(performance.cpu_usage || 0);
+            performanceChart.data.datasets[1].data.push(performance.memory_usage || 0);
+            performanceChart.data.datasets[2].data.push(performance.gpu_usage || 0);
+            
+            // Keep only last 20 data points
+            if (performanceChart.data.labels.length > 20) {
+                performanceChart.data.labels.shift();
+                performanceChart.data.datasets.forEach(dataset => dataset.data.shift());
+            }
+            
+            performanceChart.update('none');
+        }
+        
+        // Update optimization history
+        function updateOptimizationHistory(optimizations) {
+            if (!optimizations || !Array.isArray(optimizations)) return;
+            
+            const container = document.getElementById('recommendations-container');
+            container.innerHTML = '';
+            
+            if (optimizations.length === 0) {
+                container.innerHTML = '<div class="recommendation-card"><div class="recommendation-title">No Recommendations</div><div>System is performing optimally</div></div>';
+                return;
+            }
+            
+            optimizations.forEach(opt => {
+                const card = document.createElement('div');
+                card.className = 'recommendation-card';
+                card.innerHTML = `
+                    <div class="recommendation-title">${opt.resource_type} Optimization</div>
+                    <div>${opt.recommended_action}</div>
+                    <div style="margin-top: 5px; font-size: 0.9rem; opacity: 0.8;">
+                        Confidence: ${(opt.confidence_score * 100).toFixed(1)}% | 
+                        Expected Improvement: ${opt.expected_improvement.toFixed(1)}%
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        // Update bottleneck analysis
+        function updateBottleneckAnalysis(bottlenecks) {
+            if (!bottlenecks || !Array.isArray(bottlenecks)) return;
+            
+            const container = document.getElementById('bottlenecks-container');
+            container.innerHTML = '';
+            
+            if (bottlenecks.length === 0) {
+                container.innerHTML = '<div class="bottleneck-card"><div class="bottleneck-title">No Bottlenecks</div><div>System is running smoothly</div></div>';
+                return;
+            }
+            
+            bottlenecks.forEach(bottleneck => {
+                const card = document.createElement('div');
+                card.className = 'bottleneck-card';
+                card.innerHTML = `
+                    <div class="bottleneck-title">${bottleneck.resource_type} Bottleneck</div>
+                    <div>Severity: ${(bottleneck.severity * 100).toFixed(1)}%</div>
+                    <div>Impact Score: ${(bottleneck.impact_score * 100).toFixed(1)}%</div>
+                    <div style="margin-top: 5px; font-size: 0.9rem;">
+                        Solutions: ${bottleneck.suggested_solutions.join(', ')}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+        
+        // Update security status
+        function updateSecurityStatus(security) {
+            if (!security) return;
+            
+            document.getElementById('active-sessions').textContent = security.active_sessions || 0;
+            document.getElementById('blocked-ips').textContent = security.blocked_ips || 0;
+            document.getElementById('security-events').textContent = security.total_security_events || 0;
+        }
+        
+        // Control functions
+        async function startOptimization() {
+            const btn = document.getElementById('start-optimization');
+            const loading = document.getElementById('start-loading');
+            
+            btn.disabled = true;
+            loading.style.display = 'inline-block';
+            
+            try {
+                const response = await fetch('/api/performance/optimization', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': 'default_key'
+                    },
+                    body: JSON.stringify({ action: 'start' })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Optimization started successfully', 'success');
+                    updateEngineStatus('running');
+                } else {
+                    showNotification('Failed to start optimization', 'error');
+                }
+            } catch (error) {
+                console.error('Error starting optimization:', error);
+                showNotification('Error starting optimization', 'error');
+            } finally {
+                loading.style.display = 'none';
+                btn.disabled = false;
+            }
+        }
+        
+        async function stopOptimization() {
+            const btn = document.getElementById('stop-optimization');
+            const loading = document.getElementById('stop-loading');
+            
+            btn.disabled = true;
+            loading.style.display = 'inline-block';
+            
+            try {
+                const response = await fetch('/api/performance/optimization', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': 'default_key'
+                    },
+                    body: JSON.stringify({ action: 'stop' })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification('Optimization stopped successfully', 'success');
+                    updateEngineStatus('stopped');
+                } else {
+                    showNotification('Failed to stop optimization', 'error');
+                }
+            } catch (error) {
+                console.error('Error stopping optimization:', error);
+                showNotification('Error stopping optimization', 'error');
+            } finally {
+                loading.style.display = 'none';
+                btn.disabled = false;
+            }
+        }
+        
+        async function refreshData() {
+            const btn = document.getElementById('refresh-data');
+            const loading = document.getElementById('refresh-loading');
+            
+            btn.disabled = true;
+            loading.style.display = 'inline-block';
+            
+            try {
+                const response = await fetch('/api/performance/status', {
+                    headers: {
+                        'X-API-Key': 'default_key'
+                    }
+                });
+                
+                const data = await response.json();
+                
+                updatePerformanceMetrics(data.current_performance);
+                updateOptimizationHistory(data.optimization_history);
+                updateBottleneckAnalysis(data.bottleneck_analysis);
+                
+                showNotification('Data refreshed successfully', 'success');
+            } catch (error) {
+                console.error('Error refreshing data:', error);
+                showNotification('Error refreshing data', 'error');
+            } finally {
+                loading.style.display = 'none';
+                btn.disabled = false;
+            }
+        }
+        
+        async function updateStrategy() {
+            const strategy = document.getElementById('optimization-strategy').value;
+            
+            try {
+                const response = await fetch('/api/performance/strategy', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-API-Key': 'default_key'
+                    },
+                    body: JSON.stringify({ strategy: strategy })
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    showNotification(`Strategy updated to ${strategy}`, 'success');
+                } else {
+                    showNotification('Failed to update strategy', 'error');
+                }
+            } catch (error) {
+                console.error('Error updating strategy:', error);
+                showNotification('Error updating strategy', 'error');
+            }
+        }
+        
+        // Show notification
+        function showNotification(message, type) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+        
+        // Request updates every 30 seconds if no real-time connection
+        setInterval(() => {
+            if (!socket.connected) {
+                refreshData();
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

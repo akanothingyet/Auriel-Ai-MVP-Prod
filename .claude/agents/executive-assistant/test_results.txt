@@ -1,0 +1,6 @@
+Traceback (most recent call last):
+  File "/Users/hudsonmolthan/Documents/GitHub/Auriel AI - Repositories/auriel-ai-mvp-mvp/.claude/agents/executive-assistant/test_comprehensive.py", line 22, in <module>
+    from executive_assistant import ExecutiveAssistant, ExecutionHistory
+  File "/Users/hudsonmolthan/Documents/GitHub/Auriel AI - Repositories/auriel-ai-mvp-mvp/.claude/agents/executive-assistant/executive_assistant.py", line 597
+    heapq.heappush(self._task_queue, task)
+IndentationError: expected an indented block after 'with' statement on line 596

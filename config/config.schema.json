@@ -1,0 +1,430 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Auriel AI Configuration Schema",
+  "description": "JSON Schema for validating Auriel AI environment configuration",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "NODE_ENV": {
+      "type": "string",
+      "enum": ["development", "production", "test"],
+      "description": "Node.js environment mode"
+    },
+    "ENVIRONMENT": {
+      "type": "string",
+      "enum": ["development", "production", "staging", "test"],
+      "description": "Application environment"
+    },
+    "DOCKER_CONTAINER": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "description": "Whether running in Docker container"
+    },
+    
+    "POSTGRES_HOST": {
+      "type": "string",
+      "description": "PostgreSQL database host"
+    },
+    "POSTGRES_PORT": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "default": 5432,
+      "description": "PostgreSQL database port"
+    },
+    "POSTGRES_USER": {
+      "type": "string",
+      "minLength": 1,
+      "description": "PostgreSQL database username"
+    },
+    "POSTGRES_PASSWORD": {
+      "type": "string",
+      "minLength": 8,
+      "description": "PostgreSQL database password (minimum 8 characters)"
+    },
+    "POSTGRES_DB": {
+      "type": "string",
+      "minLength": 1,
+      "description": "PostgreSQL database name"
+    },
+    "DATABASE_URL": {
+      "type": "string",
+      "pattern": "^postgres://.*",
+      "description": "Full PostgreSQL connection URL"
+    },
+    
+    "REDIS_PASSWORD": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Redis password (minimum 8 characters)"
+    },
+    "SENTINEL_PASSWORD": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Redis Sentinel password (minimum 8 characters)"
+    },
+    "REDIS_URL": {
+      "type": "string",
+      "pattern": "^redis://.*",
+      "description": "Redis connection URL"
+    },
+    "REDIS_VIDEO_URL": {
+      "type": "string",
+      "pattern": "^redis://.*",
+      "description": "Redis video processing URL"
+    },
+    "REDIS_SESSION_URL": {
+      "type": "string",
+      "pattern": "^redis://.*",
+      "description": "Redis session management URL"
+    },
+    
+    "JWT_SECRET": {
+      "type": "string",
+      "minLength": 32,
+      "description": "JWT signing secret (minimum 32 characters)"
+    },
+    "SECRET_KEY": {
+      "type": "string",
+      "minLength": 32,
+      "description": "Application secret key (minimum 32 characters)"
+    },
+    "DIRECTUS_KEY": {
+      "type": "string",
+      "minLength": 32,
+      "description": "Directus encryption key (minimum 32 characters)"
+    },
+    "DIRECTUS_SECRET": {
+      "type": "string",
+      "minLength": 32,
+      "description": "Directus secret (minimum 32 characters)"
+    },
+    "REALTIME_SECRET_KEY_BASE": {
+      "type": "string",
+      "minLength": 64,
+      "description": "Realtime secret key base (minimum 64 characters)"
+    },
+    
+    "SUPABASE_PUBLIC_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "Supabase public URL"
+    },
+    "SUPABASE_INTERNAL_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "Supabase internal URL for container communication"
+    },
+    "SUPABASE_ANON_KEY": {
+      "type": "string",
+      "pattern": "^eyJ[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_.+/=]*$",
+      "description": "Supabase anonymous access JWT token"
+    },
+    "SUPABASE_SERVICE_ROLE_KEY": {
+      "type": "string",
+      "pattern": "^eyJ[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_.+/=]*$",
+      "description": "Supabase service role JWT token"
+    },
+    
+    "DIRECTUS_PUBLIC_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "Directus public URL"
+    },
+    "DIRECTUS_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "Directus internal URL"
+    },
+    "DIRECTUS_TOKEN": {
+      "type": "string",
+      "description": "Directus admin API token"
+    },
+    "ADMIN_EMAIL": {
+      "type": "string",
+      "format": "email",
+      "description": "Administrator email address"
+    },
+    "ADMIN_PASSWORD": {
+      "type": "string",
+      "minLength": 12,
+      "description": "Administrator password (minimum 12 characters)"
+    },
+    
+    "OPENAI_API_KEY": {
+      "type": "string",
+      "pattern": "^sk-[a-zA-Z0-9]{32,}$",
+      "description": "OpenAI API key (starts with sk-)"
+    },
+    "AI_SYSTEMS_COUNT": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 100,
+      "default": 52,
+      "description": "Number of AI systems to initialize"
+    },
+    "MAX_CONCURRENT_AI_JOBS": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 8,
+      "description": "Maximum concurrent AI jobs"
+    },
+    "AI_REQUEST_TIMEOUT": {
+      "type": "integer",
+      "minimum": 5000,
+      "maximum": 300000,
+      "default": 60000,
+      "description": "AI request timeout in milliseconds"
+    },
+    
+    "AI_ORCHESTRATOR_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "AI Orchestrator service URL"
+    },
+    "AI_SERVICE_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "AI Service URL"
+    },
+    "MCP_SERVER_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "MCP Server URL"
+    },
+    
+    "MINIO_ROOT_USER": {
+      "type": "string",
+      "minLength": 3,
+      "description": "MinIO root username (minimum 3 characters)"
+    },
+    "MINIO_ROOT_PASSWORD": {
+      "type": "string",
+      "minLength": 8,
+      "description": "MinIO root password (minimum 8 characters)"
+    },
+    "S3_ENDPOINT": {
+      "type": "string",
+      "format": "uri",
+      "description": "S3 endpoint URL"
+    },
+    "S3_ACCESS_KEY_ID": {
+      "type": "string",
+      "minLength": 3,
+      "description": "S3 access key ID"
+    },
+    "S3_SECRET_ACCESS_KEY": {
+      "type": "string",
+      "minLength": 8,
+      "description": "S3 secret access key"
+    },
+    
+    "MAX_VIDEO_SIZE": {
+      "type": "integer",
+      "minimum": 1048576,
+      "maximum": 53687091200,
+      "default": 10737418240,
+      "description": "Maximum video file size in bytes (1MB to 50GB)"
+    },
+    "MAX_FILE_SIZE_GB": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "default": 10,
+      "description": "Maximum file size in GB"
+    },
+    "CHUNK_SIZE": {
+      "type": "integer",
+      "minimum": 1048576,
+      "maximum": 1073741824,
+      "default": 104857600,
+      "description": "File chunk size for uploads in bytes (1MB to 1GB)"
+    },
+    "MAX_CONCURRENT_JOBS": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 4,
+      "description": "Maximum concurrent processing jobs"
+    },
+    
+    "PUBLIC_URL": {
+      "type": "string",
+      "format": "uri",
+      "description": "Public application URL"
+    },
+    "CORS_ORIGINS": {
+      "type": "string",
+      "description": "Comma-separated list of allowed CORS origins"
+    },
+    
+    "WEBSOCKET_URL": {
+      "type": "string",
+      "pattern": "^wss?://.*",
+      "description": "WebSocket URL (ws:// or wss://)"
+    },
+    "WS_PORT": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "default": 8080,
+      "description": "WebSocket server port"
+    },
+    
+    "GRAFANA_ADMIN_USER": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Grafana admin username"
+    },
+    "GRAFANA_ADMIN_PASSWORD": {
+      "type": "string",
+      "minLength": 8,
+      "description": "Grafana admin password (minimum 8 characters)"
+    },
+    "PROMETHEUS_RETENTION_TIME": {
+      "type": "string",
+      "pattern": "^[0-9]+[dwmy]$",
+      "default": "30d",
+      "description": "Prometheus data retention time (e.g., 30d, 1w, 6m, 1y)"
+    },
+    
+    "LOG_LEVEL": {
+      "type": "string",
+      "enum": ["debug", "info", "warn", "error"],
+      "default": "info",
+      "description": "Application log level"
+    },
+    "FLASK_ENV": {
+      "type": "string",
+      "enum": ["development", "production"],
+      "description": "Flask environment"
+    },
+    
+    "DEBUG_MODE": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "default": "false",
+      "description": "Enable debug mode"
+    },
+    "ENABLE_MOCK_DATA": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "default": "false",
+      "description": "Enable mock data for testing"
+    },
+    "ENABLE_AI_CACHING": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "default": "true",
+      "description": "Enable AI response caching"
+    },
+    "ENABLE_WEBSOCKETS": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "default": "true",
+      "description": "Enable WebSocket connections"
+    },
+    "ENABLE_PERFORMANCE_MONITORING": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "default": "true",
+      "description": "Enable performance monitoring"
+    },
+    
+    "API_TIMEOUT": {
+      "type": "integer",
+      "minimum": 5000,
+      "maximum": 300000,
+      "default": 30000,
+      "description": "API request timeout in milliseconds"
+    },
+    "SESSION_TIMEOUT": {
+      "type": "integer",
+      "minimum": 300,
+      "maximum": 86400,
+      "default": 3600,
+      "description": "Session timeout in seconds"
+    },
+    
+    "SMTP_HOST": {
+      "type": "string",
+      "description": "SMTP server host"
+    },
+    "SMTP_PORT": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535,
+      "default": 587,
+      "description": "SMTP server port"
+    },
+    "SMTP_USER": {
+      "type": "string",
+      "description": "SMTP username"
+    },
+    "SMTP_PASS": {
+      "type": "string",
+      "description": "SMTP password"
+    }
+  },
+  
+  "required": [
+    "NODE_ENV",
+    "POSTGRES_PASSWORD",
+    "REDIS_PASSWORD",
+    "JWT_SECRET",
+    "SECRET_KEY",
+    "DIRECTUS_KEY",
+    "DIRECTUS_SECRET",
+    "ADMIN_EMAIL",
+    "ADMIN_PASSWORD"
+  ],
+  
+  "if": {
+    "properties": {
+      "NODE_ENV": { "const": "production" }
+    }
+  },
+  "then": {
+    "required": [
+      "OPENAI_API_KEY",
+      "MINIO_ROOT_PASSWORD",
+      "GRAFANA_ADMIN_PASSWORD",
+      "REALTIME_SECRET_KEY_BASE",
+      "SUPABASE_ANON_KEY",
+      "SUPABASE_SERVICE_ROLE_KEY"
+    ],
+    "properties": {
+      "DEBUG_MODE": { "const": "false" },
+      "LOG_LEVEL": { "enum": ["info", "warn", "error"] },
+      "ENABLE_MOCK_DATA": { "const": "false" }
+    }
+  },
+  
+  "definitions": {
+    "url": {
+      "type": "string",
+      "format": "uri"
+    },
+    "port": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "boolean_string": {
+      "type": "string",
+      "enum": ["true", "false"]
+    },
+    "secure_password": {
+      "type": "string",
+      "minLength": 12,
+      "pattern": "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&].*$",
+      "description": "Secure password with at least 12 characters, including uppercase, lowercase, number, and special character"
+    },
+    "jwt_token": {
+      "type": "string",
+      "pattern": "^eyJ[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_=]+\\.[A-Za-z0-9-_.+/=]*$",
+      "description": "Valid JWT token format"
+    }
+  }
+}

@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brand Consistency & Accessibility Suite - Auriel AI</title>
+    
+    <!-- External Dependencies -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        /* Auriel AI Violet Theme Variables */
+        :root {
+            /* Primary Violet Colors */
+            --violet-50: 245 100% 98%;
+            --violet-100: 244 100% 95%;
+            --violet-200: 244 100% 89%;
+            --violet-300: 244 100% 82%;
+            --violet-400: 244 100% 71%;
+            --violet-500: 262.1 83.3% 57.8%;
+            --violet-600: 262.1 83.3% 47.8%;
+            --violet-700: 262.1 83.3% 37.8%;
+            --violet-800: 262.1 83.3% 27.8%;
+            --violet-900: 262.1 83.3% 17.8%;
+            
+            /* Critical Purple for Issues */
+            --critical-purple: 268 100% 70%;
+            --critical-purple-dark: 268 100% 60%;
+            --critical-purple-light: 268 100% 85%;
+            
+            /* Dark Theme Base */
+            --bg-primary: #0A0A0A;
+            --bg-secondary: #1F1F1F;
+            --bg-tertiary: #2A2A2A;
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B0B0;
+            --border: #404040;
+            
+            /* Status Colors */
+            --success: 34 197 94;
+            --warning: 245 158 11;
+            --danger: 239 68 68;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            overflow-x: hidden;
+        }
+
+        .bg-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+        }
+
+        .bg-card-hover:hover {
+            background-color: var(--bg-tertiary);
+            transition: background-color 0.15s ease;
+        }
+
+        .text-violet {
+            color: hsl(var(--violet-500));
+        }
+
+        .text-critical {
+            color: hsl(var(--critical-purple));
+        }
+
+        .bg-violet {
+            background-color: hsl(var(--violet-500));
+        }
+
+        .bg-critical {
+            background-color: hsl(var(--critical-purple));
+        }
+
+        .border-violet {
+            border-color: hsl(var(--violet-500));
+        }
+
+        .gradient-violet {
+            background: linear-gradient(135deg, 
+                hsl(var(--violet-500)) 0%, 
+                hsl(var(--violet-600)) 100%);
+        }
+
+        .gradient-critical {
+            background: linear-gradient(135deg, 
+                hsl(var(--critical-purple)) 0%, 
+                hsl(var(--critical-purple-dark)) 100%);
+        }
+
+        /* Tab Styles */
+        .tab-active {
+            background: hsl(var(--violet-500));
+            color: white;
+        }
+
+        .tab-inactive {
+            background: transparent;
+            color: hsl(var(--violet-300));
+            border: 1px solid hsl(var(--violet-600));
+        }
+
+        .tab-inactive:hover {
+            background: hsl(var(--violet-500) / 0.1);
+        }
+
+        /* Progress Bar Styles */
+        .progress-bar {
+            background-color: var(--bg-tertiary);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, 
+                hsl(var(--violet-500)), 
+                hsl(var(--violet-400)));
+            transition: width 0.3s ease;
+        }
+
+        .progress-critical .progress-fill {
+            background: linear-gradient(90deg, 
+                hsl(var(--critical-purple)), 
+                hsl(var(--critical-purple-light)));
+        }
+
+        /* Status Indicators */
+        .status-pass {
+            color: hsl(var(--success));
+            background-color: hsl(var(--success) / 0.1);
+        }
+
+        .status-warning {
+            color: hsl(var(--warning));
+            background-color: hsl(var(--warning) / 0.1);
+        }
+
+        .status-fail {
+            color: hsl(var(--danger));
+            background-color: hsl(var(--danger) / 0.1);
+        }
+
+        /* Chart Containers */
+        .chart-container {
+            position: relative;
+            height: 300px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .desktop-only {
+                display: none;
+            }
+            
+            .mobile-stack {
+                flex-direction: column;
+            }
+            
+            .chart-container {
+                height: 250px;
+            }
+        }
+
+        /* Loading Animation */
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading {
+            animation: spin 1s linear infinite;
+        }
+
+        /* Fade-in Animation */
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <!-- Header -->
+    <header class="bg-card border-b border-gray-700 px-6 py-4">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center space-x-4">
+                <div class="text-violet">
+                    <i data-lucide="shield-check" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-violet">Brand Consistency & Accessibility Suite</h1>
+                    <p class="text-sm text-gray-400">Enterprise brand management and accessibility compliance</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4">
+                <button id="refreshBtn" class="bg-violet text-white px-4 py-2 rounded-lg flex items-center space-x-2 hover:opacity-80 transition-opacity">
+                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    <span>Refresh Analysis</span>
+                </button>
+                <button id="exportBtn" class="border border-violet text-violet px-4 py-2 rounded-lg flex items-center space-x-2 hover:bg-violet hover:text-white transition-all">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span class="desktop-only">Export Report</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-6">
+        <!-- Overview Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="bg-card p-6 fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-violet">
+                        <i data-lucide="check-circle" class="w-8 h-8"></i>
+                    </div>
+                    <span id="overallScore" class="text-3xl font-bold text-violet">--</span>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Overall Compliance</h3>
+                <p class="text-gray-400 text-sm">Brand & accessibility score</p>
+                <div class="progress-bar mt-3 h-2">
+                    <div id="overallProgress" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="bg-card p-6 fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-violet">
+                        <i data-lucide="palette" class="w-8 h-8"></i>
+                    </div>
+                    <span id="brandScore" class="text-3xl font-bold">--</span>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Brand Compliance</h3>
+                <p class="text-gray-400 text-sm">Logo, colors, fonts</p>
+                <div class="progress-bar mt-3 h-2">
+                    <div id="brandProgress" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="bg-card p-6 fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-violet">
+                        <i data-lucide="accessibility" class="w-8 h-8"></i>
+                    </div>
+                    <span id="accessibilityScore" class="text-3xl font-bold">--</span>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Accessibility</h3>
+                <p class="text-gray-400 text-sm">WCAG 2.1 compliance</p>
+                <div class="progress-bar mt-3 h-2">
+                    <div id="accessibilityProgress" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <div class="bg-card p-6 fade-in">
+                <div class="flex items-center justify-between mb-4">
+                    <div class="text-violet">
+                        <i data-lucide="hand" class="w-8 h-8"></i>
+                    </div>
+                    <span id="signLanguageScore" class="text-3xl font-bold">--</span>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Sign Language</h3>
+                <p class="text-gray-400 text-sm">Deaf/HoH optimization</p>
+                <div class="progress-bar mt-3 h-2">
+                    <div id="signLanguageProgress" class="progress-fill" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="mb-6">
+            <div class="flex flex-wrap gap-2 bg-card p-2 rounded-lg">
+                <button class="tab-btn tab-active px-4 py-2 rounded-md transition-all" data-tab="overview">Overview</button>
+                <button class="tab-btn tab-inactive px-4 py-2 rounded-md transition-all" data-tab="brand-compliance">Brand Compliance</button>
+                <button class="tab-btn tab-inactive px-4 py-2 rounded-md transition-all" data-tab="accessibility">Accessibility</button>
+                <button class="tab-btn tab-inactive px-4 py-2 rounded-md transition-all" data-tab="sign-language">Sign Language</button>
+                <button class="tab-btn tab-inactive px-4 py-2 rounded-md transition-all" data-tab="visual-consistency">Visual Analysis</button>
+            </div>
+        </div>
+
+        <!-- Tab Content -->
+        <div id="tab-content">
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Compliance Summary Chart -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="bar-chart" class="w-5 h-5 mr-2 text-violet"></i>
+                            Compliance Summary
+                        </h3>
+                        <div class="chart-container">
+                            <canvas id="complianceChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Issues by Severity -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 mr-2 text-violet"></i>
+                            Issues by Severity
+                        </h3>
+                        <div class="chart-container">
+                            <canvas id="issuesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Recent Issues -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="list" class="w-5 h-5 mr-2 text-violet"></i>
+                            Critical Issues
+                        </h3>
+                        <div id="criticalIssuesList" class="space-y-3">
+                            <!-- Issues will be populated by JavaScript -->
+                        </div>
+                    </div>
+
+                    <!-- Recommendations -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4 flex items-center">
+                            <i data-lucide="lightbulb" class="w-5 h-5 mr-2 text-violet"></i>
+                            Priority Recommendations
+                        </h3>
+                        <div id="recommendationsList" class="space-y-3">
+                            <!-- Recommendations will be populated by JavaScript -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Brand Compliance Tab -->
+            <div id="brand-compliance" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <!-- Brand Guideline Score -->
+                    <div class="bg-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">Brand Guidelines</h3>
+                            <span id="brandGuidelineScore" class="text-2xl font-bold text-violet">--</span>
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div id="brandGuidelineProgress" class="progress-fill"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Logo, colors, typography compliance</p>
+                    </div>
+
+                    <!-- Visual Consistency Score -->
+                    <div class="bg-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">Visual Consistency</h3>
+                            <span id="visualConsistencyScore" class="text-2xl font-bold text-violet">--</span>
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div id="visualConsistencyProgress" class="progress-fill"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Color harmony, layout patterns</p>
+                    </div>
+
+                    <!-- Brand Voice Score -->
+                    <div class="bg-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">Brand Voice</h3>
+                            <span id="brandVoiceScore" class="text-2xl font-bold text-violet">--</span>
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div id="brandVoiceProgress" class="progress-fill"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Messaging consistency</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Color Analysis -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Color Analysis</h3>
+                        <div id="colorAnalysis" class="space-y-4">
+                            <!-- Color analysis will be populated -->
+                        </div>
+                    </div>
+
+                    <!-- Brand Issues -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Brand Issues</h3>
+                        <div id="brandIssuesList" class="space-y-3">
+                            <!-- Brand issues will be populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Accessibility Tab -->
+            <div id="accessibility" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
+                    <!-- WCAG Levels -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">WCAG Level A</h3>
+                        <div class="text-center">
+                            <div id="wcagLevelA" class="text-3xl font-bold mb-2">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="wcagLevelAProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">WCAG Level AA</h3>
+                        <div class="text-center">
+                            <div id="wcagLevelAA" class="text-3xl font-bold mb-2">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="wcagLevelAAProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">WCAG Level AAA</h3>
+                        <div class="text-center">
+                            <div id="wcagLevelAAA" class="text-3xl font-bold mb-2">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="wcagLevelAAAProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">Overall Level</h3>
+                        <div class="text-center">
+                            <div id="wcagOverallLevel" class="text-2xl font-bold mb-2 text-violet">--</div>
+                            <div class="text-sm text-gray-400">Compliance Status</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- WCAG Principles -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">WCAG Principles</h3>
+                        <div class="chart-container">
+                            <canvas id="wcagPrinciplesChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Accessibility Features -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Accessibility Features</h3>
+                        <div id="accessibilityFeatures" class="space-y-4">
+                            <!-- Features will be populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sign Language Tab -->
+            <div id="sign-language" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+                    <!-- Sign Language Detection -->
+                    <div class="bg-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">Detection Rate</h3>
+                            <span id="signDetectionRate" class="text-2xl font-bold text-violet">--</span>
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div id="signDetectionProgress" class="progress-fill"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Sign language presence</p>
+                    </div>
+
+                    <!-- Sign Quality -->
+                    <div class="bg-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">Quality Score</h3>
+                            <span id="signQualityScore" class="text-2xl font-bold text-violet">--</span>
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div id="signQualityProgress" class="progress-fill"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Clarity and visibility</p>
+                    </div>
+
+                    <!-- Deaf/HoH Optimization -->
+                    <div class="bg-card p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-semibold">HoH Optimization</h3>
+                            <span id="hohOptimizationScore" class="text-2xl font-bold text-violet">--</span>
+                        </div>
+                        <div class="progress-bar h-3">
+                            <div id="hohOptimizationProgress" class="progress-fill"></div>
+                        </div>
+                        <p class="text-sm text-gray-400 mt-2">Accessibility features</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Sign Language Timeline -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Sign Language Timeline</h3>
+                        <div class="chart-container">
+                            <canvas id="signLanguageTimelineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Sign Language Segments -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Detected Segments</h3>
+                        <div id="signLanguageSegments" class="space-y-3">
+                            <!-- Segments will be populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual Consistency Tab -->
+            <div id="visual-consistency" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
+                    <!-- Consistency Metrics -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">Color Consistency</h3>
+                        <div class="text-center">
+                            <div id="colorConsistency" class="text-3xl font-bold mb-2 text-violet">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="colorConsistencyProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">Logo Consistency</h3>
+                        <div class="text-center">
+                            <div id="logoConsistency" class="text-3xl font-bold mb-2 text-violet">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="logoConsistencyProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">Font Consistency</h3>
+                        <div class="text-center">
+                            <div id="fontConsistency" class="text-3xl font-bold mb-2 text-violet">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="fontConsistencyProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-card p-6">
+                        <h3 class="text-lg font-semibold mb-4">Layout Consistency</h3>
+                        <div class="text-center">
+                            <div id="layoutConsistency" class="text-3xl font-bold mb-2 text-violet">--</div>
+                            <div class="progress-bar h-2">
+                                <div id="layoutConsistencyProgress" class="progress-fill"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Visual Elements Analysis -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Visual Elements</h3>
+                        <div class="chart-container">
+                            <canvas id="visualElementsChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Consistency Issues -->
+                    <div class="bg-card p-6">
+                        <h3 class="text-xl font-semibold mb-4">Consistency Issues</h3>
+                        <div id="consistencyIssues" class="space-y-3">
+                            <!-- Issues will be populated -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="bg-card p-8 rounded-lg text-center">
+            <div class="loading text-violet mb-4">
+                <i data-lucide="loader" class="w-12 h-12 mx-auto"></i>
+            </div>
+            <p class="text-lg">Analyzing brand consistency and accessibility...</p>
+            <p class="text-sm text-gray-400 mt-2">This may take a few moments</p>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="brand_accessibility_dashboard.js"></script>
+    
+    <script>
+        // Initialize Lucide icons
+        lucide.createIcons();
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            BrandAccessibilityDashboard.init();
+        });
+    </script>
+</body>
+</html>

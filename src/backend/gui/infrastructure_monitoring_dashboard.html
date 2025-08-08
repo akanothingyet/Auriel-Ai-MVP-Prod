@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Infrastructure Monitoring Dashboard</title>
+    
+    <!-- Auriel Design System -->
+    <link rel="stylesheet" href="../desktop-app/src/styles/layout-patterns.css">
+    <link rel="stylesheet" href="../desktop-app/src/styles/page-layout.css">
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <style>
+        :root {
+            /* Auriel Violet Theme */
+            --violet-50: hsl(245, 100%, 98%);
+            --violet-100: hsl(244, 100%, 95%);
+            --violet-200: hsl(244, 100%, 89%);
+            --violet-300: hsl(244, 100%, 82%);
+            --violet-400: hsl(244, 100%, 71%);
+            --violet-500: hsl(262.1, 83.3%, 57.8%);
+            --violet-600: hsl(262.1, 83.3%, 47.8%);
+            --violet-700: hsl(262.1, 83.3%, 37.8%);
+            --violet-800: hsl(262.1, 83.3%, 27.8%);
+            --violet-900: hsl(262.1, 83.3%, 17.8%);
+            
+            /* Critical Purple */
+            --critical-purple: hsl(268, 100%, 70%);
+            --critical-purple-dark: hsl(268, 100%, 60%);
+            --critical-purple-light: hsl(268, 100%, 85%);
+            
+            /* Dark Theme */
+            --neutral-950: hsl(0, 0%, 4%);
+            --neutral-900: hsl(0, 0%, 9%);
+            --neutral-850: hsl(0, 0%, 12%);
+            --neutral-800: hsl(0, 0%, 15%);
+            --neutral-700: hsl(0, 0%, 26%);
+            --neutral-600: hsl(0, 0%, 40%);
+            --neutral-400: hsl(0, 0%, 60%);
+            --neutral-200: hsl(0, 0%, 85%);
+            --neutral-50: hsl(0, 0%, 98%);
+            
+            /* Success/Warning/Danger */
+            --success-500: hsl(142, 76%, 36%);
+            --warning-500: hsl(38, 92%, 50%);
+            --danger-500: hsl(0, 84%, 60%);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background-color: var(--neutral-950);
+            color: var(--neutral-50);
+            line-height: 1.6;
+        }
+        
+        .dashboard-container {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            grid-template-rows: 64px 1fr;
+            grid-template-areas: 
+                "sidebar header"
+                "sidebar main";
+        }
+        
+        /* Header */
+        .header {
+            grid-area: header;
+            background-color: var(--neutral-900);
+            border-bottom: 1px solid var(--neutral-800);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 32px;
+        }
+        
+        .header-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--violet-400);
+        }
+        
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .status-indicator.healthy {
+            background-color: var(--success-500);
+            color: white;
+        }
+        
+        .status-indicator.warning {
+            background-color: var(--warning-500);
+            color: white;
+        }
+        
+        .status-indicator.critical {
+            background-color: var(--critical-purple);
+            color: white;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            grid-area: sidebar;
+            background-color: var(--neutral-900);
+            border-right: 1px solid var(--neutral-800);
+            padding: 24px 0;
+            overflow-y: auto;
+        }
+        
+        .sidebar-section {
+            margin-bottom: 24px;
+        }
+        
+        .sidebar-title {
+            padding: 0 24px 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--neutral-400);
+        }
+        
+        .sidebar-menu {
+            list-style: none;
+        }
+        
+        .sidebar-item {
+            margin: 0;
+        }
+        
+        .sidebar-link {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 24px;
+            color: var(--neutral-200);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.15s ease-out;
+        }
+        
+        .sidebar-link:hover, .sidebar-link.active {
+            background-color: var(--violet-900);
+            color: var(--violet-300);
+        }
+        
+        .sidebar-icon {
+            width: 20px;
+            height: 20px;
+            color: var(--violet-400);
+        }
+        
+        /* Main Content */
+        .main-content {
+            grid-area: main;
+            padding: 32px;
+            overflow-y: auto;
+            background-color: var(--neutral-950);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+        
+        .metric-card {
+            background-color: var(--neutral-850);
+            border: 1px solid var(--neutral-700);
+            border-radius: 12px;
+            padding: 24px;
+            transition: border-color 0.15s ease-out;
+        }
+        
+        .metric-card:hover {
+            border-color: var(--violet-600);
+        }
+        
+        .metric-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 16px;
+        }
+        
+        .metric-title {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--neutral-400);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        
+        .metric-icon {
+            width: 24px;
+            height: 24px;
+            color: var(--violet-400);
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: var(--neutral-50);
+            margin-bottom: 8px;
+        }
+        
+        .metric-change {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        
+        .metric-change.positive {
+            color: var(--success-500);
+        }
+        
+        .metric-change.negative {
+            color: var(--critical-purple);
+        }
+        
+        .metric-change.neutral {
+            color: var(--neutral-400);
+        }
+        
+        /* Charts */
+        .chart-container {
+            background-color: var(--neutral-850);
+            border: 1px solid var(--neutral-700);
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        
+        .chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: between;
+            margin-bottom: 24px;
+        }
+        
+        .chart-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--neutral-50);
+        }
+        
+        .chart-canvas {
+            height: 300px;
+        }
+        
+        /* Node Grid */
+        .nodes-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+        
+        .node-card {
+            background-color: var(--neutral-850);
+            border: 1px solid var(--neutral-700);
+            border-radius: 8px;
+            padding: 16px;
+        }
+        
+        .node-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        
+        .node-name {
+            font-weight: 600;
+            color: var(--neutral-50);
+        }
+        
+        .node-status {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+        
+        .node-status.healthy {
+            background-color: var(--success-500);
+            color: white;
+        }
+        
+        .node-status.degraded {
+            background-color: var(--warning-500);
+            color: white;
+        }
+        
+        .node-status.unhealthy {
+            background-color: var(--critical-purple);
+            color: white;
+        }
+        
+        .node-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            font-size: 0.875rem;
+        }
+        
+        .node-metric {
+            color: var(--neutral-400);
+        }
+        
+        .node-metric-value {
+            color: var(--neutral-200);
+            font-weight: 500;
+        }
+        
+        /* Tables */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            background-color: var(--neutral-850);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .data-table th {
+            background-color: var(--neutral-800);
+            padding: 16px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--neutral-200);
+            border-bottom: 1px solid var(--neutral-700);
+        }
+        
+        .data-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--neutral-800);
+            color: var(--neutral-300);
+        }
+        
+        .data-table tr:hover {
+            background-color: var(--neutral-800);
+        }
+        
+        /* Progress bars */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: var(--neutral-800);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--violet-500), var(--violet-400));
+            transition: width 0.3s ease-out;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+                grid-template-areas: 
+                    "header"
+                    "main";
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .main-content {
+                padding: 16px;
+            }
+            
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+                gap: 16px;
+            }
+        }
+        
+        /* Tab Navigation */
+        .tab-nav {
+            display: flex;
+            border-bottom: 1px solid var(--neutral-700);
+            margin-bottom: 24px;
+        }
+        
+        .tab-button {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            color: var(--neutral-400);
+            font-weight: 500;
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 0.15s ease-out;
+        }
+        
+        .tab-button.active {
+            color: var(--violet-400);
+            border-bottom-color: var(--violet-400);
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        /* Loading States */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 48px;
+            color: var(--neutral-400);
+        }
+        
+        .loading-spinner {
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--neutral-700);
+            border-top: 3px solid var(--violet-400);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 12px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="header">
+            <h1 class="header-title">Infrastructure Monitoring</h1>
+            <div class="header-actions">
+                <div class="status-indicator healthy" id="systemStatus">
+                    <i data-lucide="check-circle" class="icon"></i>
+                    <span>System Healthy</span>
+                </div>
+                <button class="tab-button" onclick="toggleAutoRefresh()">
+                    <i data-lucide="refresh-cw" class="icon"></i>
+                </button>
+            </div>
+        </header>
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <nav class="sidebar-section">
+                <h3 class="sidebar-title">Overview</h3>
+                <ul class="sidebar-menu">
+                    <li class="sidebar-item">
+                        <a href="#overview" class="sidebar-link active" onclick="showTab('overview')">
+                            <i data-lucide="activity" class="sidebar-icon"></i>
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#nodes" class="sidebar-link" onclick="showTab('nodes')">
+                            <i data-lucide="server" class="sidebar-icon"></i>
+                            Nodes
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#gpu" class="sidebar-link" onclick="showTab('gpu')">
+                            <i data-lucide="cpu" class="sidebar-icon"></i>
+                            GPU Coordination
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#scaling" class="sidebar-link" onclick="showTab('scaling')">
+                            <i data-lucide="trending-up" class="sidebar-icon"></i>
+                            Auto Scaling
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#loadbalancer" class="sidebar-link" onclick="showTab('loadbalancer')">
+                            <i data-lucide="shuffle" class="sidebar-icon"></i>
+                            Load Balancer
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#performance" class="sidebar-link" onclick="showTab('performance')">
+                            <i data-lucide="bar-chart-3" class="sidebar-icon"></i>
+                            Performance
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            
+            <div class="sidebar-section">
+                <h3 class="sidebar-title">Services</h3>
+                <ul class="sidebar-menu">
+                    <li class="sidebar-item">
+                        <a href="#services" class="sidebar-link" onclick="showTab('services')">
+                            <i data-lucide="layers" class="sidebar-icon"></i>
+                            Service Status
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#logs" class="sidebar-link" onclick="showTab('logs')">
+                            <i data-lucide="file-text" class="sidebar-icon"></i>
+                            System Logs
+                        </a>
+                    </li>
+                    <li class="sidebar-item">
+                        <a href="#alerts" class="sidebar-link" onclick="showTab('alerts')">
+                            <i data-lucide="alert-triangle" class="sidebar-icon"></i>
+                            Alerts
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <!-- Key Metrics -->
+                <div class="dashboard-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">Total Nodes</span>
+                            <i data-lucide="server" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="totalNodes">--</div>
+                        <div class="metric-change neutral" id="nodesChange">
+                            <i data-lucide="minus" class="icon"></i>
+                            <span>No change</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">CPU Utilization</span>
+                            <i data-lucide="cpu" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="cpuUtilization">--</div>
+                        <div class="metric-change" id="cpuChange">
+                            <i data-lucide="trending-up" class="icon"></i>
+                            <span>+2.4%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">Memory Usage</span>
+                            <i data-lucide="hard-drive" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="memoryUsage">--</div>
+                        <div class="metric-change" id="memoryChange">
+                            <i data-lucide="trending-down" class="icon"></i>
+                            <span>-1.2%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">GPU Utilization</span>
+                            <i data-lucide="zap" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="gpuUtilization">--</div>
+                        <div class="metric-change" id="gpuChange">
+                            <i data-lucide="trending-up" class="icon"></i>
+                            <span>+5.7%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">Active Requests</span>
+                            <i data-lucide="activity" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="activeRequests">--</div>
+                        <div class="metric-change" id="requestsChange">
+                            <i data-lucide="trending-up" class="icon"></i>
+                            <span>+12.3%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">Response Time</span>
+                            <i data-lucide="clock" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="responseTime">--</div>
+                        <div class="metric-change" id="responseTimeChange">
+                            <i data-lucide="trending-down" class="icon"></i>
+                            <span>-8.9%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Real-time Charts -->
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2 class="chart-title">System Resource Usage</h2>
+                    </div>
+                    <canvas id="systemChart" class="chart-canvas"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h2 class="chart-title">Request Throughput</h2>
+                    </div>
+                    <canvas id="throughputChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+            
+            <!-- Nodes Tab -->
+            <div id="nodes" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">Processing Nodes</h2>
+                <div class="nodes-grid" id="nodesGrid">
+                    <!-- Node cards will be populated here -->
+                </div>
+            </div>
+            
+            <!-- GPU Tab -->
+            <div id="gpu" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">GPU Coordination Status</h2>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">GPU Utilization by Device</h3>
+                    </div>
+                    <canvas id="gpuChart" class="chart-canvas"></canvas>
+                </div>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>GPU ID</th>
+                            <th>Model</th>
+                            <th>Utilization</th>
+                            <th>Memory Usage</th>
+                            <th>Temperature</th>
+                            <th>Active Tasks</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="gpuTableBody">
+                        <!-- GPU data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Auto Scaling Tab -->
+            <div id="scaling" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">Auto Scaling Status</h2>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Scaling Events</h3>
+                    </div>
+                    <canvas id="scalingChart" class="chart-canvas"></canvas>
+                </div>
+                
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Current Instances</th>
+                            <th>Target Range</th>
+                            <th>Last Action</th>
+                            <th>Triggers</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scalingTableBody">
+                        <!-- Scaling data will be populated here -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Load Balancer Tab -->
+            <div id="loadbalancer" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">Load Balancer Performance</h2>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Request Distribution</h3>
+                    </div>
+                    <canvas id="loadBalancerChart" class="chart-canvas"></canvas>
+                </div>
+                
+                <div class="dashboard-grid">
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">Success Rate</span>
+                            <i data-lucide="check-circle" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="successRate">--</div>
+                        <div class="metric-change positive">
+                            <i data-lucide="trending-up" class="icon"></i>
+                            <span>+0.2%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="metric-card">
+                        <div class="metric-header">
+                            <span class="metric-title">Strategy</span>
+                            <i data-lucide="shuffle" class="metric-icon"></i>
+                        </div>
+                        <div class="metric-value" id="lbStrategy" style="font-size: 1.5rem;">--</div>
+                        <div class="metric-change neutral">
+                            <i data-lucide="info" class="icon"></i>
+                            <span>Active</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Tab -->
+            <div id="performance" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">Performance Analytics</h2>
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Performance Trends</h3>
+                    </div>
+                    <canvas id="performanceChart" class="chart-canvas"></canvas>
+                </div>
+            </div>
+            
+            <!-- Services Tab -->
+            <div id="services" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">Service Health</h2>
+                <div class="nodes-grid" id="servicesGrid">
+                    <!-- Service status cards will be populated here -->
+                </div>
+            </div>
+            
+            <!-- Logs Tab -->
+            <div id="logs" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">System Logs</h2>
+                <div class="chart-container">
+                    <div id="logsContainer" style="height: 400px; overflow-y: auto; font-family: monospace; font-size: 0.875rem; background-color: var(--neutral-900); padding: 16px; border-radius: 8px;">
+                        <!-- Logs will be populated here -->
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Alerts Tab -->
+            <div id="alerts" class="tab-content">
+                <h2 class="chart-title" style="margin-bottom: 24px;">Active Alerts</h2>
+                <div id="alertsContainer">
+                    <!-- Alerts will be populated here -->
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="infrastructure_monitoring_dashboard.js"></script>
+</body>
+</html>

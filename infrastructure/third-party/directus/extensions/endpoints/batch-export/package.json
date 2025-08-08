@@ -1,0 +1,17 @@
+{
+  "name": "batch-export-endpoint",
+  "version": "1.0.0",
+  "description": "Directus endpoint for batch video clip export with platform organization",
+  "main": "index.js",
+  "keywords": ["directus", "extension", "endpoint", "batch", "export", "video"],
+  "directus:extension": {
+    "type": "endpoint",
+    "path": "batch-export",
+    "source": "index.js"
+  },
+  "dependencies": {
+    "jszip": "^3.10.1",
+    "archiver": "^5.3.1",
+    "mime-types": "^2.1.35"
+  }
+}

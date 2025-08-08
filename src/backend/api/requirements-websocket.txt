@@ -1,0 +1,17 @@
+# WebSocket requirements for real-time video processing updates
+
+# Socket.IO for WebSocket support with auto-reconnect
+python-socketio[asyncio_client]>=5.10.0
+
+# Redis for pub/sub across multiple servers
+aioredis>=2.0.1
+
+# FastAPI integration (should already be installed)
+fastapi>=0.104.0
+uvicorn[standard]>=0.24.0
+
+# Authentication (should already be installed)
+python-jose[cryptography]>=3.5.0
+
+# For the example client
+socketio>=5.10.0

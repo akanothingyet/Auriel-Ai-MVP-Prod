@@ -1,0 +1,39 @@
+# MCP Server for Claude Code Integration
+FROM node:18-alpine
+
+# Install system dependencies
+RUN apk add --no-cache \
+    curl \
+    wget \
+    python3 \
+    py3-pip \
+    build-base
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY mcp-server/package*.json ./
+RUN npm ci --only=production
+
+# Copy MCP server source
+COPY mcp-server/ ./
+COPY src/mcp/ ./src/
+
+# Create necessary directories
+RUN mkdir -p /app/logs /app/data /app/mcp-server
+
+# Set environment variables
+ENV NODE_ENV=production
+ENV MCP_SERVER_PORT=8080
+ENV MCP_LOG_LEVEL=info
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+    CMD curl -f http://localhost:8080/health || exit 1
+
+# Expose port
+EXPOSE 8080
+
+# Start MCP server
+CMD ["npm", "start"]

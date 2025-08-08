@@ -1,0 +1,21 @@
+{
+  "name": "auriel-websocket-bridge",
+  "version": "1.0.0",
+  "description": "WebSocket bridge for real-time updates between Auriel AI backend and Directus",
+  "keywords": [
+    "directus",
+    "extension",
+    "endpoint",
+    "websocket",
+    "realtime"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "endpoint",
+    "path": "index.js",
+    "source": "src/index.js",
+    "host": "^10.0.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

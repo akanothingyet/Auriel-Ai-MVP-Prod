@@ -1,0 +1,132 @@
+{
+  "version": "1.0.0",
+  "agents": {
+    "terminal-coordinator": {
+      "name": "Terminal Coordinator",
+      "path": ".claude/agents/terminal-coordinator/",
+      "priority": "critical",
+      "category": "orchestration",
+      "dependencies": ["workflow-orchestrator", "context-manager"],
+      "capabilities": [
+        "multi-terminal-management",
+        "task-routing",
+        "health-monitoring",
+        "state-synchronization",
+        "conflict-resolution"
+      ],
+      "status": "active"
+    },
+    "workflow-orchestrator": {
+      "name": "Workflow Orchestrator",
+      "path": ".claude/agents/workflow-orchestrator/",
+      "priority": "critical",
+      "category": "orchestration",
+      "dependencies": [],
+      "capabilities": [
+        "task-decomposition",
+        "agent-assignment",
+        "workflow-tracking",
+        "dependency-management"
+      ],
+      "status": "active"
+    },
+    "context-manager": {
+      "name": "Context Manager",
+      "path": ".claude/agents/context-manager/",
+      "priority": "high",
+      "category": "memory",
+      "dependencies": [],
+      "capabilities": [
+        "context-tracking",
+        "state-persistence",
+        "knowledge-sharing",
+        "context-switching"
+      ],
+      "status": "active"
+    },
+    "memory-manager": {
+      "name": "Memory Manager",
+      "path": ".claude/agents/memory-manager/",
+      "priority": "high",
+      "category": "memory",
+      "dependencies": ["context-manager"],
+      "capabilities": [
+        "long-term-memory",
+        "pattern-recognition",
+        "knowledge-retrieval",
+        "memory-optimization"
+      ],
+      "status": "active"
+    },
+    "model-selection-optimizer": {
+      "name": "Model Selection Optimizer",
+      "path": ".claude/agents/model-selection-optimizer/",
+      "priority": "medium",
+      "category": "optimization",
+      "dependencies": [],
+      "capabilities": [
+        "model-selection",
+        "performance-tracking",
+        "cost-optimization",
+        "resource-allocation"
+      ],
+      "status": "active"
+    },
+    "executive-assistant": {
+      "name": "Executive Assistant",
+      "path": ".claude/agents/executive-assistant/",
+      "priority": "high",
+      "category": "orchestration",
+      "dependencies": ["workflow-orchestrator", "terminal-coordinator"],
+      "capabilities": [
+        "high-level-planning",
+        "progress-tracking",
+        "resource-management",
+        "reporting"
+      ],
+      "status": "active"
+    }
+  },
+  "specialist_agents": {
+    "ui-ux-design-expert": {
+      "category": "frontend",
+      "terminal_affinity": "frontend"
+    },
+    "react-nextjs-specialist": {
+      "category": "frontend",
+      "terminal_affinity": "frontend"
+    },
+    "directus-specialist": {
+      "category": "backend",
+      "terminal_affinity": "backend"
+    },
+    "database-architect": {
+      "category": "backend",
+      "terminal_affinity": "backend"
+    },
+    "ai-ml-engineer": {
+      "category": "ai",
+      "terminal_affinity": "ai_systems"
+    },
+    "video-processor": {
+      "category": "ai",
+      "terminal_affinity": "ai_systems"
+    },
+    "devops-engineer": {
+      "category": "infrastructure",
+      "terminal_affinity": "infrastructure"
+    },
+    "performance-optimizer": {
+      "category": "infrastructure",
+      "terminal_affinity": "infrastructure"
+    },
+    "security-officer": {
+      "category": "security",
+      "terminal_affinity": "infrastructure"
+    },
+    "test-qa-specialist": {
+      "category": "quality",
+      "terminal_affinity": "any"
+    }
+  }
+}

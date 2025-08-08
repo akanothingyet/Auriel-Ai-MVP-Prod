@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Narrative Analyzer - Auriel AI Mobile</title>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Hammer.js for touch gestures -->
+    <script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8/hammer.min.js"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="mobile_narrative_analyzer.css">
+    
+    <!-- PWA Support -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#8B5CF6">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+</head>
+<body class="mobile-analyzer">
+    <!-- Mobile Header -->
+    <header class="mobile-header">
+        <div class="header-left">
+            <button class="menu-btn" id="menuBtn">
+                <i data-lucide="menu"></i>
+            </button>
+        </div>
+        
+        <div class="header-center">
+            <h1 class="app-title">Narrative AI</h1>
+        </div>
+        
+        <div class="header-right">
+            <button class="action-btn" id="uploadBtn">
+                <i data-lucide="upload-cloud"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Mobile Navigation Drawer -->
+    <nav class="nav-drawer" id="navDrawer">
+        <div class="drawer-header">
+            <div class="user-info">
+                <div class="user-avatar">
+                    <i data-lucide="user"></i>
+                </div>
+                <div class="user-details">
+                    <p class="user-name">Creator</p>
+                    <p class="user-role">Auriel AI Pro</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="drawer-menu">
+            <a href="#" class="menu-item active" data-view="analyze">
+                <i data-lucide="activity"></i>
+                <span>Analyze</span>
+            </a>
+            <a href="#" class="menu-item" data-view="library">
+                <i data-lucide="library"></i>
+                <span>Library</span>
+            </a>
+            <a href="#" class="menu-item" data-view="insights">
+                <i data-lucide="lightbulb"></i>
+                <span>Insights</span>
+            </a>
+            <a href="#" class="menu-item" data-view="settings">
+                <i data-lucide="settings"></i>
+                <span>Settings</span>
+            </a>
+        </div>
+        
+        <div class="drawer-footer">
+            <button class="logout-btn">
+                <i data-lucide="log-out"></i>
+                <span>Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="mobile-main" id="mainContent">
+        <!-- Video Section -->
+        <section class="video-section">
+            <div class="video-wrapper">
+                <video id="videoPlayer" class="mobile-video" controls playsinline>
+                    Your browser does not support the video tag.
+                </video>
+                
+                <!-- Quick Analysis Overlay -->
+                <div class="quick-analysis-overlay" id="quickAnalysis">
+                    <div class="analysis-badge story-arc">
+                        <i data-lucide="trending-up"></i>
+                        <span id="storyArcType">--</span>
+                    </div>
+                    <div class="analysis-badge characters">
+                        <i data-lucide="users"></i>
+                        <span id="characterCount">--</span>
+                    </div>
+                    <div class="analysis-badge engagement">
+                        <i data-lucide="star"></i>
+                        <span id="engagementScore">--%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Video Controls -->
+            <div class="video-controls">
+                <button class="control-btn" id="rewindBtn">
+                    <i data-lucide="rewind"></i>
+                </button>
+                <button class="control-btn primary" id="analyzeBtn" disabled>
+                    <i data-lucide="brain"></i>
+                    <span>Analyze</span>
+                </button>
+                <button class="control-btn" id="forwardBtn">
+                    <i data-lucide="fast-forward"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Analysis Results (Swipeable Cards) -->
+        <section class="analysis-results" id="analysisResults">
+            <div class="results-header">
+                <h2>Analysis Results</h2>
+                <div class="tab-pills">
+                    <button class="pill active" data-card="story">Story</button>
+                    <button class="pill" data-card="characters">Characters</button>
+                    <button class="pill" data-card="emotions">Emotions</button>
+                    <button class="pill" data-card="clips">Clips</button>
+                </div>
+            </div>
+            
+            <!-- Swipeable Card Container -->
+            <div class="card-container" id="cardContainer">
+                <!-- Story Arc Card -->
+                <div class="analysis-card active" id="storyCard">
+                    <div class="card-header">
+                        <h3>Story Arc Analysis</h3>
+                        <button class="card-action" id="shareStory">
+                            <i data-lucide="share-2"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="card-content">
+                        <div class="arc-visualization">
+                            <canvas id="arcChart" class="mobile-chart"></canvas>
+                        </div>
+                        
+                        <div class="arc-details">
+                            <div class="detail-item">
+                                <label>Arc Type</label>
+                                <span id="arcTypeDetail">--</span>
+                            </div>
+                            <div class="detail-item">
+                                <label>Coherence</label>
+                                <div class="progress-bar">
+                                    <div class="progress-fill" id="coherenceBar"></div>
+                                </div>
+                            </div>
+                            <div class="detail-item">
+                                <label>Key Moments</label>
+                                <div class="moment-chips" id="keyMoments">
+                                    <!-- Populated dynamically -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Characters Card -->
+                <div class="analysis-card" id="charactersCard">
+                    <div class="card-header">
+                        <h3>Character Development</h3>
+                        <button class="card-action" id="shareCharacters">
+                            <i data-lucide="share-2"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="card-content">
+                        <div class="character-list" id="characterList">
+                            <!-- Populated dynamically -->
+                        </div>
+                        
+                        <div class="character-chart">
+                            <canvas id="characterChart" class="mobile-chart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Emotions Card -->
+                <div class="analysis-card" id="emotionsCard">
+                    <div class="card-header">
+                        <h3>Emotional Journey</h3>
+                        <button class="card-action" id="shareEmotions">
+                            <i data-lucide="share-2"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="card-content">
+                        <div class="emotion-timeline">
+                            <canvas id="emotionChart" class="mobile-chart"></canvas>
+                        </div>
+                        
+                        <div class="emotion-peaks" id="emotionPeaks">
+                            <!-- Populated dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Clips Card -->
+                <div class="analysis-card" id="clipsCard">
+                    <div class="card-header">
+                        <h3>Recommended Clips</h3>
+                        <button class="card-action" id="shareClips">
+                            <i data-lucide="share-2"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="card-content">
+                        <div class="clips-list" id="clipsList">
+                            <!-- Populated dynamically -->
+                        </div>
+                        
+                        <button class="generate-btn" id="generateClips">
+                            <i data-lucide="scissors"></i>
+                            Generate All Clips
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Card Indicators -->
+            <div class="card-indicators">
+                <span class="indicator active" data-card="0"></span>
+                <span class="indicator" data-card="1"></span>
+                <span class="indicator" data-card="2"></span>
+                <span class="indicator" data-card="3"></span>
+            </div>
+        </section>
+
+        <!-- Quick Actions Bar -->
+        <div class="quick-actions" id="quickActions">
+            <button class="quick-action" id="quickStory">
+                <i data-lucide="book-open"></i>
+                <span>Story</span>
+            </button>
+            <button class="quick-action" id="quickCharacter">
+                <i data-lucide="users"></i>
+                <span>Characters</span>
+            </button>
+            <button class="quick-action" id="quickEmotions">
+                <i data-lucide="heart"></i>
+                <span>Emotions</span>
+            </button>
+            <button class="quick-action" id="quickExport">
+                <i data-lucide="download"></i>
+                <span>Export</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-content">
+            <div class="loading-logo">
+                <i data-lucide="brain"></i>
+            </div>
+            <h3>Analyzing Narrative</h3>
+            <p id="loadingStatus">Processing story structure...</p>
+            <div class="loading-progress">
+                <div class="loading-bar" id="loadingBar"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Upload Modal -->
+    <div class="modal" id="uploadModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Upload Video</h3>
+                <button class="modal-close" id="modalClose">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="upload-area" id="uploadArea">
+                    <i data-lucide="cloud-upload"></i>
+                    <p>Tap to select video</p>
+                    <span>or drag and drop</span>
+                </div>
+                
+                <div class="upload-options">
+                    <button class="option-btn" id="cameraBtn">
+                        <i data-lucide="camera"></i>
+                        Record Video
+                    </button>
+                    <button class="option-btn" id="galleryBtn">
+                        <i data-lucide="image"></i>
+                        From Gallery
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bottom Sheet for Details -->
+    <div class="bottom-sheet" id="bottomSheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-content" id="sheetContent">
+            <!-- Dynamic content -->
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="mobile_narrative_analyzer.js"></script>
+</body>
+</html>

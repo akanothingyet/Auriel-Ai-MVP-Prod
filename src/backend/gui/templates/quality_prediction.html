@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quality Prediction System - Auriel AI</title>
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #1e40af;
+            --accent-color: #3b82f6;
+            --success-color: #10b981;
+            --warning-color: #f59e0b;
+            --error-color: #ef4444;
+            --text-primary: #1f2937;
+            --text-secondary: #6b7280;
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --border-color: #e5e7eb;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            padding: 30px 0;
+            text-align: center;
+            margin-bottom: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .input-section {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .results-section {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .slider-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .slider-item {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .slider-item label {
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .slider-item input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider-item input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--primary-color);
+            border-radius: 50%;
+            cursor: pointer;
+        }
+
+        .slider-value {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary-color);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary-color);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--border-color);
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .prediction-result {
+            background: var(--bg-secondary);
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .score-display {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 10px;
+            font-size: 24px;
+            font-weight: 700;
+            color: white;
+            position: relative;
+        }
+
+        .score-excellent { background: var(--success-color); }
+        .score-good { background: #22c55e; }
+        .score-average { background: var(--warning-color); }
+        .score-poor { background: #f97316; }
+        .score-very-poor { background: var(--error-color); }
+
+        .quality-breakdown {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .quality-item {
+            background: var(--bg-primary);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .quality-item h4 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .quality-item .score {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .suggestions-section {
+            background: var(--bg-primary);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .suggestion-item {
+            background: var(--bg-secondary);
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .suggestion-item.priority-critical {
+            border-left-color: var(--error-color);
+        }
+
+        .suggestion-item.priority-high {
+            border-left-color: var(--warning-color);
+        }
+
+        .suggestion-item.priority-medium {
+            border-left-color: var(--accent-color);
+        }
+
+        .suggestion-item.priority-low {
+            border-left-color: var(--success-color);
+        }
+
+        .suggestion-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+
+        .suggestion-description {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .action-items {
+            list-style: none;
+            margin-left: 0;
+        }
+
+        .action-items li {
+            font-size: 13px;
+            margin-bottom: 3px;
+            color: var(--text-secondary);
+        }
+
+        .action-items li:before {
+            content: "•";
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-right: 5px;
+        }
+
+        .platform-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .platform-card {
+            background: var(--bg-primary);
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .platform-card h3 {
+            color: var(--primary-color);
+            margin-bottom: 10px;
+            text-transform: capitalize;
+        }
+
+        .platform-score {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-radius: 50%;
+            border-top-color: var(--primary-color);
+            animation: spin 1s ease-in-out infinite;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #fecaca;
+        }
+
+        .success-message {
+            background: #ecfdf5;
+            color: #065f46;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #a7f3d0;
+        }
+
+        .tabs {
+            display: flex;
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 5px;
+            margin-bottom: 20px;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: background 0.2s;
+            font-weight: 500;
+        }
+
+        .tab.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .real-time-indicator {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: var(--success-color);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .real-time-indicator.disconnected {
+            background: var(--error-color);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .slider-group {
+                grid-template-columns: 1fr;
+            }
+            
+            .quality-breakdown {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+            
+            .platform-comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="real-time-indicator" id="connectionStatus">
+        Connected
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>Quality Prediction System</h1>
+            <p>AI-powered video quality assessment with improvement recommendations</p>
+        </div>
+
+        <div class="main-content">
+            <div class="input-section">
+                <h2>Video Configuration</h2>
+                
+                <div class="form-group">
+                    <label for="platform">Target Platform</label>
+                    <select id="platform" onchange="updatePlatformConfig()">
+                        <option value="tiktok">TikTok</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="instagram">Instagram</option>
+                        <option value="twitter">Twitter</option>
+                        <option value="general">General</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="duration">Duration (seconds)</label>
+                    <input type="number" id="duration" value="45" min="1" max="3600" oninput="updateFeatures()">
+                </div>
+
+                <div class="form-group">
+                    <label for="aspectRatio">Aspect Ratio</label>
+                    <select id="aspectRatio" onchange="updateFeatures()">
+                        <option value="9:16">9:16 (Vertical)</option>
+                        <option value="16:9">16:9 (Horizontal)</option>
+                        <option value="1:1">1:1 (Square)</option>
+                        <option value="4:3">4:3 (Standard)</option>
+                    </select>
+                </div>
+
+                <h3>Content Quality Factors</h3>
+                <div class="slider-group">
+                    <div class="slider-item">
+                        <label>Hook Strength</label>
+                        <input type="range" id="hookStrength" min="0" max="1" step="0.1" value="0.7" oninput="updateSliderValue(this)">
+                        <span class="slider-value">0.7</span>
+                    </div>
+                    <div class="slider-item">
+                        <label>Visual Quality</label>
+                        <input type="range" id="visualQuality" min="0" max="1" step="0.1" value="0.8" oninput="updateSliderValue(this)">
+                        <span class="slider-value">0.8</span>
+                    </div>
+                    <div class="slider-item">
+                        <label>Audio Quality</label>
+                        <input type="range" id="audioQuality" min="0" max="1" step="0.1" value="0.6" oninput="updateSliderValue(this)">
+                        <span class="slider-value">0.6</span>
+                    </div>
+                    <div class="slider-item">
+                        <label>Engagement Triggers</label>
+                        <input type="range" id="engagementTriggers" min="0" max="1" step="0.1" value="0.5" oninput="updateSliderValue(this)">
+                        <span class="slider-value">0.5</span>
+                    </div>
+                    <div class="slider-item">
+                        <label>Story Coherence</label>
+                        <input type="range" id="storyCoherence" min="0" max="1" step="0.1" value="0.6" oninput="updateSliderValue(this)">
+                        <span class="slider-value">0.6</span>
+                    </div>
+                    <div class="slider-item">
+                        <label>Emotional Peaks</label>
+                        <input type="range" id="emotionalPeaks" min="0" max="1" step="0.1" value="0.7" oninput="updateSliderValue(this)">
+                        <span class="slider-value">0.7</span>
+                    </div>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" onclick="predictQuality()">Predict Quality</button>
+                    <button class="btn btn-secondary" onclick="compareAllPlatforms()">Compare Platforms</button>
+                    <button class="btn btn-secondary" onclick="loadDemoData()">Load Demo</button>
+                </div>
+            </div>
+
+            <div class="results-section">
+                <h2>Prediction Results</h2>
+                
+                <div class="tabs">
+                    <div class="tab active" onclick="showTab('overview')">Overview</div>
+                    <div class="tab" onclick="showTab('breakdown')">Breakdown</div>
+                    <div class="tab" onclick="showTab('suggestions')">Suggestions</div>
+                </div>
+
+                <div id="overview" class="tab-content active">
+                    <div id="predictionResults">
+                        <div class="loading">
+                            <div class="loading-spinner"></div>
+                            <p>Click "Predict Quality" to analyze your video</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="breakdown" class="tab-content">
+                    <div id="qualityBreakdown">
+                        <p>Quality breakdown will appear here after prediction.</p>
+                    </div>
+                </div>
+
+                <div id="suggestions" class="tab-content">
+                    <div id="improvementSuggestions">
+                        <p>Improvement suggestions will appear here after prediction.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="platformComparison" class="suggestions-section" style="display: none;">
+            <h2>Platform Comparison</h2>
+            <div id="platformResults"></div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Socket.IO
+        const socket = io();
+        let isConnected = false;
+        let realTimeMode = false;
+
+        // Connection status
+        socket.on('connect', () => {
+            isConnected = true;
+            document.getElementById('connectionStatus').textContent = 'Connected';
+            document.getElementById('connectionStatus').classList.remove('disconnected');
+        });
+
+        socket.on('disconnect', () => {
+            isConnected = false;
+            document.getElementById('connectionStatus').textContent = 'Disconnected';
+            document.getElementById('connectionStatus').classList.add('disconnected');
+        });
+
+        // Real-time prediction results
+        socket.on('prediction_result', (data) => {
+            displayPredictionResult(data);
+        });
+
+        socket.on('feature_update_result', (data) => {
+            updateRealTimeIndicators(data);
+        });
+
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Remove active class from all tabs
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+        }
+
+        // Slider value updates
+        function updateSliderValue(slider) {
+            const valueSpan = slider.parentElement.querySelector('.slider-value');
+            valueSpan.textContent = slider.value;
+            
+            // Real-time feature updates
+            if (realTimeMode && isConnected) {
+                const features = collectFeatures();
+                socket.emit('feature_update', {
+                    features: features,
+                    platform: document.getElementById('platform').value
+                });
+            }
+        }
+
+        // Platform configuration updates
+        function updatePlatformConfig() {
+            const platform = document.getElementById('platform').value;
+            const duration = document.getElementById('duration');
+            const aspectRatio = document.getElementById('aspectRatio');
+            
+            // Update optimal settings based on platform
+            switch(platform) {
+                case 'tiktok':
+                    duration.value = 30;
+                    aspectRatio.value = '9:16';
+                    break;
+                case 'youtube':
+                    duration.value = 180;
+                    aspectRatio.value = '16:9';
+                    break;
+                case 'instagram':
+                    duration.value = 45;
+                    aspectRatio.value = '1:1';
+                    break;
+                case 'twitter':
+                    duration.value = 20;
+                    aspectRatio.value = '16:9';
+                    break;
+                default:
+                    duration.value = 60;
+                    aspectRatio.value = '16:9';
+            }
+            
+            updateFeatures();
+        }
+
+        // Feature collection
+        function collectFeatures() {
+            return {
+                hook_strength: parseFloat(document.getElementById('hookStrength').value),
+                visual_quality: parseFloat(document.getElementById('visualQuality').value),
+                audio_quality: parseFloat(document.getElementById('audioQuality').value),
+                engagement_triggers: parseFloat(document.getElementById('engagementTriggers').value),
+                story_coherence: parseFloat(document.getElementById('storyCoherence').value),
+                emotional_peaks: parseFloat(document.getElementById('emotionalPeaks').value),
+                duration: parseInt(document.getElementById('duration').value),
+                aspect_ratio: document.getElementById('aspectRatio').value,
+                content_quality: (parseFloat(document.getElementById('hookStrength').value) + 
+                               parseFloat(document.getElementById('storyCoherence').value)) / 2,
+                technical_quality: (parseFloat(document.getElementById('visualQuality').value) + 
+                                  parseFloat(document.getElementById('audioQuality').value)) / 2,
+                trending_elements: 0.4,
+                shareability_score: 0.6,
+                platform_optimization: generatePlatformOptimization()
+            };
+        }
+
+        function generatePlatformOptimization() {
+            const duration = parseInt(document.getElementById('duration').value);
+            const aspectRatio = document.getElementById('aspectRatio').value;
+            
+            return {
+                tiktok: {
+                    format_compliance: aspectRatio === '9:16' ? 1.0 : 0.6,
+                    duration_optimization: duration <= 60 ? 0.9 : 0.5,
+                    aspect_ratio_score: aspectRatio === '9:16' ? 1.0 : 0.4,
+                    algorithm_alignment: 0.7
+                },
+                youtube: {
+                    format_compliance: aspectRatio === '16:9' ? 1.0 : 0.6,
+                    duration_optimization: duration >= 120 ? 0.8 : 0.4,
+                    aspect_ratio_score: aspectRatio === '16:9' ? 1.0 : 0.5,
+                    algorithm_alignment: 0.6
+                },
+                instagram: {
+                    format_compliance: ['1:1', '9:16'].includes(aspectRatio) ? 1.0 : 0.6,
+                    duration_optimization: duration <= 90 ? 0.9 : 0.5,
+                    aspect_ratio_score: aspectRatio === '1:1' ? 1.0 : 0.8,
+                    algorithm_alignment: 0.7
+                }
+            };
+        }
+
+        // Feature updates
+        function updateFeatures() {
+            if (realTimeMode && isConnected) {
+                const features = collectFeatures();
+                socket.emit('feature_update', {
+                    features: features,
+                    platform: document.getElementById('platform').value
+                });
+            }
+        }
+
+        // Quality prediction
+        async function predictQuality() {
+            const resultsDiv = document.getElementById('predictionResults');
+            resultsDiv.innerHTML = '<div class="loading"><div class="loading-spinner"></div><p>Analyzing video quality...</p></div>';
+            
+            try {
+                const features = collectFeatures();
+                const platform = document.getElementById('platform').value;
+                
+                const response = await fetch('/api/demo_prediction', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        video_features: features,
+                        platform: platform
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.error) {
+                    resultsDiv.innerHTML = `<div class="error-message">Error: ${data.error}</div>`;
+                } else {
+                    displayPredictionResult(data);
+                }
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Display prediction results
+        function displayPredictionResult(data) {
+            const resultsDiv = document.getElementById('predictionResults');
+            const breakdownDiv = document.getElementById('qualityBreakdown');
+            const suggestionsDiv = document.getElementById('improvementSuggestions');
+            
+            // Overall assessment
+            const assessment = data.overall_assessment;
+            const scoreClass = `score-${assessment.quality_level.replace('_', '-')}`;
+            const scorePercentage = Math.round(assessment.overall_score * 100);
+            
+            resultsDiv.innerHTML = `
+                <div class="prediction-result">
+                    <div class="score-display">
+                        <div class="score-circle ${scoreClass}">
+                            ${scorePercentage}%
+                        </div>
+                        <h3>${assessment.quality_level.replace('_', ' ').toUpperCase()}</h3>
+                        <p>${assessment.recommendation}</p>
+                    </div>
+                    
+                    <div class="quality-breakdown">
+                        <div class="quality-item">
+                            <h4>Success Probability</h4>
+                            <div class="score">${Math.round(assessment.success_probability * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Platform Optimization</h4>
+                            <div class="score">${Math.round(assessment.platform_optimization * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Confidence</h4>
+                            <div class="score">${assessment.confidence_rating.toUpperCase()}</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Quality breakdown
+            if (data.quality_breakdown) {
+                const breakdown = data.quality_breakdown;
+                breakdownDiv.innerHTML = `
+                    <div class="quality-breakdown">
+                        <div class="quality-item">
+                            <h4>Content Quality</h4>
+                            <div class="score">${Math.round(breakdown.content_quality * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Technical Quality</h4>
+                            <div class="score">${Math.round(breakdown.technical_quality * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Engagement Potential</h4>
+                            <div class="score">${Math.round(breakdown.engagement_potential * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Platform Alignment</h4>
+                            <div class="score">${Math.round(breakdown.platform_alignment * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Viral Potential</h4>
+                            <div class="score">${Math.round(breakdown.viral_potential * 100)}%</div>
+                        </div>
+                        <div class="quality-item">
+                            <h4>Production Value</h4>
+                            <div class="score">${Math.round(breakdown.production_value * 100)}%</div>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            // Improvement suggestions
+            if (data.platform_prediction && data.platform_prediction.recommendations) {
+                const suggestions = data.platform_prediction.recommendations;
+                let suggestionsHTML = '';
+                
+                suggestions.forEach(suggestion => {
+                    suggestionsHTML += `
+                        <div class="suggestion-item priority-${suggestion.priority}">
+                            <div class="suggestion-title">${suggestion.message}</div>
+                            <div class="suggestion-description">
+                                Current score: ${Math.round(suggestion.current_score * 100)}%
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                suggestionsDiv.innerHTML = suggestionsHTML || '<p>No specific improvements needed. Great work!</p>';
+            } else {
+                suggestionsDiv.innerHTML = '<p>No improvement suggestions available.</p>';
+            }
+        }
+
+        // Platform comparison
+        async function compareAllPlatforms() {
+            const comparisonDiv = document.getElementById('platformComparison');
+            const resultsDiv = document.getElementById('platformResults');
+            
+            comparisonDiv.style.display = 'block';
+            resultsDiv.innerHTML = '<div class="loading"><div class="loading-spinner"></div><p>Comparing platforms...</p></div>';
+            
+            try {
+                const features = collectFeatures();
+                const platforms = ['tiktok', 'youtube', 'instagram'];
+                
+                let platformResults = '';
+                
+                for (const platform of platforms) {
+                    const response = await fetch('/api/demo_prediction', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            video_features: features,
+                            platform: platform
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (!data.error) {
+                        const score = Math.round(data.overall_assessment.overall_score * 100);
+                        const level = data.overall_assessment.quality_level;
+                        
+                        platformResults += `
+                            <div class="platform-card">
+                                <h3>${platform}</h3>
+                                <div class="platform-score">${score}%</div>
+                                <div class="quality-level">${level.replace('_', ' ').toUpperCase()}</div>
+                            </div>
+                        `;
+                    }
+                }
+                
+                resultsDiv.innerHTML = `<div class="platform-comparison">${platformResults}</div>`;
+                
+            } catch (error) {
+                resultsDiv.innerHTML = `<div class="error-message">Error: ${error.message}</div>`;
+            }
+        }
+
+        // Load demo data
+        async function loadDemoData() {
+            try {
+                const response = await fetch('/api/demo_data');
+                const data = await response.json();
+                
+                if (data.video_features) {
+                    const features = data.video_features;
+                    
+                    // Update sliders
+                    document.getElementById('hookStrength').value = features.hook_strength;
+                    document.getElementById('visualQuality').value = features.visual_quality;
+                    document.getElementById('audioQuality').value = features.audio_quality;
+                    document.getElementById('engagementTriggers').value = features.engagement_triggers;
+                    document.getElementById('storyCoherence').value = features.story_coherence;
+                    document.getElementById('emotionalPeaks').value = features.emotional_peaks;
+                    
+                    // Update other fields
+                    document.getElementById('duration').value = features.duration;
+                    document.getElementById('aspectRatio').value = features.aspect_ratio;
+                    document.getElementById('platform').value = 'tiktok';
+                    
+                    // Update slider displays
+                    document.querySelectorAll('input[type="range"]').forEach(slider => {
+                        updateSliderValue(slider);
+                    });
+                    
+                    // Auto-predict
+                    setTimeout(() => {
+                        predictQuality();
+                    }, 500);
+                }
+                
+            } catch (error) {
+                console.error('Error loading demo data:', error);
+            }
+        }
+
+        // Real-time indicators
+        function updateRealTimeIndicators(data) {
+            // Update any real-time indicators here
+            console.log('Real-time update:', data);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load demo data on startup
+            loadDemoData();
+        });
+    </script>
+</body>
+</html>

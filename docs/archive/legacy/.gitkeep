@@ -1,0 +1,13 @@
+# Legacy Setup Guides Archive
+
+This directory contains the original setup guides that were consolidated into the unified setup guide.
+
+## Archived Files
+- setup-guide.md - Main setup guide (consolidated)
+- quick-setup.md - Quick macOS setup (consolidated)
+- complete-setup.md - Visual editor focused (consolidated)
+- docker-setup.md - Docker specific (consolidated)
+- macos-setup.md - macOS specific (consolidated)
+
+## Current Documentation
+Use the unified setup guide: `/docs/01-getting-started/unified-setup-guide.md`

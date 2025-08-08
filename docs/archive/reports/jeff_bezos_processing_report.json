@@ -1,0 +1,112 @@
+{
+  "test_info": {
+    "test_date": "2025-08-07T17:21:44.664507",
+    "video_file": "What Jeff Bezos Says About Sleep - Sleep Gods (1080p, h264).mp4",
+    "processing_time": 0.0,
+    "success": true
+  },
+  "ai_systems": {
+    "total_systems": 4,
+    "active_systems": 4,
+    "systems_used": 4
+  },
+  "results": {
+    "clips_identified": 2,
+    "clips_generated": 2,
+    "subtitles_generated": true,
+    "transcription_completed": true
+  },
+  "files_created": {
+    "clips_directory": "clips",
+    "proof_clip": "jeff_bezos_clip_proof.mp4",
+    "proof_subtitles": "jeff_bezos_clip_proof.srt",
+    "processing_log": "jeff_bezos_processing.log"
+  },
+  "raw_results": {
+    "success": true,
+    "video_path": "What Jeff Bezos Says About Sleep - Sleep Gods (1080p, h264).mp4",
+    "user_id": "test_user",
+    "systems_processed": 4,
+    "clips_generated": 2,
+    "processing_time": 0.0,
+    "results": {
+      "transcription": {
+        "text": "Sample transcription text",
+        "language": "en",
+        "segments": [
+          {
+            "start_time": 0.0,
+            "end_time": 5.0,
+            "text": "Hello and welcome to this video",
+            "confidence": 0.95
+          },
+          {
+            "start_time": 5.0,
+            "end_time": 10.0,
+            "text": "Let me show you something amazing",
+            "confidence": 0.92
+          }
+        ]
+      },
+      "subtitles": {
+        "subtitle_chunks": [
+          {
+            "id": "chunk_0",
+            "start_time": 0.0,
+            "end_time": 5.0,
+            "text": "Hello and welcome to this video",
+            "confidence": 0.95,
+            "highlighting_config": {
+              "word_by_word": true,
+              "karaoke_style": true,
+              "current_word_style": {
+                "color": "#FFD700"
+              }
+            }
+          },
+          {
+            "id": "chunk_1",
+            "start_time": 5.0,
+            "end_time": 10.0,
+            "text": "Let me show you something amazing",
+            "confidence": 0.92,
+            "highlighting_config": {
+              "word_by_word": true,
+              "karaoke_style": true,
+              "current_word_style": {
+                "color": "#FFD700"
+              }
+            }
+          }
+        ],
+        "video_id": "video_1754612504",
+        "total_chunks": 2,
+        "format": "karaoke_enhanced"
+      },
+      "clips": [
+        {
+          "id": "clip_0",
+          "start_time": 0.0,
+          "end_time": 5.0,
+          "duration": 5.0,
+          "confidence": 0.95,
+          "source_video": "What Jeff Bezos Says About Sleep - Sleep Gods (1080p, h264).mp4"
+        },
+        {
+          "id": "clip_1",
+          "start_time": 5.0,
+          "end_time": 10.0,
+          "duration": 5.0,
+          "confidence": 0.92,
+          "source_video": "What Jeff Bezos Says About Sleep - Sleep Gods (1080p, h264).mp4"
+        }
+      ],
+      "video_processing": {
+        "clips_processed": 2,
+        "output_format": "mp4",
+        "quality": "high"
+      }
+    },
+    "video_hash": "hash_1754612504"
+  }
+}

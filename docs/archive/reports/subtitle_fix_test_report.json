@@ -1,0 +1,32 @@
+{
+  "timestamp": "2025-08-05T08:11:02.366133",
+  "tests": [
+    {
+      "name": "Orchestrator Code Check",
+      "status": "PASS"
+    },
+    {
+      "name": "Whisper Availability",
+      "status": "PASS"
+    },
+    {
+      "name": "Whisper Model Load",
+      "status": "PASS"
+    },
+    {
+      "name": "Video Processing Method",
+      "status": "FAIL"
+    }
+  ],
+  "transcription_logs_found": [
+    "Pre-transcribing main video",
+    "Passed main video transcription to",
+    "has_transcription.*True",
+    "whisper.*transcribe"
+  ],
+  "real_subtitles_found": [],
+  "issues": [
+    "transcribe_video method missing",
+    "No clip files found"
+  ]
+}

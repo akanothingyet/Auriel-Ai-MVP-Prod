@@ -1,0 +1,390 @@
+# Auriel AI Prometheus Alerting Rules
+# ===================================
+# 
+# Comprehensive alerting rules for production Auriel AI deployment
+# Ensures 99.9% uptime and <5min video processing targets
+
+groups:
+  # AI Systems Health Alerts
+  - name: auriel_ai_systems
+    rules:
+      - alert: AurielAISystemDown
+        expr: auriel_ai_system_availability == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: ai_systems
+        annotations:
+          summary: "AI System {{ $labels.system_name }} is down"
+          description: "AI system {{ $labels.system_name }} ({{ $labels.system_id }}) has been unavailable for more than 1 minute."
+          runbook_url: "https://docs.auriel.ai/runbooks/ai-system-down"
+
+      - alert: AurielAISystemsLowAvailability
+        expr: (count(auriel_ai_system_availability == 1) / count(auriel_ai_system_availability)) * 100 < 95
+        for: 2m
+        labels:
+          severity: critical
+          category: ai_systems
+        annotations:
+          summary: "AI Systems availability below 95%"
+          description: "Only {{ $value | printf \"%.1f\" }}% of AI systems are available, which is below the 95% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/ai-systems-low-availability"
+
+      - alert: AurielAIHighResponseTime
+        expr: auriel_ai_response_time_seconds > 2.0
+        for: 3m
+        labels:
+          severity: warning
+          category: ai_systems
+        annotations:
+          summary: "AI System {{ $labels.system_name }} high response time"
+          description: "AI system {{ $labels.system_name }} response time is {{ $value | printf \"%.2f\" }}s, exceeding 2s threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/ai-high-response-time"
+
+      - alert: AurielAIHighErrorRate
+        expr: auriel_ai_error_rate > 0.05
+        for: 2m
+        labels:
+          severity: warning
+          category: ai_systems
+        annotations:
+          summary: "AI System {{ $labels.system_name }} high error rate"
+          description: "AI system {{ $labels.system_name }} error rate is {{ $value | printf \"%.1f\" }}%, exceeding 5% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/ai-high-error-rate"
+
+      - alert: AurielAIHighResourceUsage
+        expr: auriel_ai_memory_usage_percent > 90 or auriel_ai_cpu_usage_percent > 90
+        for: 5m
+        labels:
+          severity: warning
+          category: ai_systems
+        annotations:
+          summary: "AI System {{ $labels.system_name }} high resource usage"
+          description: "AI system {{ $labels.system_name }} is using {{ $value | printf \"%.1f\" }}% resources, exceeding 90% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/ai-high-resource-usage"
+
+  # Video Processing Performance Alerts
+  - name: auriel_video_processing
+    rules:
+      - alert: AurielVideoProcessingSlowTarget
+        expr: histogram_quantile(0.95, auriel_video_total_time_seconds) > 300
+        for: 5m
+        labels:
+          severity: critical
+          category: video_processing
+        annotations:
+          summary: "Video processing exceeding 5-minute target"
+          description: "95th percentile video processing time is {{ $value | printf \"%.1f\" }}s, exceeding 5-minute (300s) target."
+          runbook_url: "https://docs.auriel.ai/runbooks/video-processing-slow"
+
+      - alert: AurielVideoProcessingLowSuccessRate
+        expr: auriel_video_success_rate < 0.95
+        for: 3m
+        labels:
+          severity: critical
+          category: video_processing
+        annotations:
+          summary: "Video processing success rate below 95%"
+          description: "Video processing success rate is {{ $value | printf \"%.1f\" }}%, below 95% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/video-low-success-rate"
+
+      - alert: AurielVideoProcessingHighQueueDepth
+        expr: auriel_video_queue_depth > 20
+        for: 2m
+        labels:
+          severity: warning
+          category: video_processing
+        annotations:
+          summary: "High video processing queue depth"
+          description: "Video processing queue {{ $labels.queue_type }} has {{ $value }} videos waiting, exceeding 20 video threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/video-high-queue-depth"
+
+      - alert: AurielVideoProcessingLowThroughput
+        expr: auriel_video_throughput_per_hour < 10
+        for: 10m
+        labels:
+          severity: warning
+          category: video_processing
+        annotations:
+          summary: "Low video processing throughput"
+          description: "Video processing throughput is {{ $value | printf \"%.1f\" }} videos/hour, below 10 videos/hour threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/video-low-throughput"
+
+      - alert: AurielVideoProcessingStageStalled
+        expr: auriel_video_stage_active_count{stage!="completed"} > 50
+        for: 15m
+        labels:
+          severity: warning
+          category: video_processing
+        annotations:
+          summary: "Video processing stage {{ $labels.stage }} appears stalled"
+          description: "{{ $value }} videos have been in {{ $labels.stage }} stage for more than 15 minutes."
+          runbook_url: "https://docs.auriel.ai/runbooks/video-stage-stalled"
+
+  # Database Performance Alerts
+  - name: auriel_database
+    rules:
+      - alert: AurielPostgreSQLDown
+        expr: up{job="postgres"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "PostgreSQL database is down"
+          description: "PostgreSQL database has been unreachable for more than 30 seconds."
+          runbook_url: "https://docs.auriel.ai/runbooks/postgresql-down"
+
+      - alert: AurielPostgreSQLHighConnectionUsage
+        expr: auriel_postgres_connection_usage_percent > 80
+        for: 5m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "PostgreSQL high connection usage"
+          description: "PostgreSQL connection usage is {{ $value | printf \"%.1f\" }}%, exceeding 80% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/postgresql-high-connections"
+
+      - alert: AurielPostgreSQLLowCacheHitRatio
+        expr: auriel_postgres_cache_hit_ratio < 0.99
+        for: 10m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "PostgreSQL low cache hit ratio"
+          description: "PostgreSQL {{ $labels.cache_type }} cache hit ratio is {{ $value | printf \"%.2f\" }}%, below 99% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/postgresql-low-cache-hit"
+
+      - alert: AurielRedisDown
+        expr: auriel_redis_cache_hit_ratio{instance=~"redis-.*"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: database
+        annotations:
+          summary: "Redis instance {{ $labels.instance }} is down"
+          description: "Redis instance {{ $labels.instance }} has been unreachable for more than 1 minute."
+          runbook_url: "https://docs.auriel.ai/runbooks/redis-down"
+
+      - alert: AurielRedisLowCacheHitRatio
+        expr: auriel_redis_cache_hit_ratio < 0.90
+        for: 10m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "Redis {{ $labels.instance }} low cache hit ratio"
+          description: "Redis {{ $labels.instance }} cache hit ratio is {{ $value | printf \"%.2f\" }}%, below 90% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/redis-low-cache-hit"
+
+      - alert: AurielRedisHighFragmentation
+        expr: auriel_redis_fragmentation_ratio > 1.5
+        for: 10m
+        labels:
+          severity: warning
+          category: database
+        annotations:
+          summary: "Redis {{ $labels.instance }} high memory fragmentation"
+          description: "Redis {{ $labels.instance }} memory fragmentation ratio is {{ $value | printf \"%.2f\" }}, exceeding 1.5 threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/redis-high-fragmentation"
+
+  # Service Health Alerts
+  - name: auriel_services
+    rules:
+      - alert: AurielContainerDown
+        expr: auriel_container_status == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: services
+        annotations:
+          summary: "Container {{ $labels.container_name }} is down"
+          description: "Container {{ $labels.container_name }} ({{ $labels.image }}) has been unhealthy for more than 1 minute."
+          runbook_url: "https://docs.auriel.ai/runbooks/container-down"
+
+      - alert: AurielServiceUnavailable
+        expr: auriel_service_availability == 0
+        for: 30s
+        labels:
+          severity: critical
+          category: services
+        annotations:
+          summary: "Service {{ $labels.service_name }} is unavailable"
+          description: "Service {{ $labels.service_name }} has been unavailable for more than 30 seconds."
+          runbook_url: "https://docs.auriel.ai/runbooks/service-unavailable"
+
+      - alert: AurielContainerHighCPU
+        expr: auriel_container_cpu_usage_percent > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: services
+        annotations:
+          summary: "Container {{ $labels.container_name }} high CPU usage"
+          description: "Container {{ $labels.container_name }} CPU usage is {{ $value | printf \"%.1f\" }}%, exceeding 80% threshold for 10 minutes."
+          runbook_url: "https://docs.auriel.ai/runbooks/container-high-cpu"
+
+      - alert: AurielContainerHighMemory
+        expr: (auriel_container_memory_usage_mb{type="used"} / auriel_container_memory_usage_mb{type="limit"}) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: services
+        annotations:
+          summary: "Container {{ $labels.container_name }} high memory usage"
+          description: "Container {{ $labels.container_name }} memory usage is {{ $value | printf \"%.1f\" }}%, exceeding 85% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/container-high-memory"
+
+      - alert: AurielContainerFrequentRestarts
+        expr: increase(auriel_container_restarts_total[1h]) > 3
+        for: 1m
+        labels:
+          severity: warning
+          category: services
+        annotations:
+          summary: "Container {{ $labels.container_name }} frequent restarts"
+          description: "Container {{ $labels.container_name }} has restarted {{ $value }} times in the last hour."
+          runbook_url: "https://docs.auriel.ai/runbooks/container-frequent-restarts"
+
+      - alert: AurielServiceSlowResponse
+        expr: histogram_quantile(0.95, auriel_service_response_time_seconds) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          category: services
+        annotations:
+          summary: "Service {{ $labels.service_name }} slow response time"
+          description: "Service {{ $labels.service_name }} 95th percentile response time is {{ $value | printf \"%.2f\" }}s, exceeding 1s threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/service-slow-response"
+
+  # System Resource Alerts
+  - name: auriel_system_resources
+    rules:
+      - alert: AurielSystemHighCPU
+        expr: 100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 10m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "System CPU usage high"
+          description: "System CPU usage is {{ $value | printf \"%.1f\" }}%, exceeding 80% threshold for 10 minutes."
+          runbook_url: "https://docs.auriel.ai/runbooks/system-high-cpu"
+
+      - alert: AurielSystemHighMemory
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "System memory usage high"
+          description: "System memory usage is {{ $value | printf \"%.1f\" }}%, exceeding 85% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/system-high-memory"
+
+      - alert: AurielSystemLowDiskSpace
+        expr: (1 - (node_filesystem_avail_bytes / node_filesystem_size_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "System disk space low"
+          description: "Filesystem {{ $labels.mountpoint }} is {{ $value | printf \"%.1f\" }}% full, exceeding 85% threshold."
+          runbook_url: "https://docs.auriel.ai/runbooks/system-low-disk-space"
+
+      - alert: AurielSystemHighNetworkTraffic
+        expr: rate(node_network_receive_bytes_total[5m]) > 100 * 1024 * 1024  # 100MB/s
+        for: 10m
+        labels:
+          severity: warning
+          category: system
+        annotations:
+          summary: "High network traffic on {{ $labels.device }}"
+          description: "Network interface {{ $labels.device }} is receiving {{ $value | humanize }}B/s, which may indicate high load."
+          runbook_url: "https://docs.auriel.ai/runbooks/system-high-network-traffic"
+
+  # Overall System Health Alerts
+  - name: auriel_system_health
+    rules:
+      - alert: AurielOverallSystemHealthCritical
+        expr: auriel_overall_system_health_score < 80
+        for: 2m
+        labels:
+          severity: critical
+          category: system_health
+        annotations:
+          summary: "Overall system health critical"
+          description: "Overall system health score is {{ $value | printf \"%.1f\" }}%, below 80% threshold for 2 minutes."
+          runbook_url: "https://docs.auriel.ai/runbooks/system-health-critical"
+
+      - alert: AurielSystemUptimeTarget
+        expr: (auriel_services_healthy_count / (auriel_services_healthy_count + (count(auriel_service_availability == 0)))) < 0.999
+        for: 1m
+        labels:
+          severity: critical
+          category: system_health
+        annotations:
+          summary: "System availability below 99.9% target"
+          description: "System availability is {{ $value | printf \"%.3f\" }}%, below 99.9% uptime target."
+          runbook_url: "https://docs.auriel.ai/runbooks/system-uptime-target"
+
+      - alert: AurielMonitoringDown
+        expr: up{job="prometheus"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: monitoring
+        annotations:
+          summary: "Prometheus monitoring is down"
+          description: "Prometheus monitoring system has been down for more than 1 minute."
+          runbook_url: "https://docs.auriel.ai/runbooks/monitoring-down"
+
+      - alert: AurielAlertsystemDown
+        expr: up{job="alertmanager"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          category: monitoring
+        annotations:
+          summary: "Alertmanager is down"
+          description: "Alertmanager has been down for more than 2 minutes. Alerts may not be delivered."
+          runbook_url: "https://docs.auriel.ai/runbooks/alertmanager-down"
+
+  # Business Metrics Alerts
+  - name: auriel_business_metrics
+    rules:
+      - alert: AurielVideoProcessingTarget
+        expr: histogram_quantile(0.95, sum(rate(auriel_video_total_time_seconds_bucket[5m])) by (le)) > 300
+        for: 10m
+        labels:
+          severity: critical
+          category: business
+        annotations:
+          summary: "Video processing SLA breach"
+          description: "95th percentile video processing time is {{ $value | printf \"%.1f\" }}s, breaching 5-minute SLA for 10 minutes."
+          runbook_url: "https://docs.auriel.ai/runbooks/video-processing-sla-breach"
+
+      - alert: AurielAIInferenceSLA
+        expr: histogram_quantile(0.95, sum(rate(auriel_ai_response_time_seconds_bucket[5m])) by (le)) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+          category: business
+        annotations:
+          summary: "AI inference SLA at risk"
+          description: "95th percentile AI inference time is {{ $value | printf \"%.2f\" }}s, approaching 2s SLA limit."
+          runbook_url: "https://docs.auriel.ai/runbooks/ai-inference-sla-risk"
+
+      - alert: AurielUserExperienceImpact
+        expr: sum(rate(auriel_service_response_time_seconds_count[5m])) by (service_name) > 100 and histogram_quantile(0.95, sum(rate(auriel_service_response_time_seconds_bucket[5m])) by (le, service_name)) > 1.0
+        for: 3m
+        labels:
+          severity: warning
+          category: business
+        annotations:
+          summary: "User experience impact detected"
+          description: "Service {{ $labels.service_name }} is handling high load ({{ $value | printf \"%.0f\" }} req/s) with slow response times, impacting user experience."
+          runbook_url: "https://docs.auriel.ai/runbooks/user-experience-impact"

@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Character Development Tracker - Auriel AI</title>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="character_development_tracker.css">
+</head>
+<body class="tracker-container">
+    <!-- Header -->
+    <header class="tracker-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <h1 class="tracker-title">Character Development Intelligence</h1>
+                <span class="subtitle">Multi-Character Evolution Analysis</span>
+            </div>
+            
+            <div class="header-controls">
+                <button class="control-btn" id="uploadBtn">
+                    <i data-lucide="upload"></i>
+                    Upload Video
+                </button>
+                
+                <button class="control-btn" id="analyzeBtn" disabled>
+                    <i data-lucide="users"></i>
+                    Analyze Characters
+                </button>
+                
+                <button class="control-btn violet-primary" id="exportBtn" disabled>
+                    <i data-lucide="download"></i>
+                    Export Analysis
+                </button>
+                
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Ready</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="tracker-main">
+        <!-- Left Panel - Video & Character Timeline -->
+        <section class="video-panel">
+            <div class="video-container">
+                <video id="videoPlayer" class="video-player" controls>
+                    Your browser does not support the video tag.
+                </video>
+                
+                <!-- Character Overlay -->
+                <div class="character-overlay" id="characterOverlay">
+                    <canvas id="characterCanvas" class="character-canvas"></canvas>
+                </div>
+            </div>
+            
+            <!-- Character Timeline -->
+            <div class="character-timeline">
+                <h3 class="timeline-title">Character Timeline</h3>
+                <div class="timeline-tracks" id="timelineTracks">
+                    <!-- Character tracks populated dynamically -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel - Character Analysis -->
+        <section class="analysis-panel">
+            <!-- Character Selector -->
+            <div class="character-selector">
+                <h3>Detected Characters</h3>
+                <div class="character-grid" id="characterGrid">
+                    <!-- Character cards populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" data-tab="overview">
+                    <i data-lucide="layout-dashboard"></i>
+                    Overview
+                </button>
+                <button class="tab-btn" data-tab="evolution">
+                    <i data-lucide="trending-up"></i>
+                    Evolution
+                </button>
+                <button class="tab-btn" data-tab="relationships">
+                    <i data-lucide="network"></i>
+                    Relationships
+                </button>
+                <button class="tab-btn" data-tab="traits">
+                    <i data-lucide="user-check"></i>
+                    Traits
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- Overview Tab -->
+                <div class="tab-panel active" id="overview-tab">
+                    <div class="character-overview">
+                        <div class="character-header">
+                            <div class="character-avatar" id="characterAvatar">
+                                <i data-lucide="user"></i>
+                            </div>
+                            <div class="character-info">
+                                <h2 id="characterName">Select a Character</h2>
+                                <p class="character-type" id="characterType">--</p>
+                            </div>
+                        </div>
+                        
+                        <div class="metrics-grid">
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i data-lucide="trending-up"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <h3>Development</h3>
+                                    <p class="metric-value" id="developmentScore">--%</p>
+                                    <span class="metric-label">Score</span>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i data-lucide="zap"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <h3>Impact</h3>
+                                    <p class="metric-value" id="impactScore">--%</p>
+                                    <span class="metric-label">Engagement</span>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i data-lucide="clock"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <h3>Screen Time</h3>
+                                    <p class="metric-value" id="screenTime">--</p>
+                                    <span class="metric-label">Minutes</span>
+                                </div>
+                            </div>
+                            
+                            <div class="metric-card">
+                                <div class="metric-icon">
+                                    <i data-lucide="refresh-cw"></i>
+                                </div>
+                                <div class="metric-content">
+                                    <h3>Transform</h3>
+                                    <p class="metric-value" id="transformType">--</p>
+                                    <span class="metric-label">Type</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Character Arc Summary -->
+                        <div class="arc-summary">
+                            <h3>Character Arc Summary</h3>
+                            <div class="arc-description" id="arcDescription">
+                                Select a character to view their development arc.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Evolution Tab -->
+                <div class="tab-panel" id="evolution-tab">
+                    <div class="evolution-analysis">
+                        <h3 class="section-title">Character Evolution</h3>
+                        
+                        <!-- Evolution Chart -->
+                        <div class="chart-container">
+                            <canvas id="evolutionChart" class="analysis-chart"></canvas>
+                        </div>
+                        
+                        <!-- Transformation Points -->
+                        <div class="transformation-points">
+                            <h4>Key Transformation Moments</h4>
+                            <div class="moments-list" id="transformationMoments">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Trait Evolution -->
+                        <div class="trait-evolution">
+                            <h4>Personality Trait Evolution</h4>
+                            <div class="trait-bars" id="traitBars">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Relationships Tab -->
+                <div class="tab-panel" id="relationships-tab">
+                    <div class="relationships-analysis">
+                        <h3 class="section-title">Character Relationships</h3>
+                        
+                        <!-- Relationship Network -->
+                        <div class="network-container">
+                            <canvas id="relationshipNetwork" class="network-canvas"></canvas>
+                        </div>
+                        
+                        <!-- Relationship Details -->
+                        <div class="relationship-details">
+                            <h4>Relationship Dynamics</h4>
+                            <div class="relationships-list" id="relationshipsList">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Interaction Timeline -->
+                        <div class="interaction-timeline">
+                            <h4>Character Interactions</h4>
+                            <div class="interactions-chart">
+                                <canvas id="interactionsChart" class="analysis-chart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Traits Tab -->
+                <div class="tab-panel" id="traits-tab">
+                    <div class="traits-analysis">
+                        <h3 class="section-title">Character Traits Analysis</h3>
+                        
+                        <!-- Personality Dimensions -->
+                        <div class="personality-radar">
+                            <h4>Personality Profile</h4>
+                            <canvas id="personalityRadar" class="radar-chart"></canvas>
+                        </div>
+                        
+                        <!-- Trait Details -->
+                        <div class="trait-details">
+                            <h4>Trait Breakdown</h4>
+                            <div class="traits-grid" id="traitsGrid">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Behavioral Patterns -->
+                        <div class="behavioral-patterns">
+                            <h4>Behavioral Patterns</h4>
+                            <div class="patterns-list" id="patternsList">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Character Detection Modal -->
+    <div class="modal" id="detectionModal">
+        <div class="modal-content">
+            <h3>Detecting Characters...</h3>
+            <p>Using AI to identify and track character development</p>
+            <div class="detection-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="detectionProgress"></div>
+                </div>
+                <span class="progress-text" id="progressText">0%</span>
+            </div>
+            <div class="detection-status" id="detectionStatus">
+                Analyzing faces and voices...
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="character_development_tracker.js"></script>
+</body>
+</html>

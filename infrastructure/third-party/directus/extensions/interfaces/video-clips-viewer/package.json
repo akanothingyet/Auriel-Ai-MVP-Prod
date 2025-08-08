@@ -1,0 +1,19 @@
+{
+	"name": "directus-extension-video-clips-viewer",
+	"version": "1.0.0",
+	"keywords": [
+		"directus",
+		"directus-extension",
+		"directus-custom-interface",
+		"video-clips",
+		"ai-analysis"
+	],
+	"directus:extension": {
+		"type": "interface",
+		"path": "index.js",
+		"source": "index.js",
+		"host": "^11.0.0"
+	},
+	"dependencies": {},
+	"devDependencies": {}
+}

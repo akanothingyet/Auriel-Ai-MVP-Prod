@@ -1,0 +1,35 @@
+{
+  "name": "auriel-video-preview-enhanced",
+  "version": "2.0.0",
+  "description": "Enhanced video preview interface with live editing, timeline view, and side-by-side comparison for long-form and short-form content",
+  "keywords": [
+    "directus",
+    "extension",
+    "interface",
+    "video",
+    "preview",
+    "clips",
+    "timeline",
+    "live-editing",
+    "comparison"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "interface",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^11.0.0"
+  },
+  "dependencies": {
+    "vue": "^3.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^18.0.0"
+  },
+  "scripts": {
+    "build": "echo 'No build step required'",
+    "dev": "echo 'Development mode'"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

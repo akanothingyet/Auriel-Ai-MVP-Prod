@@ -1,0 +1,9 @@
+# PgBouncer User List for Auriel AI
+# Format: "username" "password" (using trust auth, passwords not required but kept for completeness)
+
+"postgres" ""
+"supabase_admin" ""
+"supabase_auth_admin" ""
+"supabase_storage_admin" ""
+"hudsonmolthan" ""
+"authenticator" ""

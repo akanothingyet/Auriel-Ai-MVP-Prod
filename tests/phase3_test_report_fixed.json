@@ -1,0 +1,72 @@
+{
+  "test_suite": "Phase 3 Comprehensive Tests (Fixed)",
+  "timestamp": "2025-07-23T02:41:39.581544",
+  "summary": {
+    "total_tests": 10,
+    "passed": 3,
+    "failed": 7,
+    "success_rate": 30.0
+  },
+  "results": [
+    {
+      "test": "Database Connection",
+      "success": true,
+      "details": "PostgreSQL connected",
+      "timestamp": "2025-07-23T02:41:39.543798"
+    },
+    {
+      "test": "Real-time Publication",
+      "success": false,
+      "details": "Missing: {'ai_analysis', 'generated_clips', 'video_projects', 'processing_jobs'}",
+      "timestamp": "2025-07-23T02:41:39.553514"
+    },
+    {
+      "test": "Notification Triggers",
+      "success": false,
+      "details": "Missing: {'notify_processing_jobs_change', 'notify_generated_clips_change', 'notify_video_projects_change', 'notify_ai_analysis_change'}",
+      "timestamp": "2025-07-23T02:41:39.559337"
+    },
+    {
+      "test": "Presence System",
+      "success": false,
+      "details": "function update_user_presence(uuid, unknown, unknown, jsonb) does not exist\nLINE 2:                 SELECT update_user_presence('45b8edf8-64aa-4...\n                               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:41:39.563369"
+    },
+    {
+      "test": "Broadcast System",
+      "success": false,
+      "details": "function broadcast_message(unknown, unknown, jsonb) does not exist\nLINE 2:                 SELECT broadcast_message('test_channel', 'in...\n                               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:41:39.566314"
+    },
+    {
+      "test": "Storage System",
+      "success": false,
+      "details": "relation \"storage_buckets\" does not exist\nLINE 1: SELECT id, name, public FROM storage_buckets ORDER BY name\n                                     ^\n",
+      "timestamp": "2025-07-23T02:41:39.569068"
+    },
+    {
+      "test": "Edge Functions",
+      "success": true,
+      "details": "All 6 functions present (63KB)",
+      "timestamp": "2025-07-23T02:41:39.569132"
+    },
+    {
+      "test": "Processing Workflow",
+      "success": false,
+      "details": "column \"title\" of relation \"video_projects\" does not exist\nLINE 2:                 INSERT INTO video_projects (id, title, origi...\n                                                        ^\n",
+      "timestamp": "2025-07-23T02:41:39.571239"
+    },
+    {
+      "test": "Cleanup Functions",
+      "success": false,
+      "details": "function cleanup_old_presence() does not exist\nLINE 1: SELECT cleanup_old_presence()\n               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:41:39.573115"
+    },
+    {
+      "test": "Data Integrity",
+      "success": true,
+      "details": "Constraints and UUIDs working",
+      "timestamp": "2025-07-23T02:41:39.581521"
+    }
+  ]
+}

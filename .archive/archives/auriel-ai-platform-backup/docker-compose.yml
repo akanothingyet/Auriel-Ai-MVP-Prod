@@ -1,0 +1,1149 @@
+
+services:
+  # PostgreSQL Database (Shared by Directus and Supabase) - FIXED
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_DB: auriel_ai_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_HOST_AUTH_METHOD: md5
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./config/postgres/postgresql.conf:/etc/postgresql/postgresql.conf
+      - ./config/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql
+      - ./config/postgres/ai_orchestration_schema.sql:/docker-entrypoint-initdb.d/02_ai_orchestration_schema.sql
+    command: >
+      postgres 
+      -c config_file=/etc/postgresql/postgresql.conf
+      -c shared_preload_libraries=pg_stat_statements
+      -c wal_level=logical
+      -c max_wal_senders=10
+      -c max_replication_slots=10
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+          cpus: '4.0'
+        reservations:
+          memory: 6G
+          cpus: '2.0'
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d auriel_ai_development"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+    networks:
+      - auriel-network
+
+  # pgBouncer Connection Pooler (Optimized for AI Workloads)
+  pgbouncer:
+    image: pgbouncer/pgbouncer:latest
+    restart: unless-stopped
+    ports:
+      - "6432:6432"
+    environment:
+      DATABASES_HOST: postgres
+      DATABASES_PORT: 5432
+      DATABASES_USER: postgres
+      DATABASES_PASSWORD: ${DB_PASSWORD}
+      DATABASES_DBNAME: auriel_ai_development
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: 25
+      MIN_POOL_SIZE: 5
+      RESERVE_POOL_SIZE: 5
+      MAX_CLIENT_CONN: 1000
+      MAX_DB_CONNECTIONS: 200
+      AUTH_TYPE: trust
+      IGNORE_STARTUP_PARAMETERS: extra_float_digits
+      SERVER_RESET_QUERY: DISCARD ALL
+      SERVER_CHECK_QUERY: SELECT 1
+      SERVER_CHECK_DELAY: 30
+      QUERY_TIMEOUT: 300
+      QUERY_WAIT_TIMEOUT: 120
+      SERVER_CONNECT_TIMEOUT: 15
+      SERVER_LOGIN_RETRY: 15
+      SERVER_LIFETIME: 3600
+      SERVER_IDLE_TIMEOUT: 600
+      LOG_CONNECTIONS: 1
+      LOG_DISCONNECTIONS: 1
+      LOG_POOLER_ERRORS: 1
+    volumes:
+      - ./config/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini
+      - ./config/pgbouncer/userlist.txt:/etc/pgbouncer/userlist.txt
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "nc -zv localhost 6432"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Kong API Gateway (Supabase Core Service 1)
+  kong:
+    image: kong:2.8.1
+    restart: unless-stopped
+    ports:
+      - "8000:8000"  # HTTP
+      - "8443:8443"  # HTTPS
+      - "8001:8001"  # Admin API
+      - "8444:8444"  # Admin API HTTPS
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /kong/kong.yml
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_LISTEN: "0.0.0.0:8001"
+      KONG_ADMIN_GUI_URL: "http://localhost:8002"
+    volumes:
+      - ./volumes/api/kong.yml:/kong/kong.yml:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+    networks:
+      - auriel-network
+
+  # Supabase Auth Service (JWT Authentication) - WORKING VERSION
+  auth:
+    image: supabase/gotrue:v2.99.0
+    restart: unless-stopped
+    ports:
+      - "9999:9999"
+    environment:
+      GOTRUE_API_HOST: "0.0.0.0" 
+      GOTRUE_API_PORT: "9999"
+      API_EXTERNAL_URL: "http://localhost:8000"
+      
+      # Simplified database connection
+      GOTRUE_DB_DRIVER: "postgres"
+      DATABASE_URL: "postgres://postgres:${DB_PASSWORD}@postgres:5432/auriel_ai_db?search_path=auth,public"
+      
+      GOTRUE_SITE_URL: "http://localhost:3000"
+      GOTRUE_URI_ALLOW_LIST: "*"
+      GOTRUE_DISABLE_SIGNUP: "false"
+      GOTRUE_JWT_ADMIN_ROLES: "service_role"
+      GOTRUE_JWT_AUD: "authenticated"
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: "authenticated" 
+      GOTRUE_JWT_EXP: "3600"
+      GOTRUE_JWT_SECRET: "${JWT_SECRET}"
+      
+      # Email configuration
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_MAILER_AUTOCONFIRM: "true"
+      GOTRUE_SMTP_ADMIN_EMAIL: "${ADMIN_EMAIL}"
+      GOTRUE_SMTP_HOST: "inbucket"
+      GOTRUE_SMTP_PORT: "2500"
+      GOTRUE_SMTP_USER: "auriel_auth"
+      GOTRUE_SMTP_PASS: "auriel_smtp_pass"
+      GOTRUE_SMTP_SENDER_NAME: "Auriel AI Auth"
+      
+      # Phone disabled for simplicity
+      GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+      GOTRUE_SMS_AUTOCONFIRM: "true"
+      
+      # Stability improvements
+      GOTRUE_LOG_LEVEL: "info"
+      GOTRUE_DB_MAX_POOL_SIZE: "10"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inbucket:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "5", "http://localhost:9999/health || wget --no-verbose --tries=1 --spider --timeout=5 http://localhost:9999/health"]
+      timeout: 10s
+      interval: 15s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.5'
+    networks:
+      - auriel-network
+
+  # Supabase Realtime (WebSocket Server) - FIXED
+  realtime:
+    image: supabase/realtime:v2.25.35
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      PORT: "4000"
+      DB_HOST: "postgres"
+      DB_PORT: "5432"
+      DB_USER: "postgres" 
+      DB_PASSWORD: "${DB_PASSWORD}"
+      DB_NAME: "auriel_ai_db"
+      DB_AFTER_CONNECT_QUERY: "SET search_path TO _realtime"
+      DB_ENC_KEY: "supabaserealtime"
+      API_JWT_SECRET: "${JWT_SECRET}"
+      FLY_ALLOC_ID: "fly123"
+      FLY_APP_NAME: "realtime"
+      SECRET_KEY_BASE: "${JWT_SECRET}"
+      ERL_AFLAGS: "-proto_dist inet_tcp"
+      ENABLE_TAILSCALE: "false"
+      DNS_NODES: "'''"
+      
+      # Connection stability improvements
+      DB_POOL_SIZE: "10"
+      DB_SSL: "false"
+      MAX_CHANGES: "100"
+      MAX_JOINS: "20"
+      MAX_CHANNELS: "100"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "10", "http://localhost:4000/api/health"]
+      timeout: 15s
+      interval: 20s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    networks:
+      - auriel-network
+
+  # Supabase Storage (10GB Video File Support) - FIXED
+  storage:
+    image: supabase/storage-api:v0.46.5
+    restart: unless-stopped
+    ports:
+      - "5002:5000"
+    environment:
+      ANON_KEY: "${SUPABASE_ANON_KEY}"
+      SERVICE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      POSTGREST_URL: "http://rest:3000"
+      PGRST_JWT_SECRET: "${JWT_SECRET}"
+      DATABASE_URL: "postgres://postgres:${DB_PASSWORD}@postgres:5432/auriel_ai_db?search_path=storage"
+      FILE_SIZE_LIMIT: "10737418240"  # 10GB in bytes
+      STORAGE_BACKEND: "file"
+      FILE_STORAGE_BACKEND_PATH: "/var/lib/storage"
+      TENANT_ID: "stub"
+      REGION: "stub"
+      GLOBAL_S3_BUCKET: "stub"
+      ENABLE_IMAGE_TRANSFORMATION: "true"
+      IMGPROXY_URL: "http://imgproxy:5001"
+      
+      # Migration and stability fixes - Enable for fresh schema
+      MIGRATE_ON_BOOT: "true"
+      DATABASE_MIGRATE: "true"
+      RESET_DATABASE: "false"
+      
+      # Connection pool settings
+      DB_POOL_SIZE: "10"
+      DB_MAX_CONNECTIONS: "20"
+      
+      # Upload optimization for large video files
+      UPLOAD_FILE_SIZE_LIMIT: "10737418240"
+      UPLOAD_ALLOWED_MIME_TYPES: "video/*,image/*,audio/*"
+      
+      # Logging for debugging
+      LOG_LEVEL: "info"
+      
+      # Performance settings
+      UPLOAD_FILE_SIZE_VERIFICATION: "false"
+      UPLOAD_FILE_DUPLICATE_CHECK: "false"
+    volumes:
+      - ./volumes/storage:/var/lib/storage:z
+      - upload_temp:/tmp/uploads:z
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+      imgproxy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "10", "http://localhost:5000/status"]
+      timeout: 15s
+      interval: 20s
+      retries: 5
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'
+        reservations:
+          memory: 1G
+          cpus: '1.0'
+    networks:
+      - auriel-network
+
+  # PostgREST (REST API) - FIXED
+  rest:
+    image: postgrest/postgrest:v11.2.0
+    restart: unless-stopped
+    ports:
+      - "3006:3000"
+    environment:
+      PGRST_DB_URI: "postgres://postgres:${DB_PASSWORD}@postgres:5432/auriel_ai_db"
+      PGRST_DB_SCHEMAS: "public,storage,auth,realtime,shared_data"
+      PGRST_DB_ANON_ROLE: "anon"
+      PGRST_JWT_SECRET: "${JWT_SECRET}"
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: "${JWT_SECRET}"
+      PGRST_APP_SETTINGS_JWT_EXP: "3600"
+      
+      # Connection pool and performance settings
+      PGRST_DB_POOL: "10"
+      PGRST_DB_POOL_TIMEOUT: "10"
+      PGRST_DB_CONFIG: "false"
+      PGRST_DB_MAX_ROWS: "1000"
+      PGRST_DB_PRE_REQUEST: "auth.check_jwt"
+      
+      # CORS settings
+      PGRST_DB_EXTRA_SEARCH_PATH: "public,extensions"
+      PGRST_OPENAPI_SERVER_PROXY_URI: "http://localhost:8000"
+      
+      # Logging
+      PGRST_LOG_LEVEL: "info"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "10", "http://localhost:3000/ || wget --no-verbose --tries=1 --spider --timeout=10 http://localhost:3000/"]
+      timeout: 15s
+      interval: 20s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.5'
+    networks:
+      - auriel-network
+
+  # Supabase Edge Functions Runtime
+  edge-runtime:
+    image: supabase/edge-runtime:v1.22.4
+    restart: unless-stopped
+    ports:
+      - "9998:9000"
+    environment:
+      JWT_SECRET: "${JWT_SECRET}"
+      SUPABASE_URL: "http://kong:8000"
+      SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY}"
+      SUPABASE_SERVICE_ROLE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      # AI Bridge Configuration
+      AI_BRIDGE_URL: "http://ai-orchestrator:8000"
+      AI_ORCHESTRATOR_URL: "http://ai-orchestrator:8000"
+      # Edge Runtime Configuration
+      DENO_DIR: "/home/deno/.cache"
+      NO_COLOR: "1"
+    volumes:
+      - ../supabase/functions:/home/deno/functions:ro
+      - edge_runtime_cache:/home/deno/.cache
+    command:
+      - start
+      - --main-service
+      - /home/deno/functions/main
+      - --port
+      - "9000"
+    depends_on:
+      kong:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    networks:
+      - auriel-network
+
+  # Image Proxy for Storage
+  imgproxy:
+    image: darthsim/imgproxy:v3.8.0
+    restart: unless-stopped
+    ports:
+      - "5001:5001"
+    environment:
+      IMGPROXY_BIND: "0.0.0.0:5001"
+      IMGPROXY_LOCAL_FILESYSTEM_ROOT: /var/lib/storage
+      IMGPROXY_USE_ETAG: "true"
+      IMGPROXY_ENABLE_WEBP_DETECTION: "true"
+    volumes:
+      - ./volumes/storage:/var/lib/storage:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      timeout: 5s
+      interval: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Email Testing (Inbucket)
+  inbucket:
+    image: inbucket/inbucket:latest
+    restart: unless-stopped
+    ports:
+      - "2500:2500"  # SMTP
+      - "9002:9000"  # Web Interface
+    environment:
+      INBUCKET_WEB_ADDR: "0.0.0.0:9000"
+      INBUCKET_POP3_ADDR: "0.0.0.0:1100"
+      INBUCKET_SMTP_ADDR: "0.0.0.0:2500"
+    networks:
+      - auriel-network
+
+  # Supabase Studio (Admin Interface) - FIXED
+  studio:
+    image: supabase/studio:latest
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      STUDIO_PG_META_URL: "http://meta:8080"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
+      DEFAULT_ORGANIZATION_NAME: "Auriel AI"
+      DEFAULT_PROJECT_NAME: "Auriel AI MVP"
+      SUPABASE_URL: "http://kong:8000"
+      SUPABASE_PUBLIC_URL: "http://localhost:8000"
+      SUPABASE_REST_URL: "http://rest:3000"
+      SUPABASE_ANON_KEY: "${SUPABASE_ANON_KEY}"
+      SUPABASE_SERVICE_KEY: "${SUPABASE_SERVICE_ROLE_KEY}"
+      NEXT_PUBLIC_ENABLE_LOGS: "true"
+      
+      # Disable unused features for stability
+      LOGFLARE_API_KEY: ""
+      LOGFLARE_URL: ""
+      
+      # Connection stability
+      NODE_OPTIONS: "--max-old-space-size=1024"
+    depends_on:
+      kong:
+        condition: service_healthy
+      meta:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "10", "http://localhost:3000/"]
+      timeout: 15s
+      interval: 30s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    networks:
+      - auriel-network
+
+  # Database Metadata Service - FIXED
+  meta:
+    image: supabase/postgres-meta:v0.68.0
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    environment:
+      PG_META_PORT: "8080"
+      PG_META_DB_HOST: "postgres"
+      PG_META_DB_PORT: "5432"
+      PG_META_DB_NAME: "auriel_ai_db"
+      PG_META_DB_USER: "postgres"
+      PG_META_DB_PASSWORD: "${DB_PASSWORD}"
+      
+      # Connection pool settings
+      PG_META_DB_POOL_SIZE: "10"
+      PG_META_DB_SSL: "false"
+      
+      # Logging
+      LOG_LEVEL: "info"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "--max-time", "10", "http://localhost:8080/health"]
+      timeout: 15s
+      interval: 20s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.5'
+        reservations:
+          memory: 128M
+          cpus: '0.25'
+    networks:
+      - auriel-network
+
+  # Directus Instance (simplified)
+  directus:
+    image: directus/directus:10.13.1
+    restart: unless-stopped
+    ports:
+      - "8055:8055"
+    environment:
+      KEY: ${DIRECTUS_KEY:-your-directus-key-here}
+      SECRET: ${DIRECTUS_SECRET:-your-directus-secret-here}
+      
+      DB_CLIENT: "pg"
+      DB_HOST: "postgres"
+      DB_PORT: "5432"
+      DB_DATABASE: "auriel_ai_db"
+      DB_USER: "postgres"
+      DB_PASSWORD: ${DB_PASSWORD}
+      
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      
+      PUBLIC_URL: ${DIRECTUS_PUBLIC_URL:-http://localhost:8055}
+      
+      # Minimal configuration
+      LOG_LEVEL: "info"
+      CACHE_ENABLED: "false"
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8055/server/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - auriel-network
+
+
+
+  # MinIO for S3-compatible object storage (Optional CDN backend)
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    ports:
+      - "9010:9000"
+      - "9011:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-auriel_admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-AurielMinio2024}
+      MINIO_BROWSER_REDIRECT_URL: http://localhost:9011
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - auriel-network
+
+  # NGINX Reverse Proxy with CDN capabilities
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./config/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./config/nginx/conf.d:/etc/nginx/conf.d
+      - ./volumes/storage:/var/www/storage:ro
+      - nginx_cache:/var/cache/nginx
+      - nginx_logs:/var/log/nginx
+    depends_on:
+      - directus
+      - kong
+      - upload-handler
+      - ai-orchestrator
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.5'
+    networks:
+      - auriel-network
+
+
+  # Redis Video Processing Cache (Master for Video Processing) - FIXED
+  redis-video-master:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6380:6380"
+      - "16380:16380"
+    volumes:
+      - redis_video_data:/data
+      - ./config/redis/redis-video-master-fixed.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf --port 6380
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+          cpus: '2.0'
+        reservations:
+          memory: 6G
+          cpus: '1.0'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6380", "-a", ")=fRl&_i3_FEzB$-Yz-z@^Nc", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - auriel-network
+
+  # Redis AI Model Cache (Master for AI Results) - FIXED
+  redis-ai-master:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6381:6381"
+      - "16381:16381"
+    volumes:
+      - redis_ai_data:/data
+      - ./config/redis/redis-ai-master-fixed.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf --port 6381
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+          cpus: '2.0'
+        reservations:
+          memory: 4G
+          cpus: '1.0'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6381", "-a", ")=fRl&_i3_FEzB$-Yz-z@^Nc", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - auriel-network
+
+  # Redis Session Cache (Master for Session Management) - FIXED
+  redis-session-master:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6382:6382"
+      - "16382:16382"
+    volumes:
+      - redis_session_data:/data
+      - ./config/redis/redis-session-master-fixed.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf --port 6382
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '1.0'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6382", "-a", ")=fRl&_i3_FEzB$-Yz-z@^Nc", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - auriel-network
+
+  # Redis Video Processing Replica (Read-only for load balancing)
+  redis-video-replica:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6390:6390"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+    volumes:
+      - redis_video_replica_data:/data
+      - ./config/redis/redis-video-replica.conf:/usr/local/etc/redis/redis.conf
+      - ./config/redis/redis-optimized.conf:/usr/local/etc/redis/redis-optimized.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    depends_on:
+      redis-video-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+          cpus: '1.5'
+        reservations:
+          memory: 4G
+          cpus: '1.0'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6390", "-a", "${REDIS_PASSWORD:-AurielRedis2024}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Redis AI Model Results Replica (Read-only for load balancing)
+  redis-ai-replica:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6391:6391"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+    volumes:
+      - redis_ai_replica_data:/data
+      - ./config/redis/redis-ai-replica.conf:/usr/local/etc/redis/redis.conf
+      - ./config/redis/redis-optimized.conf:/usr/local/etc/redis/redis-optimized.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    depends_on:
+      redis-ai-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+          cpus: '1.5'
+        reservations:
+          memory: 3G
+          cpus: '1.0'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6391", "-a", "${REDIS_PASSWORD:-AurielRedis2024}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Redis Session Replica (Read-only for load balancing)
+  redis-session-replica:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "6392:6392"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+    volumes:
+      - redis_session_replica_data:/data
+      - ./config/redis/redis-session-replica.conf:/usr/local/etc/redis/redis.conf
+      - ./config/redis/redis-optimized.conf:/usr/local/etc/redis/redis-optimized.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    depends_on:
+      redis-session-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '0.5'
+        reservations:
+          memory: 512M
+          cpus: '0.25'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "6392", "-a", "${REDIS_PASSWORD:-AurielRedis2024}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Redis Sentinel for High Availability (Instance 1)
+  redis-sentinel-1:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "26379:26379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+      SENTINEL_PASSWORD: ${SENTINEL_PASSWORD:-AurielSentinel2024}
+    volumes:
+      - redis_sentinel_1_data:/var/lib/redis/sentinel
+      - ./config/redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    depends_on:
+      redis-video-master:
+        condition: service_healthy
+      redis-ai-master:
+        condition: service_healthy
+      redis-session-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+        reservations:
+          memory: 128M
+          cpus: '0.1'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26379", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Redis Sentinel for High Availability (Instance 2)
+  redis-sentinel-2:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "26380:26379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+      SENTINEL_PASSWORD: ${SENTINEL_PASSWORD:-AurielSentinel2024}
+    volumes:
+      - redis_sentinel_2_data:/var/lib/redis/sentinel
+      - ./config/redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    depends_on:
+      redis-video-master:
+        condition: service_healthy
+      redis-ai-master:
+        condition: service_healthy
+      redis-session-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+        reservations:
+          memory: 128M
+          cpus: '0.1'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26379", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Redis Sentinel for High Availability (Instance 3)
+  redis-sentinel-3:
+    image: redis:7.2-alpine
+    restart: unless-stopped
+    ports:
+      - "26381:26379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+      SENTINEL_PASSWORD: ${SENTINEL_PASSWORD:-AurielSentinel2024}
+    volumes:
+      - redis_sentinel_3_data:/var/lib/redis/sentinel
+      - ./config/redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    depends_on:
+      redis-video-master:
+        condition: service_healthy
+      redis-ai-master:
+        condition: service_healthy
+      redis-session-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+          cpus: '0.25'
+        reservations:
+          memory: 128M
+          cpus: '0.1'
+    healthcheck:
+      test: ["CMD", "redis-cli", "-p", "26379", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - auriel-network
+
+  # Redis Cluster Initializer (One-time setup)
+  redis-cluster-init:
+    image: redis:7.2-alpine
+    restart: "no"
+    depends_on:
+      redis-video-master:
+        condition: service_healthy
+      redis-ai-master:
+        condition: service_healthy
+      redis-session-master:
+        condition: service_healthy
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+    command: >
+      sh -c "
+        echo 'Waiting for Redis masters to be ready...' &&
+        sleep 10 &&
+        echo 'Redis masters are ready for AI systems!' &&
+        redis-cli -h redis-video-master -p 6380 -a $${REDIS_PASSWORD:-AurielRedis2024} ping &&
+        redis-cli -h redis-ai-master -p 6381 -a $${REDIS_PASSWORD:-AurielRedis2024} ping &&
+        redis-cli -h redis-session-master -p 6382 -a $${REDIS_PASSWORD:-AurielRedis2024} ping &&
+        echo 'All Redis tiers initialized successfully!'
+      "
+    networks:
+      - auriel-network
+
+  # AI Orchestration Service (Renamed for consistency)
+  ai-orchestrator:
+    build: 
+      context: ./containers/ai-video-processor
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8002:8000"
+    environment:
+      POSTGRES_URL: postgres://postgres:${DB_PASSWORD}@postgres:5432/auriel_ai_db
+      REDIS_URL: redis://redis-ai-master:6381
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+      MAX_CONCURRENT_JOBS: 4
+      CHUNK_SIZE: 104857600  # 100MB chunks
+      GPU_MEMORY_FRACTION: 0.8
+      FFMPEG_THREADS: 4
+    volumes:
+      - video_processing:/app/processing
+      - ./volumes/storage:/app/storage
+      - video_cache:/app/cache
+    deploy:
+      resources:
+        limits:
+          memory: 6G
+          cpus: '4.0'
+        reservations:
+          memory: 4G
+          cpus: '2.0'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-ai-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - auriel-network
+
+  # Chunked Upload Handler
+  upload-handler:
+    build:
+      context: ./containers/upload-handler
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3102:3102"
+    environment:
+      MAX_FILE_SIZE: 10737418240  # 10GB
+      CHUNK_SIZE: 104857600       # 100MB chunks
+      STORAGE_PATH: /app/uploads
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      POSTGRES_URL: postgres://postgres:${DB_PASSWORD}@postgres:5432/auriel_ai_db
+      REDIS_URL: redis://redis-video-master:6380
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+    volumes:
+      - ./volumes/storage:/app/uploads
+      - upload_temp:/app/temp
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2.0'
+        reservations:
+          memory: 1G
+          cpus: '1.0'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis-video-master:
+        condition: service_healthy
+      storage:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks:
+      - auriel-network
+
+  # Video Queue Manager
+  video-queue-manager:
+    build:
+      context: ./containers/video-queue-manager
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3003:3000"
+    environment:
+      REDIS_URL: redis://redis-video-master:6380
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+      POSTGRES_URL: postgres://postgres:${DB_PASSWORD}@postgres:5432/auriel_ai_db
+      AI_PROCESSOR_URL: http://ai-orchestrator:8000
+      MAX_RETRIES: 3
+      JOB_TIMEOUT: 1800000  # 30 minutes
+      PRIORITY_LEVELS: 5
+    depends_on:
+      redis-video-master:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      ai-orchestrator:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+          cpus: '1.0'
+        reservations:
+          memory: 512M
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - auriel-network
+
+  # WebSocket Server for Real-time Updates
+  websocket-server:
+    build:
+      context: ./containers/websocket-server
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "3004:3000"
+    environment:
+      REDIS_URL: redis://redis-session-master:6382
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-AurielRedis2024}
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:3000}
+    depends_on:
+      redis-session-master:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+          cpus: '1.0'
+        reservations:
+          memory: 256M
+          cpus: '0.5'
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - auriel-network
+
+  # Auriel AI Dashboard UI - Temporarily disabled for core deployment
+  # ui-dashboard:
+  #   build:
+  #     context: ../ui-dashboard
+  #     dockerfile: Dockerfile
+  #   restart: unless-stopped
+  #   ports:
+  #     - "3006:3000"
+  #   environment:
+  #     NODE_ENV: production
+  #     NEXT_PUBLIC_API_URL: http://directus:8055
+  #     NEXT_PUBLIC_UPLOAD_URL: http://upload-handler:3000
+  #     NEXT_PUBLIC_WEBSOCKET_URL: ws://websocket-server:3000
+  #     DIRECTUS_URL: http://directus:8055
+  #     JWT_SECRET: ${JWT_SECRET}
+  #   depends_on:
+  #     directus:
+  #       condition: service_healthy
+  #     websocket-server:
+  #       condition: service_healthy
+  #     upload-handler:
+  #       condition: service_healthy
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         memory: 1G
+  #         cpus: '1.0'
+  #       reservations:
+  #         memory: 512M
+  #         cpus: '0.5'
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://localhost:3000/"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+  #   networks:
+  #     - auriel-network
+
+networks:
+  auriel-network:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_video_data:
+  redis_ai_data:
+  redis_session_data:
+  redis_video_replica_data:
+  redis_ai_replica_data:
+  redis_session_replica_data:
+  redis_sentinel_1_data:
+  redis_sentinel_2_data:
+  redis_sentinel_3_data:
+  video_processing:
+  video_cache:
+  upload_temp:
+  video_storage:
+  thumbnail_storage:
+  minio_data:
+  nginx_cache:
+  nginx_logs:
+  edge_runtime_cache:

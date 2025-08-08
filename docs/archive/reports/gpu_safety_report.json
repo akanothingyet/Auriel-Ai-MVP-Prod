@@ -1,0 +1,81 @@
+{
+  "timestamp": "2025-08-04T15:48:16.690136",
+  "gpu_model": "RTX 3070 (8GB VRAM)",
+  "safety_status": "UNSAFE",
+  "safety_score": 66.66666666666666,
+  "recommendation": "🚨 RTX 3070 at risk of overload - fixes needed",
+  "memory_state": {
+    "baseline": {
+      "used_mb": 0,
+      "utilization_percent": 0.0
+    },
+    "final": {
+      "used_mb": 182,
+      "utilization_percent": 2.221950921743377,
+      "temperature": null
+    }
+  },
+  "thresholds": {
+    "safety_threshold": 70.0,
+    "critical_threshold": 85.0,
+    "emergency_threshold": 90.0
+  },
+  "test_results": [
+    {
+      "test": "GPU Monitoring",
+      "passed": true,
+      "details": "Successfully initialized and started"
+    },
+    {
+      "test": "Memory Safety",
+      "passed": true,
+      "details": "Safe"
+    },
+    {
+      "test": "Shared Whisper",
+      "passed": true,
+      "details": "Loaded safely (+244MB)"
+    },
+    {
+      "test": "AI System: Caption Generation",
+      "passed": false,
+      "details": "'NoneType' object has no attribute 'get'"
+    },
+    {
+      "test": "AI System: Language Detection",
+      "passed": false,
+      "details": "'NoneType' object has no attribute 'get'"
+    },
+    {
+      "test": "AI System: Subtitle Intelligence",
+      "passed": true,
+      "details": "Low memory impact (+38MB)"
+    },
+    {
+      "test": "AI System: Automated Transcription",
+      "passed": true,
+      "details": "Low memory impact (+0MB)"
+    },
+    {
+      "test": "Server Startup Simulation",
+      "passed": false,
+      "details": "OBJECT_DETECTION"
+    },
+    {
+      "test": "Emergency Cleanup",
+      "passed": true,
+      "details": "Freed 176MB"
+    }
+  ],
+  "memory_trend": {
+    "trend": "stable",
+    "change_percent": 2.221950921743377,
+    "avg_usage": 2.697144145074801,
+    "max_usage": 3.809058722988646,
+    "sample_count": 13,
+    "minutes": 5
+  },
+  "whisper_models_loaded": [
+    "tiny (shared)"
+  ]
+}

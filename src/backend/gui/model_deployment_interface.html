@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Model Deployment Interface</title>
+    <link rel="stylesheet" href="../desktop-app/src/styles/scene-motion-dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        .deployment-container {
+            background: hsl(var(--neutral-950));
+            color: hsl(var(--neutral-50));
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .deployment-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            padding-bottom: 16px;
+        }
+
+        .deployment-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .deployment-title h1 {
+            color: hsl(var(--violet-500));
+            font-size: 28px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .deployment-actions {
+            display: flex;
+            gap: 12px;
+        }
+
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: hsl(var(--violet-500));
+        }
+
+        .btn-secondary {
+            background: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+        }
+
+        .btn-secondary:hover {
+            background: hsl(var(--neutral-600));
+        }
+
+        .btn-success {
+            background: hsl(var(--success-600));
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: hsl(var(--success-500));
+        }
+
+        .deployment-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .deployment-panel {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            padding-bottom: 12px;
+        }
+
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: hsl(var(--neutral-300));
+            margin-bottom: 8px;
+        }
+
+        .form-input, .form-select {
+            width: 100%;
+            padding: 12px 16px;
+            background: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-600));
+            border-radius: 8px;
+            color: hsl(var(--neutral-50));
+            font-size: 14px;
+            transition: all 150ms ease;
+        }
+
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: hsl(var(--violet-500));
+            box-shadow: 0 0 0 3px hsla(var(--violet-500), 0.1);
+        }
+
+        .form-textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload-input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+        }
+
+        .file-upload-button {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            width: 100%;
+            padding: 40px 20px;
+            background: hsl(var(--neutral-800));
+            border: 2px dashed hsl(var(--neutral-600));
+            border-radius: 8px;
+            color: hsl(var(--neutral-400));
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .file-upload-button:hover {
+            border-color: hsl(var(--violet-500));
+            color: hsl(var(--violet-400));
+            background: hsl(var(--violet-950));
+        }
+
+        .file-upload.has-file .file-upload-button {
+            border-color: hsl(var(--success-500));
+            color: hsl(var(--success-400));
+            background: hsl(var(--success-950));
+        }
+
+        .optimization-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 12px;
+        }
+
+        .optimization-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 12px 16px;
+            background: hsl(var(--neutral-800));
+            border: 2px solid hsl(var(--neutral-600));
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .optimization-option:hover {
+            border-color: hsl(var(--violet-500));
+            background: hsl(var(--violet-950));
+        }
+
+        .optimization-option.selected {
+            border-color: hsl(var(--violet-500));
+            background: hsl(var(--violet-900));
+        }
+
+        .optimization-option input[type="checkbox"] {
+            display: none;
+        }
+
+        .deployment-progress {
+            background: hsl(var(--neutral-900));
+            border-radius: 8px;
+            padding: 20px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        .progress-step {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+        }
+
+        .progress-step:last-child {
+            border-bottom: none;
+        }
+
+        .progress-step-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-step-icon.pending {
+            background: hsl(var(--neutral-600));
+        }
+
+        .progress-step-icon.active {
+            background: hsl(var(--violet-600));
+            animation: pulse 2s infinite;
+        }
+
+        .progress-step-icon.completed {
+            background: hsl(var(--success-600));
+        }
+
+        .progress-step-icon.error {
+            background: hsl(var(--danger-600));
+        }
+
+        .progress-step-text {
+            flex: 1;
+        }
+
+        .progress-step-status {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+        }
+
+        .model-variants-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .model-variant-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .variant-info {
+            flex: 1;
+        }
+
+        .variant-name {
+            font-size: 16px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+            margin-bottom: 4px;
+        }
+
+        .variant-details {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+            display: flex;
+            gap: 16px;
+        }
+
+        .variant-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .optimization-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .optimization-badge.none {
+            background: hsl(var(--neutral-600) / 0.2);
+            color: hsl(var(--neutral-400));
+        }
+
+        .optimization-badge.basic {
+            background: hsl(var(--warning-500) / 0.2);
+            color: hsl(var(--warning-500));
+        }
+
+        .optimization-badge.aggressive {
+            background: hsl(var(--violet-500) / 0.2);
+            color: hsl(var(--violet-400));
+        }
+
+        .optimization-badge.extreme {
+            background: hsl(var(--danger-500) / 0.2);
+            color: hsl(var(--danger-500));
+        }
+
+        .device-compatibility {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .device-tag {
+            padding: 4px 8px;
+            background: hsl(var(--violet-500) / 0.2);
+            color: hsl(var(--violet-400));
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .deployment-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+        }
+
+        .deployment-log {
+            background: hsl(var(--neutral-900));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 16px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .log-timestamp {
+            color: hsl(var(--neutral-500));
+            min-width: 80px;
+        }
+
+        .log-level {
+            min-width: 50px;
+            font-weight: bold;
+        }
+
+        .log-level.info {
+            color: hsl(var(--violet-400));
+        }
+
+        .log-level.success {
+            color: hsl(var(--success-500));
+        }
+
+        .log-level.warning {
+            color: hsl(var(--warning-500));
+        }
+
+        .log-level.error {
+            color: hsl(var(--danger-500));
+        }
+
+        .log-message {
+            color: hsl(var(--neutral-200));
+        }
+
+        .loading-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid hsl(var(--neutral-700));
+            border-top: 2px solid hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .deployment-container {
+                padding: 16px;
+            }
+
+            .deployment-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .deployment-header {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 16px;
+            }
+
+            .optimization-options {
+                grid-template-columns: 1fr;
+            }
+
+            .deployment-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .variant-details {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .variant-actions {
+                margin-top: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="deployment-container">
+        <!-- Header -->
+        <div class="deployment-header">
+            <div class="deployment-title">
+                <i data-lucide="rocket" style="color: hsl(var(--violet-500)); width: 32px; height: 32px;"></i>
+                <h1>Model Deployment Interface</h1>
+            </div>
+            <div class="deployment-actions">
+                <button class="btn btn-secondary" onclick="loadExistingModel()">
+                    <i data-lucide="folder-open"></i>
+                    Load Model
+                </button>
+                <button class="btn btn-primary" onclick="startDeployment()" id="deployButton">
+                    <i data-lucide="play"></i>
+                    Deploy Model
+                </button>
+            </div>
+        </div>
+
+        <!-- Deployment Stats -->
+        <div class="deployment-stats">
+            <div class="stat-card">
+                <div class="stat-value" id="activeDeployments">12</div>
+                <div class="stat-label">Active Deployments</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="successRate">98.7%</div>
+                <div class="stat-label">Success Rate</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="avgDeployTime">47s</div>
+                <div class="stat-label">Avg Deploy Time</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="totalVariants">18</div>
+                <div class="stat-label">Model Variants</div>
+            </div>
+        </div>
+
+        <!-- Main Deployment Grid -->
+        <div class="deployment-grid">
+            <!-- Model Configuration Panel -->
+            <div class="deployment-panel">
+                <div class="panel-header">
+                    <div class="panel-title">Model Configuration</div>
+                    <i data-lucide="settings" style="color: hsl(var(--violet-400));"></i>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Model Name</label>
+                    <input type="text" class="form-input" id="modelName" placeholder="Enter model name">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Model Description</label>
+                    <textarea class="form-input form-textarea" id="modelDescription" placeholder="Enter model description"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Model File</label>
+                    <div class="file-upload" id="modelFileUpload">
+                        <input type="file" class="file-upload-input" accept=".pth,.pt,.onnx,.pb" id="modelFile">
+                        <div class="file-upload-button">
+                            <i data-lucide="upload"></i>
+                            <span>Upload Model File (.pth, .onnx, .pb)</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Input Shape</label>
+                    <input type="text" class="form-input" id="inputShape" placeholder="e.g., 3,224,224" value="3,224,224">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Target Platforms</label>
+                    <select class="form-select" id="targetPlatforms" multiple>
+                        <option value="desktop_linux">Desktop Linux</option>
+                        <option value="desktop_windows">Desktop Windows</option>
+                        <option value="desktop_macos">Desktop macOS</option>
+                        <option value="mobile_android">Mobile Android</option>
+                        <option value="mobile_ios">Mobile iOS</option>
+                        <option value="raspberry_pi">Raspberry Pi</option>
+                        <option value="jetson_nano">Jetson Nano</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label">Optimization Levels</label>
+                    <div class="optimization-options">
+                        <label class="optimization-option">
+                            <input type="checkbox" name="optimization" value="none">
+                            <span>None</span>
+                        </label>
+                        <label class="optimization-option">
+                            <input type="checkbox" name="optimization" value="basic" checked>
+                            <span>Basic</span>
+                        </label>
+                        <label class="optimization-option selected">
+                            <input type="checkbox" name="optimization" value="aggressive" checked>
+                            <span>Aggressive</span>
+                        </label>
+                        <label class="optimization-option">
+                            <input type="checkbox" name="optimization" value="extreme">
+                            <span>Extreme</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Deployment Progress -->
+                <div class="deployment-progress" id="deploymentProgress">
+                    <div class="progress-step">
+                        <div class="progress-step-icon pending" id="step1Icon">
+                            <i data-lucide="file" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        <div class="progress-step-text">
+                            <div>Model Analysis</div>
+                            <div class="progress-step-status" id="step1Status">Pending</div>
+                        </div>
+                    </div>
+                    <div class="progress-step">
+                        <div class="progress-step-icon pending" id="step2Icon">
+                            <i data-lucide="cpu" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        <div class="progress-step-text">
+                            <div>Model Quantization</div>
+                            <div class="progress-step-status" id="step2Status">Pending</div>
+                        </div>
+                    </div>
+                    <div class="progress-step">
+                        <div class="progress-step-icon pending" id="step3Icon">
+                            <i data-lucide="layers" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        <div class="progress-step-text">
+                            <div>ONNX Conversion</div>
+                            <div class="progress-step-status" id="step3Status">Pending</div>
+                        </div>
+                    </div>
+                    <div class="progress-step">
+                        <div class="progress-step-icon pending" id="step4Icon">
+                            <i data-lucide="zap" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        <div class="progress-step-text">
+                            <div>TensorRT Optimization</div>
+                            <div class="progress-step-status" id="step4Status">Pending</div>
+                        </div>
+                    </div>
+                    <div class="progress-step">
+                        <div class="progress-step-icon pending" id="step5Icon">
+                            <i data-lucide="upload" style="width: 14px; height: 14px;"></i>
+                        </div>
+                        <div class="progress-step-text">
+                            <div>Edge Deployment</div>
+                            <div class="progress-step-status" id="step5Status">Pending</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Model Variants & Deployment Status -->
+            <div class="deployment-panel">
+                <div class="panel-header">
+                    <div class="panel-title">Model Variants</div>
+                    <button class="btn btn-secondary btn-small" onclick="refreshVariants()">
+                        <i data-lucide="refresh-cw"></i>
+                        Refresh
+                    </button>
+                </div>
+
+                <div class="model-variants-list" id="modelVariantsList">
+                    <!-- Existing variants will be populated here -->
+                    <div class="model-variant-item">
+                        <div class="variant-info">
+                            <div class="variant-name">story_arc_detector_aggressive_onnx</div>
+                            <div class="variant-details">
+                                <span>Size: 42.3 MB</span>
+                                <span>Time: 128ms</span>
+                                <span>Accuracy: 94.2%</span>
+                            </div>
+                            <div class="optimization-badge aggressive">Aggressive</div>
+                            <div class="device-compatibility">
+                                <span class="device-tag">Linux</span>
+                                <span class="device-tag">Windows</span>
+                                <span class="device-tag">Android</span>
+                            </div>
+                        </div>
+                        <div class="variant-actions">
+                            <button class="btn btn-success btn-small">
+                                <i data-lucide="play"></i>
+                                Deploy
+                            </button>
+                            <button class="btn btn-secondary btn-small">
+                                <i data-lucide="download"></i>
+                                Export
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="model-variant-item">
+                        <div class="variant-info">
+                            <div class="variant-name">audio_analyzer_basic_pytorch</div>
+                            <div class="variant-details">
+                                <span>Size: 67.8 MB</span>
+                                <span>Time: 203ms</span>
+                                <span>Accuracy: 96.7%</span>
+                            </div>
+                            <div class="optimization-badge basic">Basic</div>
+                            <div class="device-compatibility">
+                                <span class="device-tag">Linux</span>
+                                <span class="device-tag">Windows</span>
+                                <span class="device-tag">macOS</span>
+                            </div>
+                        </div>
+                        <div class="variant-actions">
+                            <button class="btn btn-success btn-small">
+                                <i data-lucide="play"></i>
+                                Deploy
+                            </button>
+                            <button class="btn btn-secondary btn-small">
+                                <i data-lucide="download"></i>
+                                Export
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="model-variant-item">
+                        <div class="variant-info">
+                            <div class="variant-name">scene_detector_extreme_tensorrt</div>
+                            <div class="variant-details">
+                                <span>Size: 23.1 MB</span>
+                                <span>Time: 67ms</span>
+                                <span>Accuracy: 89.4%</span>
+                            </div>
+                            <div class="optimization-badge extreme">Extreme</div>
+                            <div class="device-compatibility">
+                                <span class="device-tag">Linux</span>
+                                <span class="device-tag">Jetson</span>
+                            </div>
+                        </div>
+                        <div class="variant-actions">
+                            <button class="btn btn-success btn-small">
+                                <i data-lucide="play"></i>
+                                Deploy
+                            </button>
+                            <button class="btn btn-secondary btn-small">
+                                <i data-lucide="download"></i>
+                                Export
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deployment Log -->
+        <div class="deployment-panel">
+            <div class="panel-header">
+                <div class="panel-title">Deployment Log</div>
+                <button class="btn btn-secondary btn-small" onclick="clearLog()">
+                    <i data-lucide="trash-2"></i>
+                    Clear Log
+                </button>
+            </div>
+            <div class="deployment-log" id="deploymentLog">
+                <div class="log-entry">
+                    <span class="log-timestamp">12:34:56</span>
+                    <span class="log-level info">INFO</span>
+                    <span class="log-message">Model deployment interface initialized</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-timestamp">12:35:23</span>
+                    <span class="log-level success">SUCCESS</span>
+                    <span class="log-message">Edge deployment system connected</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-timestamp">12:36:14</span>
+                    <span class="log-level info">INFO</span>
+                    <span class="log-message">Found 3 existing model variants</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-timestamp">12:37:02</span>
+                    <span class="log-level info">INFO</span>
+                    <span class="log-message">Device profiler detected: Desktop Linux with RTX 4080</span>
+                </div>
+                <div class="log-entry">
+                    <span class="log-timestamp">12:37:45</span>
+                    <span class="log-level success">SUCCESS</span>
+                    <span class="log-message">Ready for model deployment</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="model_deployment_interface.js"></script>
+</body>
+</html>

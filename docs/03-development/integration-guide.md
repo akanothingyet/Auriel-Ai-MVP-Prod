@@ -1,0 +1,1 @@
+This file has been moved to docs/03-development/integration-guide.md

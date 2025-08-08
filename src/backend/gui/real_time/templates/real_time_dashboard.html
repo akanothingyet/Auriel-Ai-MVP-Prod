@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Real-Time Performance Dashboard</title>
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#00d4ff">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #333;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .logo h1 {
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, #00d4ff 0%, #00ff88 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: #1a1a1a;
+            border-radius: 20px;
+            font-size: 0.875rem;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #ff4444;
+            transition: background 0.3s;
+        }
+        
+        .status-indicator.connected {
+            background: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.5);
+        }
+        
+        /* Main Layout */
+        .dashboard-container {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            height: calc(100vh - 70px);
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            background: #151515;
+            padding: 1.5rem;
+            overflow-y: auto;
+            border-right: 1px solid #333;
+        }
+        
+        .sidebar h3 {
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            color: #888;
+            margin-bottom: 1rem;
+        }
+        
+        .session-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .session-item {
+            padding: 1rem;
+            background: #1a1a1a;
+            border-radius: 8px;
+            border: 1px solid #333;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .session-item:hover {
+            border-color: #00d4ff;
+            transform: translateX(5px);
+        }
+        
+        .session-item.active {
+            border-color: #00d4ff;
+            background: linear-gradient(135deg, #1a1a1a 0%, #1f1f1f 100%);
+        }
+        
+        .session-progress {
+            margin-top: 0.5rem;
+            height: 4px;
+            background: #333;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        
+        .session-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff 0%, #00ff88 100%);
+            transition: width 0.3s;
+        }
+        
+        /* Main Content */
+        .main-content {
+            padding: 2rem;
+            overflow-y: auto;
+        }
+        
+        /* Metrics Grid */
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .metric-card {
+            background: linear-gradient(135deg, #1a1a1a 0%, #1f1f1f 100%);
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #00d4ff 0%, #00ff88 100%);
+        }
+        
+        .metric-label {
+            font-size: 0.875rem;
+            color: #888;
+            margin-bottom: 0.5rem;
+        }
+        
+        .metric-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+        
+        .metric-change {
+            font-size: 0.875rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+        
+        .metric-change.positive {
+            color: #00ff88;
+        }
+        
+        .metric-change.negative {
+            color: #ff4444;
+        }
+        
+        /* Charts */
+        .chart-container {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+        }
+        
+        .chart-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+        
+        .chart-control {
+            padding: 0.5rem 1rem;
+            background: #2a2a2a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            color: #e0e0e0;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .chart-control:hover {
+            border-color: #00d4ff;
+        }
+        
+        .chart-control.active {
+            background: #00d4ff;
+            color: #000;
+            border-color: #00d4ff;
+        }
+        
+        #performanceChart, #resourceChart {
+            width: 100%;
+            height: 300px;
+        }
+        
+        /* Adaptations Panel */
+        .adaptations-panel {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        
+        .adaptation-item {
+            padding: 1rem;
+            background: #151515;
+            border-radius: 8px;
+            margin-bottom: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .adaptation-details {
+            flex: 1;
+        }
+        
+        .adaptation-type {
+            font-size: 0.875rem;
+            color: #00d4ff;
+            margin-bottom: 0.25rem;
+        }
+        
+        .adaptation-reason {
+            font-size: 0.875rem;
+            color: #888;
+        }
+        
+        .adaptation-confidence {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .confidence-bar {
+            width: 60px;
+            height: 6px;
+            background: #333;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        
+        .confidence-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff4444 0%, #ffaa00 50%, #00ff88 100%);
+            transition: width 0.3s;
+        }
+        
+        /* Controls */
+        .controls-panel {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .control-button {
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, #00d4ff 0%, #00a8cc 100%);
+            border: none;
+            border-radius: 30px;
+            color: #000;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 20px rgba(0, 212, 255, 0.3);
+        }
+        
+        .control-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 30px rgba(0, 212, 255, 0.4);
+        }
+        
+        .control-button.secondary {
+            background: #2a2a2a;
+            color: #e0e0e0;
+            box-shadow: none;
+        }
+        
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .dashboard-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                display: none;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .metrics-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .controls-panel {
+                bottom: 1rem;
+                right: 1rem;
+                left: 1rem;
+                justify-content: center;
+            }
+        }
+        
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 2px solid #333;
+            border-top-color: #00d4ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+            cursor: help;
+        }
+        
+        .tooltip::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.5rem 1rem;
+            background: #333;
+            color: #e0e0e0;
+            font-size: 0.875rem;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+        }
+        
+        .tooltip:hover::after {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">
+            <h1>Auriel AI</h1>
+            <span style="color: #888;">Real-Time Performance</span>
+        </div>
+        <div class="connection-status">
+            <div class="status-indicator" id="connectionIndicator"></div>
+            <span id="connectionText">Connecting...</span>
+        </div>
+    </header>
+    
+    <!-- Dashboard Container -->
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <h3>Active Sessions</h3>
+            <div class="session-list" id="sessionList">
+                <!-- Sessions will be populated here -->
+            </div>
+            
+            <h3 style="margin-top: 2rem;">Optimization Mode</h3>
+            <select id="optimizationMode" class="chart-control" style="width: 100%; margin-top: 0.5rem;">
+                <option value="balanced">Balanced</option>
+                <option value="quality">Quality Priority</option>
+                <option value="speed">Speed Priority</option>
+                <option value="adaptive">Adaptive</option>
+            </select>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Metrics Grid -->
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <div class="metric-label">FPS</div>
+                    <div class="metric-value" id="fpsValue">--</div>
+                    <div class="metric-change" id="fpsChange">
+                        <span>--</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">CPU Usage</div>
+                    <div class="metric-value" id="cpuValue">--%</div>
+                    <div class="metric-change" id="cpuChange">
+                        <span>--</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">GPU Usage</div>
+                    <div class="metric-value" id="gpuValue">--%</div>
+                    <div class="metric-change" id="gpuChange">
+                        <span>--</span>
+                    </div>
+                </div>
+                
+                <div class="metric-card">
+                    <div class="metric-label">Quality Score</div>
+                    <div class="metric-value" id="qualityValue">--</div>
+                    <div class="metric-change" id="qualityChange">
+                        <span>--</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Performance Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h2 class="chart-title">Performance Metrics</h2>
+                    <div class="chart-controls">
+                        <button class="chart-control active" data-chart="fps">FPS</button>
+                        <button class="chart-control" data-chart="quality">Quality</button>
+                        <button class="chart-control" data-chart="bitrate">Bitrate</button>
+                    </div>
+                </div>
+                <canvas id="performanceChart"></canvas>
+            </div>
+            
+            <!-- Resource Chart -->
+            <div class="chart-container">
+                <div class="chart-header">
+                    <h2 class="chart-title">Resource Usage</h2>
+                    <div class="chart-controls">
+                        <button class="chart-control active" data-resource="cpu">CPU</button>
+                        <button class="chart-control" data-resource="gpu">GPU</button>
+                        <button class="chart-control" data-resource="memory">Memory</button>
+                    </div>
+                </div>
+                <canvas id="resourceChart"></canvas>
+            </div>
+            
+            <!-- Recent Adaptations -->
+            <div class="adaptations-panel">
+                <h2 style="margin-bottom: 1rem;">Recent Adaptations</h2>
+                <div id="adaptationsList">
+                    <!-- Adaptations will be populated here -->
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Controls -->
+    <div class="controls-panel">
+        <button class="control-button secondary" onclick="exportData()">
+            Export Data
+        </button>
+        <button class="control-button" onclick="forceOptimization()">
+            Force Optimization
+        </button>
+    </div>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.2.1/dist/chart.umd.min.js"></script>
+    
+    <script>
+        // WebSocket connection
+        let ws = null;
+        let reconnectInterval = null;
+        let currentSessionId = null;
+        
+        // Charts
+        let performanceChart = null;
+        let resourceChart = null;
+        
+        // Data buffers
+        const dataBuffers = {
+            fps: [],
+            quality: [],
+            bitrate: [],
+            cpu: [],
+            gpu: [],
+            memory: []
+        };
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initWebSocket();
+            initCharts();
+            loadSessions();
+            
+            // Register service worker for PWA
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('/service-worker.js');
+            }
+        });
+        
+        // WebSocket initialization
+        function initWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const wsUrl = `${protocol}//${window.location.hostname}:8765`;
+            
+            ws = new WebSocket(wsUrl);
+            
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                updateConnectionStatus(true);
+                
+                // Subscribe to updates
+                ws.send(JSON.stringify({
+                    type: 'subscribe',
+                    data: {
+                        channels: ['metrics', 'adaptations', 'patterns', 'trends']
+                    }
+                }));
+            };
+            
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleWebSocketMessage(message);
+            };
+            
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                updateConnectionStatus(false);
+                scheduleReconnect();
+            };
+            
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+        
+        function handleWebSocketMessage(message) {
+            switch (message.type) {
+                case 'metrics_update':
+                    updateMetrics(message.data);
+                    break;
+                case 'adaptation_made':
+                    addAdaptation(message.data);
+                    break;
+                case 'system_stats':
+                    updateSystemStats(message.data);
+                    break;
+            }
+        }
+        
+        function updateConnectionStatus(connected) {
+            const indicator = document.getElementById('connectionIndicator');
+            const text = document.getElementById('connectionText');
+            
+            if (connected) {
+                indicator.classList.add('connected');
+                text.textContent = 'Connected';
+                
+                if (reconnectInterval) {
+                    clearInterval(reconnectInterval);
+                    reconnectInterval = null;
+                }
+            } else {
+                indicator.classList.remove('connected');
+                text.textContent = 'Disconnected';
+            }
+        }
+        
+        function scheduleReconnect() {
+            if (reconnectInterval) return;
+            
+            reconnectInterval = setInterval(() => {
+                console.log('Attempting to reconnect...');
+                initWebSocket();
+            }, 5000);
+        }
+        
+        // Chart initialization
+        function initCharts() {
+            const chartOptions = {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 0
+                },
+                interaction: {
+                    intersect: false,
+                    mode: 'index'
+                },
+                scales: {
+                    x: {
+                        type: 'time',
+                        time: {
+                            tooltipFormat: 'HH:mm:ss'
+                        },
+                        grid: {
+                            color: '#333'
+                        },
+                        ticks: {
+                            color: '#888'
+                        }
+                    },
+                    y: {
+                        grid: {
+                            color: '#333'
+                        },
+                        ticks: {
+                            color: '#888'
+                        }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                }
+            };
+            
+            // Performance chart
+            const perfCtx = document.getElementById('performanceChart').getContext('2d');
+            performanceChart = new Chart(perfCtx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'FPS',
+                        data: [],
+                        borderColor: '#00d4ff',
+                        backgroundColor: 'rgba(0, 212, 255, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+            
+            // Resource chart
+            const resourceCtx = document.getElementById('resourceChart').getContext('2d');
+            resourceChart = new Chart(resourceCtx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'CPU',
+                        data: [],
+                        borderColor: '#ff6b6b',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: chartOptions
+            });
+        }
+        
+        // Update metrics
+        function updateMetrics(data) {
+            // Update metric cards
+            updateMetricCard('fps', data.fps);
+            updateMetricCard('cpu', data.cpu_usage, '%');
+            updateMetricCard('gpu', data.gpu_usage, '%');
+            updateMetricCard('quality', data.quality_score);
+            
+            // Add to buffers
+            const timestamp = new Date();
+            
+            if (data.fps !== undefined) {
+                dataBuffers.fps.push({ x: timestamp, y: data.fps });
+                if (dataBuffers.fps.length > 100) dataBuffers.fps.shift();
+            }
+            
+            if (data.cpu_usage !== undefined) {
+                dataBuffers.cpu.push({ x: timestamp, y: data.cpu_usage });
+                if (dataBuffers.cpu.length > 100) dataBuffers.cpu.shift();
+            }
+            
+            // Update charts
+            updateCharts();
+        }
+        
+        function updateMetricCard(id, value, suffix = '') {
+            const valueEl = document.getElementById(`${id}Value`);
+            const changeEl = document.getElementById(`${id}Change`);
+            
+            if (valueEl && value !== undefined) {
+                const oldValue = parseFloat(valueEl.textContent) || 0;
+                valueEl.textContent = value.toFixed(1) + suffix;
+                
+                // Calculate change
+                const change = value - oldValue;
+                if (changeEl && oldValue !== 0) {
+                    const changeSpan = changeEl.querySelector('span');
+                    changeSpan.textContent = (change >= 0 ? '+' : '') + change.toFixed(1);
+                    changeEl.className = `metric-change ${change >= 0 ? 'positive' : 'negative'}`;
+                }
+            }
+        }
+        
+        function updateCharts() {
+            // Update performance chart
+            const perfDataset = performanceChart.data.datasets[0];
+            perfDataset.data = dataBuffers.fps;
+            performanceChart.update('none');
+            
+            // Update resource chart
+            const resourceDataset = resourceChart.data.datasets[0];
+            resourceDataset.data = dataBuffers.cpu;
+            resourceChart.update('none');
+        }
+        
+        // Load sessions
+        async function loadSessions() {
+            try {
+                const response = await fetch('/api/sessions');
+                const data = await response.json();
+                
+                const sessionList = document.getElementById('sessionList');
+                sessionList.innerHTML = '';
+                
+                data.sessions.forEach(session => {
+                    const sessionEl = createSessionElement(session);
+                    sessionList.appendChild(sessionEl);
+                });
+            } catch (error) {
+                console.error('Failed to load sessions:', error);
+            }
+        }
+        
+        function createSessionElement(session) {
+            const div = document.createElement('div');
+            div.className = 'session-item';
+            div.onclick = () => selectSession(session.session_id);
+            
+            div.innerHTML = `
+                <div style="font-weight: 600;">${session.video_id}</div>
+                <div style="font-size: 0.875rem; color: #888;">${session.stage}</div>
+                <div class="session-progress">
+                    <div class="session-progress-bar" style="width: ${session.progress}%"></div>
+                </div>
+            `;
+            
+            return div;
+        }
+        
+        function selectSession(sessionId) {
+            currentSessionId = sessionId;
+            
+            // Update UI
+            document.querySelectorAll('.session-item').forEach(el => {
+                el.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+            
+            // Request metrics for this session
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                ws.send(JSON.stringify({
+                    type: 'update_metrics',
+                    data: { session_id: sessionId }
+                }));
+            }
+        }
+        
+        // Add adaptation to list
+        function addAdaptation(data) {
+            const list = document.getElementById('adaptationsList');
+            
+            const item = document.createElement('div');
+            item.className = 'adaptation-item';
+            
+            const confidence = (data.confidence || 0.5) * 100;
+            
+            item.innerHTML = `
+                <div class="adaptation-details">
+                    <div class="adaptation-type">${data.adaptation_type || 'Optimization'}</div>
+                    <div class="adaptation-reason">${data.reason || 'Performance optimization'}</div>
+                </div>
+                <div class="adaptation-confidence">
+                    <div class="confidence-bar">
+                        <div class="confidence-fill" style="width: ${confidence}%"></div>
+                    </div>
+                    <span style="font-size: 0.875rem; color: #888;">${confidence.toFixed(0)}%</span>
+                </div>
+            `;
+            
+            list.insertBefore(item, list.firstChild);
+            
+            // Keep only last 10 adaptations
+            while (list.children.length > 10) {
+                list.removeChild(list.lastChild);
+            }
+        }
+        
+        // Control functions
+        async function forceOptimization() {
+            if (!currentSessionId) {
+                alert('Please select a session first');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/control/adapt', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ session_id: currentSessionId })
+                });
+                
+                const result = await response.json();
+                console.log('Optimization result:', result);
+            } catch (error) {
+                console.error('Optimization failed:', error);
+            }
+        }
+        
+        async function exportData() {
+            if (!currentSessionId) {
+                alert('Please select a session first');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/analytics/report/${currentSessionId}`);
+                const data = await response.json();
+                
+                // Download as JSON
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `session_${currentSessionId}_report.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+            } catch (error) {
+                console.error('Export failed:', error);
+            }
+        }
+        
+        // Optimization mode change
+        document.getElementById('optimizationMode').addEventListener('change', async (e) => {
+            try {
+                const response = await fetch('/api/control/mode', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: e.target.value })
+                });
+                
+                const result = await response.json();
+                console.log('Mode updated:', result);
+            } catch (error) {
+                console.error('Mode update failed:', error);
+            }
+        });
+        
+        // Chart control buttons
+        document.querySelectorAll('.chart-control').forEach(button => {
+            button.addEventListener('click', (e) => {
+                const chartType = e.target.dataset.chart;
+                const resourceType = e.target.dataset.resource;
+                
+                if (chartType) {
+                    // Update performance chart
+                    document.querySelectorAll('[data-chart]').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    // Update chart data
+                    const dataset = performanceChart.data.datasets[0];
+                    dataset.label = chartType.toUpperCase();
+                    dataset.data = dataBuffers[chartType] || [];
+                    performanceChart.update();
+                }
+                
+                if (resourceType) {
+                    // Update resource chart
+                    document.querySelectorAll('[data-resource]').forEach(b => b.classList.remove('active'));
+                    e.target.classList.add('active');
+                    
+                    // Update chart data
+                    const dataset = resourceChart.data.datasets[0];
+                    dataset.label = resourceType.toUpperCase();
+                    dataset.data = dataBuffers[resourceType] || [];
+                    resourceChart.update();
+                }
+            });
+        });
+        
+        // Auto-refresh sessions
+        setInterval(loadSessions, 5000);
+    </script>
+</body>
+</html>

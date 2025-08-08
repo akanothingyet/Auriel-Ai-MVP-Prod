@@ -1,0 +1,218 @@
+{
+  "id": "bpf-001-content-approval-chain",
+  "name": "Content Approval Chain",
+  "icon": "approval",
+  "color": "#4caf50",
+  "description": "Multi-level content approval workflow with automated routing and escalation",
+  "status": "active",
+  "trigger": {
+    "type": "event",
+    "scope": ["items.update"],
+    "collections": ["content_moderation"]
+  },
+  "operations": [
+    {
+      "id": "op-1-check-review-status-change",
+      "name": "Check Review Status Change",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "review_status": {
+            "_neq": "{{$trigger.$old.review_status}}"
+          }
+        }
+      },
+      "resolve": "op-2-evaluate-moderation-severity",
+      "reject": "op-9-log-no-status-change"
+    },
+    {
+      "id": "op-2-evaluate-moderation-severity",
+      "name": "Evaluate Moderation Severity",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "severity_level": {
+            "_gte": 7
+          }
+        }
+      },
+      "resolve": "op-3-require-senior-approval",
+      "reject": "op-4-route-standard-approval"
+    },
+    {
+      "id": "op-3-require-senior-approval",
+      "name": "Route to Senior Moderator",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/assign-review",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "moderation_id": "{{$trigger.id}}",
+          "video_id": "{{$trigger.video_id}}",
+          "severity_level": "{{$trigger.severity_level}}",
+          "review_type": "senior_approval",
+          "escalation_reason": "High severity content flagged (Level {{$trigger.severity_level}})",
+          "assigned_to": "senior_moderator_team",
+          "priority": "high",
+          "deadline": "{{$now + '4 hours'}}"
+        }
+      },
+      "resolve": "op-5-update-approval-status"
+    },
+    {
+      "id": "op-4-route-standard-approval",
+      "name": "Route to Standard Approval",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "review_status": {
+            "_eq": "pending_approval"
+          }
+        }
+      },
+      "resolve": "op-6-assign-standard-reviewer",
+      "reject": "op-7-handle-approval-decision"
+    },
+    {
+      "id": "op-5-update-approval-status",
+      "name": "Update Content to Pending Senior Review",
+      "type": "request",
+      "options": {
+        "method": "PATCH",
+        "url": "{{$env.DIRECTUS_URL}}/items/content_moderation/{{$trigger.id}}",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "review_status": "pending_senior_review",
+          "reviewer_notes": "Escalated to senior moderator due to high severity level ({{$trigger.severity_level}})"
+        }
+      },
+      "resolve": "op-8-log-escalation"
+    },
+    {
+      "id": "op-6-assign-standard-reviewer",
+      "name": "Assign Standard Reviewer",
+      "type": "request",
+      "options": {
+        "method": "POST",
+        "url": "{{$env.NOTIFICATION_SERVICE_URL}}/assign-review",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "moderation_id": "{{$trigger.id}}",
+          "video_id": "{{$trigger.video_id}}",
+          "severity_level": "{{$trigger.severity_level}}",
+          "review_type": "standard_approval",
+          "assigned_to": "content_moderator_team",
+          "priority": "normal",
+          "deadline": "{{$now + '24 hours'}}"
+        }
+      },
+      "resolve": "op-8-log-assignment"
+    },
+    {
+      "id": "op-7-handle-approval-decision",
+      "name": "Handle Approval Decision",
+      "type": "condition",
+      "options": {
+        "filter": {
+          "review_status": {
+            "_eq": "approved"
+          }
+        }
+      },
+      "resolve": "op-10-publish-content",
+      "reject": "op-11-handle-rejection"
+    },
+    {
+      "id": "op-8-log-escalation",
+      "name": "Log Content Escalation",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Content escalated to senior review - Video ID: {{$trigger.video_id}}, Moderation ID: {{$trigger.id}}, Severity: {{$trigger.severity_level}}"
+      }
+    },
+    {
+      "id": "op-8-log-assignment",
+      "name": "Log Reviewer Assignment",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "Content assigned for standard review - Video ID: {{$trigger.video_id}}, Moderation ID: {{$trigger.id}}, Severity: {{$trigger.severity_level}}"
+      }
+    },
+    {
+      "id": "op-9-log-no-status-change",
+      "name": "Log No Status Change",
+      "type": "log",
+      "options": {
+        "level": "debug",
+        "message": "Content moderation updated but no review status change - Moderation ID: {{$trigger.id}}"
+      }
+    },
+    {
+      "id": "op-10-publish-content",
+      "name": "Approve Content for Publishing",
+      "type": "request",
+      "options": {
+        "method": "PATCH",
+        "url": "{{$env.DIRECTUS_URL}}/items/videos/{{$trigger.video_id}}",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "approved",
+          "updated_at": "{{$now}}"
+        }
+      },
+      "resolve": "op-12-notify-approval"
+    },
+    {
+      "id": "op-11-handle-rejection",
+      "name": "Handle Content Rejection",
+      "type": "request",
+      "options": {
+        "method": "PATCH",
+        "url": "{{$env.DIRECTUS_URL}}/items/videos/{{$trigger.video_id}}",
+        "headers": {
+          "Authorization": "Bearer {{$env.DIRECTUS_TOKEN}}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "rejected",
+          "updated_at": "{{$now}}"
+        }
+      },
+      "resolve": "op-13-notify-rejection"
+    },
+    {
+      "id": "op-12-notify-approval",
+      "name": "Notify Content Approval",
+      "type": "log",
+      "options": {
+        "level": "info",
+        "message": "Content approved for publishing - Video ID: {{$trigger.video_id}}, Moderation ID: {{$trigger.id}}"
+      }
+    },
+    {
+      "id": "op-13-notify-rejection",
+      "name": "Notify Content Rejection",
+      "type": "log",
+      "options": {
+        "level": "warn",
+        "message": "Content rejected - Video ID: {{$trigger.video_id}}, Moderation ID: {{$trigger.id}}, Reason: {{$trigger.reviewer_notes}}"
+      }
+    }
+  ],
+  "options": {
+    "logs": true
+  }
+}

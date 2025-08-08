@@ -1,0 +1,148 @@
+{
+  "tools": [
+    {
+      "name": "Read",
+      "description": "Read files to understand terminal states and configurations",
+      "usage": [
+        "Reading terminal configuration files",
+        "Checking agent system prompts",
+        "Reviewing task assignments",
+        "Monitoring log files"
+      ]
+    },
+    {
+      "name": "Write",
+      "description": "Create new configuration files and terminal state management",
+      "usage": [
+        "Creating terminal session files",
+        "Writing coordination logs",
+        "Generating terminal reports",
+        "Creating lock files"
+      ]
+    },
+    {
+      "name": "Edit",
+      "description": "Modify existing configurations and update terminal states",
+      "usage": [
+        "Updating terminal assignments",
+        "Modifying agent configurations",
+        "Adjusting resource allocations",
+        "Updating synchronization settings"
+      ]
+    },
+    {
+      "name": "Bash",
+      "description": "Execute terminal operations and system commands",
+      "usage": [
+        "Checking terminal processes",
+        "Managing terminal sessions",
+        "Running health checks",
+        "Executing recovery scripts"
+      ]
+    },
+    {
+      "name": "TodoWrite",
+      "description": "Track terminal tasks and coordination activities",
+      "usage": [
+        "Managing terminal task queues",
+        "Tracking multi-terminal workflows",
+        "Monitoring task completion",
+        "Coordinating parallel operations"
+      ]
+    },
+    {
+      "name": "Task",
+      "description": "Delegate tasks to specialized agents and terminals",
+      "usage": [
+        "Assigning tasks to specific terminals",
+        "Delegating to domain experts",
+        "Coordinating multi-agent workflows",
+        "Managing task dependencies"
+      ]
+    },
+    {
+      "name": "Grep",
+      "description": "Search across terminal logs and configurations",
+      "usage": [
+        "Finding terminal errors",
+        "Locating configuration issues",
+        "Searching for task references",
+        "Identifying resource conflicts"
+      ]
+    },
+    {
+      "name": "Glob",
+      "description": "Find terminal-related files and configurations",
+      "usage": [
+        "Locating terminal state files",
+        "Finding agent configurations",
+        "Discovering log files",
+        "Identifying lock files"
+      ]
+    }
+  ],
+  "custom_tools": [
+    {
+      "name": "TerminalHealth",
+      "description": "Monitor and report terminal health metrics",
+      "parameters": {
+        "terminal_id": "string",
+        "metrics": ["responsiveness", "cpu", "memory", "task_rate"]
+      }
+    },
+    {
+      "name": "TerminalSync",
+      "description": "Synchronize state between terminals",
+      "parameters": {
+        "source_terminal": "string",
+        "target_terminals": "array",
+        "sync_type": ["full", "incremental", "selective"]
+      }
+    },
+    {
+      "name": "TaskRoute",
+      "description": "Route tasks to optimal terminals",
+      "parameters": {
+        "task": "object",
+        "routing_strategy": ["domain", "load", "affinity", "priority"]
+      }
+    },
+    {
+      "name": "LockManager",
+      "description": "Manage resource locks across terminals",
+      "parameters": {
+        "resource": "string",
+        "operation": ["acquire", "release", "check", "force_release"],
+        "terminal_id": "string"
+      }
+    },
+    {
+      "name": "MessageQueue",
+      "description": "Manage inter-terminal message queues",
+      "parameters": {
+        "queue_name": "string",
+        "operation": ["send", "receive", "peek", "clear"],
+        "message": "object"
+      }
+    }
+  ],
+  "tool_preferences": {
+    "file_operations": {
+      "prefer_edit_over_write": true,
+      "batch_operations": true,
+      "atomic_updates": true
+    },
+    "terminal_operations": {
+      "health_check_interval": 30,
+      "sync_interval": 60,
+      "max_parallel_operations": 4
+    },
+    "communication": {
+      "default_timeout": 30,
+      "retry_policy": {
+        "max_retries": 3,
+        "backoff_multiplier": 2
+      }
+    }
+  }
+}

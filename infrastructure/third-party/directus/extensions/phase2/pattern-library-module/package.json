@@ -1,0 +1,15 @@
+{
+  "name": "auriel-pattern-library-module",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Pattern library management interface for viral patterns",
+  "main": "index.js",
+  "directus:extension": {
+    "source": {
+      "type": "module",
+      "entrypoint": "index.js"
+    },
+    "host": "^10.0.0",
+    "hidden": false
+  }
+}

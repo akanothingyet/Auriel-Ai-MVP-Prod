@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Master Production Interface</title>
+    <script src="https://cdn.socket.io/4.0.0/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%);
+            color: #ffffff;
+            overflow-x: hidden;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 3em;
+            font-weight: 700;
+            background: linear-gradient(45deg, #4ECDC4, #FF6B6B);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .platform-info {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .platform-badge {
+            background: rgba(78, 205, 196, 0.1);
+            border: 1px solid rgba(78, 205, 196, 0.3);
+            border-radius: 20px;
+            padding: 8px 16px;
+            font-size: 0.9em;
+            color: #4ECDC4;
+        }
+        
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .upload-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            border: 2px dashed rgba(78, 205, 196, 0.3);
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            border-color: #4ECDC4;
+            background: rgba(255, 255, 255, 0.08);
+        }
+        
+        .upload-section h2 {
+            color: #4ECDC4;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .upload-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+            cursor: pointer;
+            background: linear-gradient(45deg, #4ECDC4, #FF6B6B);
+            border-radius: 10px;
+            padding: 15px 25px;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .file-input-wrapper:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(78, 205, 196, 0.3);
+        }
+        
+        .file-input-wrapper input[type=file] {
+            position: absolute;
+            left: -9999px;
+        }
+        
+        .config-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .config-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        
+        .config-group label {
+            color: #4ECDC4;
+            font-weight: 500;
+            font-size: 0.9em;
+        }
+        
+        .config-group select,
+        .config-group input {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            color: #ffffff;
+            font-size: 0.9em;
+        }
+        
+        .config-group select:focus,
+        .config-group input:focus {
+            outline: none;
+            border-color: #4ECDC4;
+            box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.2);
+        }
+        
+        .ai-systems-section {
+            grid-column: 1 / -1;
+            margin-top: 10px;
+        }
+        
+        .ai-systems-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .ai-system-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            padding: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        
+        .ai-system-checkbox:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+        
+        .ai-system-checkbox input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: #4ECDC4;
+        }
+        
+        .ai-system-checkbox label {
+            cursor: pointer;
+            font-size: 0.85em;
+            color: #ffffff;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(45deg, #4ECDC4, #FF6B6B);
+            border: none;
+            border-radius: 10px;
+            padding: 15px 25px;
+            color: #ffffff;
+            font-weight: 600;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+        
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(78, 205, 196, 0.3);
+        }
+        
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .system-status {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+        }
+        
+        .system-status h2 {
+            color: #FF6B6B;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 15px;
+        }
+        
+        .status-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+        
+        .status-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #4ECDC4;
+            margin-bottom: 5px;
+        }
+        
+        .status-label {
+            font-size: 0.8em;
+            color: #cccccc;
+        }
+        
+        .jobs-section {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 30px;
+            margin-top: 30px;
+        }
+        
+        .jobs-section h2 {
+            color: #4ECDC4;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+        
+        .job-item {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border-left: 4px solid #4ECDC4;
+        }
+        
+        .job-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .job-title {
+            font-weight: 600;
+            color: #ffffff;
+        }
+        
+        .job-status {
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+        
+        .job-status.processing {
+            background: rgba(255, 193, 7, 0.2);
+            color: #ffc107;
+        }
+        
+        .job-status.completed {
+            background: rgba(40, 167, 69, 0.2);
+            color: #28a745;
+        }
+        
+        .job-status.error {
+            background: rgba(220, 53, 69, 0.2);
+            color: #dc3545;
+        }
+        
+        .job-progress {
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        
+        .job-progress-fill {
+            height: 100%;
+            background: linear-gradient(45deg, #4ECDC4, #FF6B6B);
+            transition: width 0.3s ease;
+        }
+        
+        .job-details {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            font-size: 0.9em;
+            color: #cccccc;
+        }
+        
+        .job-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .job-action-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 5px;
+            padding: 8px 16px;
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 0.85em;
+        }
+        
+        .job-action-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+        
+        .job-action-btn.cancel {
+            border-color: #dc3545;
+            color: #dc3545;
+        }
+        
+        .job-action-btn.download {
+            border-color: #28a745;
+            color: #28a745;
+        }
+        
+        .connection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 10px 15px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            z-index: 1000;
+        }
+        
+        .connection-status.connected {
+            border-left: 4px solid #28a745;
+            color: #28a745;
+        }
+        
+        .connection-status.disconnected {
+            border-left: 4px solid #dc3545;
+            color: #dc3545;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: #ffffff;
+            padding: 15px 25px;
+            border-radius: 10px;
+            z-index: 1001;
+            font-weight: 500;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        .toast.success {
+            border-left: 4px solid #28a745;
+        }
+        
+        .toast.error {
+            border-left: 4px solid #dc3545;
+        }
+        
+        .toast.info {
+            border-left: 4px solid #4ECDC4;
+        }
+        
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .platform-info {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .config-section {
+                grid-template-columns: 1fr;
+            }
+            
+            .ai-systems-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .status-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .job-details {
+                grid-template-columns: 1fr;
+            }
+            
+            .job-actions {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Auriel AI</h1>
+            <p>Master Production Interface - Checkpoint 1.17</p>
+            <div class="platform-info">
+                <div class="platform-badge">Platform: {{ platform_info.platform|title }}</div>
+                <div class="platform-badge">System: {{ platform_info.system.system }}</div>
+                <div class="platform-badge">Architecture: {{ platform_info.system.architecture }}</div>
+            </div>
+        </div>
+        
+        <div class="main-content">
+            <div class="upload-section">
+                <h2>Upload Video</h2>
+                <form id="uploadForm" class="upload-form">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="videoFile" accept="video/*" required>
+                        <span id="fileLabel">Choose Video File</span>
+                    </div>
+                    
+                    <div class="config-section">
+                        <div class="config-group">
+                            <label for="platformTarget">Target Platform</label>
+                            <select id="platformTarget" required>
+                                <option value="tiktok">TikTok</option>
+                                <option value="youtube">YouTube Shorts</option>
+                                <option value="instagram">Instagram Reels</option>
+                                <option value="twitter">Twitter</option>
+                                <option value="all">All Platforms</option>
+                            </select>
+                        </div>
+                        
+                        <div class="config-group">
+                            <label for="priority">Processing Priority</label>
+                            <select id="priority">
+                                <option value="low">Low</option>
+                                <option value="medium" selected>Medium</option>
+                                <option value="high">High</option>
+                                <option value="critical">Critical</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="ai-systems-section">
+                        <label>AI Systems to Use</label>
+                        <div class="ai-systems-grid">
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="intake" name="ai_systems" value="intake" checked>
+                                <label for="intake">Intake Analysis</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="clip_selection" name="ai_systems" value="clip_selection" checked>
+                                <label for="clip_selection">Clip Selection</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="face_emotion" name="ai_systems" value="face_emotion" checked>
+                                <label for="face_emotion">Face & Emotion</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="transcription" name="ai_systems" value="transcription" checked>
+                                <label for="transcription">Transcription</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="pattern_recognition" name="ai_systems" value="pattern_recognition" checked>
+                                <label for="pattern_recognition">Pattern Recognition</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="audio_intelligence" name="ai_systems" value="audio_intelligence" checked>
+                                <label for="audio_intelligence">Audio Intelligence</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="visual_learning" name="ai_systems" value="visual_learning" checked>
+                                <label for="visual_learning">Visual Learning</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="quality_prediction" name="ai_systems" value="quality_prediction" checked>
+                                <label for="quality_prediction">Quality Prediction</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="platform_intelligence" name="ai_systems" value="platform_intelligence" checked>
+                                <label for="platform_intelligence">Platform Intelligence</label>
+                            </div>
+                            <div class="ai-system-checkbox">
+                                <input type="checkbox" id="viral_intelligence" name="ai_systems" value="viral_intelligence" checked>
+                                <label for="viral_intelligence">Viral Intelligence</label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="submit-btn" id="submitBtn">
+                        Process Video with AI
+                    </button>
+                </form>
+            </div>
+            
+            <div class="system-status">
+                <h2>System Status</h2>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <div class="status-value" id="availableSystems">-</div>
+                        <div class="status-label">Available Systems</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="activeJobs">-</div>
+                        <div class="status-label">Active Jobs</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="avgPerformance">-</div>
+                        <div class="status-label">Avg Performance</div>
+                    </div>
+                    <div class="status-item">
+                        <div class="status-value" id="gpuUsage">-</div>
+                        <div class="status-label">GPU Usage</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="jobs-section">
+            <h2>Processing Jobs</h2>
+            <div id="jobsList">
+                <p style="text-align: center; color: #666; margin: 20px 0;">No jobs yet. Upload a video to get started!</p>
+            </div>
+        </div>
+    </div>
+    
+    <div class="connection-status" id="connectionStatus">
+        <span id="connectionText">Connecting...</span>
+    </div>
+    
+    <div class="toast" id="toast">
+        <span id="toastText"></span>
+    </div>
+    
+    <script>
+        // WebSocket connection
+        const socket = io();
+        let jobs = {};
+        
+        // Connection status
+        socket.on('connect', function() {
+            document.getElementById('connectionStatus').className = 'connection-status connected';
+            document.getElementById('connectionText').textContent = 'Connected';
+            showToast('Connected to Auriel AI', 'success');
+            loadSystemStatus();
+            loadJobs();
+        });
+        
+        socket.on('disconnect', function() {
+            document.getElementById('connectionStatus').className = 'connection-status disconnected';
+            document.getElementById('connectionText').textContent = 'Disconnected';
+            showToast('Disconnected from server', 'error');
+        });
+        
+        // Job updates
+        socket.on('job_update', function(data) {
+            updateJobInUI(data);
+        });
+        
+        // System status updates
+        socket.on('system_status', function(data) {
+            updateSystemStatus(data);
+        });
+        
+        // File input handling
+        document.getElementById('videoFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('fileLabel').textContent = file.name;
+            }
+        });
+        
+        // Form submission
+        document.getElementById('uploadForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData();
+            const videoFile = document.getElementById('videoFile').files[0];
+            
+            if (!videoFile) {
+                showToast('Please select a video file', 'error');
+                return;
+            }
+            
+            formData.append('video', videoFile);
+            formData.append('platform_target', document.getElementById('platformTarget').value);
+            formData.append('priority', document.getElementById('priority').value);
+            
+            // Get selected AI systems
+            const selectedSystems = Array.from(document.querySelectorAll('input[name="ai_systems"]:checked'))
+                .map(cb => cb.value);
+            
+            selectedSystems.forEach(system => {
+                formData.append('ai_systems', system);
+            });
+            
+            // Disable submit button
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Uploading...';
+            
+            // Upload file
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    showToast(`Video uploaded successfully! Job ID: ${data.job_id}`, 'success');
+                    // Join the job room for real-time updates
+                    socket.emit('join_job', { job_id: data.job_id });
+                    // Add job to UI
+                    addJobToUI(data.job_id, data);
+                    // Reset form
+                    document.getElementById('uploadForm').reset();
+                    document.getElementById('fileLabel').textContent = 'Choose Video File';
+                } else {
+                    showToast('Upload failed: ' + data.error, 'error');
+                }
+            })
+            .catch(error => {
+                showToast('Upload error: ' + error.message, 'error');
+            })
+            .finally(() => {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Process Video with AI';
+            });
+        });
+        
+        // Load system status
+        function loadSystemStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        updateSystemStatus(data);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading system status:', error);
+                });
+        }
+        
+        // Load existing jobs
+        function loadJobs() {
+            fetch('/api/jobs')
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        data.jobs.forEach(job => {
+                            addJobToUI(job.id, job);
+                        });
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading jobs:', error);
+                });
+        }
+        
+        // Update system status
+        function updateSystemStatus(data) {
+            document.getElementById('availableSystems').textContent = data.performance_metrics.available_systems;
+            document.getElementById('activeJobs').textContent = data.active_jobs;
+            document.getElementById('avgPerformance').textContent = Math.round(data.performance_metrics.average_performance_score * 100) + '%';
+            document.getElementById('gpuUsage').textContent = Math.round(data.performance_metrics.gpu_utilization * 100) + '%';
+        }
+        
+        // Add job to UI
+        function addJobToUI(jobId, jobData) {
+            jobs[jobId] = jobData;
+            
+            const jobsList = document.getElementById('jobsList');
+            
+            // Remove "no jobs" message
+            if (jobsList.children.length === 1 && jobsList.children[0].tagName === 'P') {
+                jobsList.innerHTML = '';
+            }
+            
+            const jobElement = document.createElement('div');
+            jobElement.className = 'job-item';
+            jobElement.id = 'job-' + jobId;
+            
+            jobElement.innerHTML = `
+                <div class="job-header">
+                    <div class="job-title">${jobData.filename || 'Processing Video'}</div>
+                    <div class="job-status ${jobData.status}">${jobData.status}</div>
+                </div>
+                <div class="job-progress">
+                    <div class="job-progress-fill" style="width: ${jobData.progress || 0}%"></div>
+                </div>
+                <div class="job-details">
+                    <div>Platform: ${jobData.platform_target}</div>
+                    <div>Priority: ${jobData.priority}</div>
+                    <div>Systems: ${jobData.ai_systems ? jobData.ai_systems.length : 'N/A'}</div>
+                    <div>Created: ${new Date(jobData.created_at).toLocaleTimeString()}</div>
+                </div>
+                <div class="job-actions">
+                    <button class="job-action-btn cancel" onclick="cancelJob('${jobId}')">Cancel</button>
+                    <button class="job-action-btn download" onclick="downloadResult('${jobId}')" style="display: none;">Download</button>
+                </div>
+            `;
+            
+            jobsList.appendChild(jobElement);
+        }
+        
+        // Update job in UI
+        function updateJobInUI(jobData) {
+            const jobElement = document.getElementById('job-' + jobData.job_id);
+            if (!jobElement) return;
+            
+            // Update status
+            const statusElement = jobElement.querySelector('.job-status');
+            statusElement.textContent = jobData.status;
+            statusElement.className = 'job-status ' + jobData.status;
+            
+            // Update progress
+            const progressFill = jobElement.querySelector('.job-progress-fill');
+            progressFill.style.width = (jobData.progress || 0) + '%';
+            
+            // Show download button if completed
+            if (jobData.status === 'completed') {
+                const downloadBtn = jobElement.querySelector('.job-action-btn.download');
+                downloadBtn.style.display = 'inline-block';
+            }
+            
+            // Update jobs object
+            jobs[jobData.job_id] = { ...jobs[jobData.job_id], ...jobData };
+        }
+        
+        // Cancel job
+        function cancelJob(jobId) {
+            if (confirm('Are you sure you want to cancel this job?')) {
+                fetch(`/api/job/${jobId}/cancel`, {
+                    method: 'POST'
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        showToast('Job cancelled successfully', 'info');
+                    } else {
+                        showToast('Failed to cancel job: ' + data.error, 'error');
+                    }
+                })
+                .catch(error => {
+                    showToast('Error cancelling job: ' + error.message, 'error');
+                });
+            }
+        }
+        
+        // Download result
+        function downloadResult(jobId) {
+            const job = jobs[jobId];
+            if (job && job.filename) {
+                const link = document.createElement('a');
+                link.href = `/api/download/${jobId}/${job.filename}`;
+                link.download = job.filename;
+                link.click();
+            }
+        }
+        
+        // Show toast notification
+        function showToast(message, type) {
+            const toast = document.getElementById('toast');
+            const toastText = document.getElementById('toastText');
+            
+            toastText.textContent = message;
+            toast.className = `toast ${type} show`;
+            
+            setTimeout(() => {
+                toast.className = `toast ${type}`;
+            }, 3000);
+        }
+        
+        // Request system status updates every 30 seconds
+        setInterval(() => {
+            if (socket.connected) {
+                socket.emit('get_system_status');
+            }
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+{
+  "name": "video-studio-dashboard",
+  "version": "1.0.0",
+  "description": "Video Studio dashboard module for Directus - provides main navigation access to video preview and management",
+  "keywords": [
+    "directus",
+    "extension",
+    "module",
+    "video",
+    "dashboard",
+    "studio"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "module",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^11.0.0"
+  },
+  "dependencies": {
+    "vue": "^3.0.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

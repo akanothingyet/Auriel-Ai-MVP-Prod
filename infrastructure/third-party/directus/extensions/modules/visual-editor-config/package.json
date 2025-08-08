@@ -1,0 +1,19 @@
+{
+  "name": "visual-editor-config",
+  "version": "1.0.0",
+  "keywords": [
+    "directus",
+    "directus-extension",
+    "directus-custom-module",
+    "visual-editor",
+    "auriel-ai"
+  ],
+  "directus:extension": {
+    "type": "module",
+    "path": "index.js",
+    "host": "^11.0.0"
+  },
+  "description": "Visual Editor configuration module for Auriel AI video content management",
+  "author": "Auriel AI",
+  "license": "MIT"
+}

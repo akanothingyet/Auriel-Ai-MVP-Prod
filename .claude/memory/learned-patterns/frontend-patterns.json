@@ -1,0 +1,70 @@
+{
+  "patterns": [
+    {
+      "id": "responsive-video-player",
+      "category": "component",
+      "description": "Responsive video player with custom controls",
+      "framework": "React/Next.js",
+      "solution": {
+        "approach": "Use video.js with custom React wrapper",
+        "key_considerations": [
+          "Lazy load video player for performance",
+          "Custom controls for brand consistency",
+          "Mobile-first responsive design",
+          "Accessibility with keyboard controls"
+        ],
+        "code_template": "VideoPlayer component with ref forwarding"
+      },
+      "success_rate": 0.95,
+      "last_used": "2024-01-27"
+    },
+    {
+      "id": "real-time-updates",
+      "category": "feature",
+      "description": "Real-time UI updates with Supabase",
+      "framework": "Next.js + Supabase",
+      "solution": {
+        "approach": "Supabase real-time subscriptions with React hooks",
+        "key_considerations": [
+          "Cleanup subscriptions on unmount",
+          "Optimistic UI updates",
+          "Connection error handling",
+          "Rate limiting considerations"
+        ],
+        "code_template": "useRealtimeSubscription custom hook"
+      },
+      "success_rate": 0.92,
+      "last_used": "2024-01-26"
+    },
+    {
+      "id": "drag-drop-upload",
+      "category": "component",
+      "description": "Drag and drop file upload with progress",
+      "framework": "React",
+      "solution": {
+        "approach": "react-dropzone with custom progress tracking",
+        "key_considerations": [
+          "File type validation",
+          "Size limits enforcement",
+          "Progress indication",
+          "Error recovery"
+        ],
+        "code_template": "DropzoneUploader with progress callbacks"
+      },
+      "success_rate": 0.88,
+      "last_used": "2024-01-25"
+    }
+  ],
+  "anti_patterns": [
+    {
+      "id": "direct-dom-manipulation",
+      "description": "Avoid direct DOM manipulation in React",
+      "alternative": "Use refs and state management"
+    },
+    {
+      "id": "inline-styles",
+      "description": "Avoid inline styles for responsive design",
+      "alternative": "Use Tailwind CSS classes"
+    }
+  ]
+}

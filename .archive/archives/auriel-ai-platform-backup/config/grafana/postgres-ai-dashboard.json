@@ -1,0 +1,201 @@
+{
+  "dashboard": {
+    "id": null,
+    "title": "Auriel AI - PostgreSQL Performance",
+    "tags": ["auriel-ai", "postgresql", "performance"],
+    "style": "dark",
+    "timezone": "browser",
+    "refresh": "30s",
+    "schemaVersion": 27,
+    "version": 1,
+    "panels": [
+      {
+        "id": 1,
+        "title": "Database Cache Hit Ratio",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "pg_stat_database_blks_hit{datname=\"auriel_ai_db\"} / (pg_stat_database_blks_hit{datname=\"auriel_ai_db\"} + pg_stat_database_blks_read{datname=\"auriel_ai_db\"}) * 100",
+            "legendFormat": "Cache Hit %"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "steps": [
+                {"color": "red", "value": 0},
+                {"color": "yellow", "value": 90},
+                {"color": "green", "value": 95}
+              ]
+            },
+            "unit": "percent",
+            "min": 0,
+            "max": 100
+          }
+        },
+        "gridPos": {"h": 6, "w": 8, "x": 0, "y": 0}
+      },
+      {
+        "id": 2,
+        "title": "Active Connections",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "pg_stat_activity_count{state=\"active\"}",
+            "legendFormat": "Active"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "thresholds"
+            },
+            "thresholds": {
+              "steps": [
+                {"color": "green", "value": 0},
+                {"color": "yellow", "value": 50},
+                {"color": "red", "value": 100}
+              ]
+            },
+            "unit": "short"
+          }
+        },
+        "gridPos": {"h": 6, "w": 8, "x": 8, "y": 0}
+      },
+      {
+        "id": 3,
+        "title": "Database Size",
+        "type": "stat",
+        "targets": [
+          {
+            "expr": "pg_database_size_bytes{datname=\"auriel_ai_db\"}",
+            "legendFormat": "DB Size"
+          }
+        ],
+        "fieldConfig": {
+          "defaults": {
+            "color": {
+              "mode": "continuous-GrYlRd"
+            },
+            "unit": "bytes"
+          }
+        },
+        "gridPos": {"h": 6, "w": 8, "x": 16, "y": 0}
+      },
+      {
+        "id": 4,
+        "title": "AI Analysis Results Rate",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "rate(pg_stat_user_tables_n_tup_ins{relname=\"ai_analysis_results\"}[5m])",
+            "legendFormat": "Inserts/sec"
+          },
+          {
+            "expr": "rate(pg_stat_user_tables_n_tup_upd{relname=\"ai_analysis_results\"}[5m])",
+            "legendFormat": "Updates/sec"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Operations/sec",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 6}
+      },
+      {
+        "id": 5,
+        "title": "Query Performance",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "avg(pg_stat_statements_mean_time_ms{queryid!=\"0\"})",
+            "legendFormat": "Avg Query Time"
+          },
+          {
+            "expr": "quantile(0.95, pg_stat_statements_mean_time_ms{queryid!=\"0\"})",
+            "legendFormat": "P95 Query Time"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Time (ms)",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 6}
+      },
+      {
+        "id": 6,
+        "title": "AI System Tables Row Count",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "pg_stat_user_tables_n_tup{relname=\"ai_analysis_results\"}",
+            "legendFormat": "AI Analysis Results"
+          },
+          {
+            "expr": "pg_stat_user_tables_n_tup{relname=\"video_processing_jobs\"}",
+            "legendFormat": "Video Processing Jobs"
+          },
+          {
+            "expr": "pg_stat_user_tables_n_tup{relname=\"ai_system_status\"}",
+            "legendFormat": "AI System Status"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Row Count",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 14}
+      },
+      {
+        "id": 7,
+        "title": "Lock Waits & Deadlocks",
+        "type": "graph",
+        "targets": [
+          {
+            "expr": "pg_locks_count{mode=\"AccessExclusiveLock\"}",
+            "legendFormat": "Exclusive Locks"
+          },
+          {
+            "expr": "rate(pg_stat_database_deadlocks{datname=\"auriel_ai_db\"}[5m])",
+            "legendFormat": "Deadlocks/sec"
+          }
+        ],
+        "yAxes": [
+          {
+            "label": "Count",
+            "min": 0
+          }
+        ],
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 14}
+      },
+      {
+        "id": 8,
+        "title": "Top AI Queries by Time",
+        "type": "table",
+        "targets": [
+          {
+            "expr": "topk(10, pg_stat_statements_mean_time_ms{query=~\".*ai_.*|.*video_.*\"})",
+            "format": "table"
+          }
+        ],
+        "gridPos": {"h": 8, "w": 24, "x": 0, "y": 22}
+      }
+    ],
+    "time": {
+      "from": "now-1h",
+      "to": "now"
+    },
+    "templating": {
+      "list": []
+    }
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "project": "Auriel AI MVP",
+  "version": "1.0.0",
+  "last_updated": "2024-01-27T12:00:00Z",
+  "architecture": {
+    "frontend": {
+      "framework": "Next.js 14",
+      "ui_library": "shadcn/ui",
+      "styling": "Tailwind CSS",
+      "state_management": "Zustand"
+    },
+    "backend": {
+      "video_processing": "Python with FFmpeg",
+      "ai_systems": "52 specialized AI models",
+      "api": "RESTful + GraphQL",
+      "real_time": "Supabase Edge Functions"
+    },
+    "infrastructure": {
+      "database": "PostgreSQL with Supabase",
+      "control_plane": "Directus CMS",
+      "cache": "Redis",
+      "monitoring": "Custom dashboards"
+    }
+  },
+  "active_features": [
+    "Video upload and processing",
+    "AI-powered clip selection",
+    "Multi-platform export",
+    "Team collaboration",
+    "Real-time updates"
+  ],
+  "ai_systems_count": 52,
+  "performance_targets": {
+    "video_processing_time": "<5 min",
+    "ui_response_time": "<100ms",
+    "clip_generation_accuracy": ">95%"
+  },
+  "team_agents": [
+    "lead-architect",
+    "workflow-orchestrator",
+    "context-manager",
+    "memory-manager",
+    "model-selection-optimizer"
+  ],
+  "model_strategy": {
+    "default": "claude-sonnet-4-20250514",
+    "complex_tasks": "claude-opus-4-20250514",
+    "allocation": {
+      "planning": "opus",
+      "architecture": "opus",
+      "complex_coding": "opus",
+      "standard_development": "sonnet"
+    }
+  }
+}

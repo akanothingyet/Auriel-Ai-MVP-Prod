@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Mobile Edge Dashboard</title>
+    <link rel="stylesheet" href="../desktop-app/src/styles/scene-motion-dashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <style>
+        /* Mobile-First Responsive Design */
+        .mobile-dashboard {
+            background: hsl(var(--neutral-950));
+            color: hsl(var(--neutral-50));
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* Mobile Header */
+        .mobile-header {
+            background: hsl(var(--neutral-900));
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            padding: 12px 16px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .mobile-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mobile-title h1 {
+            color: hsl(var(--violet-500));
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0;
+        }
+
+        .mobile-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .mobile-btn {
+            background: none;
+            border: none;
+            color: hsl(var(--neutral-400));
+            padding: 8px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .mobile-btn:hover {
+            background: hsl(var(--neutral-800));
+            color: hsl(var(--violet-400));
+        }
+
+        .mobile-btn.active {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        /* Mobile Navigation */
+        .mobile-nav {
+            background: hsl(var(--neutral-900));
+            border-bottom: 1px solid hsl(var(--neutral-700));
+            padding: 8px 16px;
+            overflow-x: auto;
+            white-space: nowrap;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .nav-tabs {
+            display: flex;
+            gap: 4px;
+            min-width: max-content;
+        }
+
+        .nav-tab {
+            padding: 8px 16px;
+            background: transparent;
+            border: none;
+            color: hsl(var(--neutral-400));
+            font-size: 14px;
+            font-weight: 500;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 150ms ease;
+            white-space: nowrap;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-tab:hover {
+            background: hsl(var(--neutral-800));
+            color: hsl(var(--neutral-200));
+        }
+
+        .nav-tab.active {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        /* Content Container */
+        .mobile-content {
+            padding: 16px;
+            margin-bottom: 80px; /* Space for bottom navigation */
+        }
+
+        .tab-panel {
+            display: none;
+        }
+
+        .tab-panel.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mobile Cards */
+        .mobile-card {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .card-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+        }
+
+        .card-action {
+            background: none;
+            border: none;
+            color: hsl(var(--violet-400));
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        /* Metrics Grid for Mobile */
+        .mobile-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .metric-card-mobile {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 16px;
+            text-align: center;
+            position: relative;
+        }
+
+        .metric-card-mobile::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, hsl(var(--violet-500)), hsl(var(--violet-400)));
+        }
+
+        .metric-icon-mobile {
+            width: 24px;
+            height: 24px;
+            margin: 0 auto 8px;
+            color: hsl(var(--violet-400));
+        }
+
+        .metric-value-mobile {
+            font-size: 20px;
+            font-weight: 700;
+            color: hsl(var(--violet-400));
+            margin-bottom: 4px;
+        }
+
+        .metric-label-mobile {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+        }
+
+        /* Device List for Mobile */
+        .device-list-mobile {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .device-item-mobile {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .device-item-mobile:hover {
+            border-color: hsl(var(--violet-500));
+            background: hsl(var(--neutral-840));
+        }
+
+        .device-icon-mobile {
+            width: 40px;
+            height: 40px;
+            background: hsl(var(--violet-600));
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .device-info-mobile {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .device-name-mobile {
+            font-size: 14px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+            margin-bottom: 2px;
+        }
+
+        .device-details-mobile {
+            font-size: 12px;
+            color: hsl(var(--neutral-400));
+            display: flex;
+            gap: 8px;
+        }
+
+        .device-status-mobile {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 500;
+            flex-shrink: 0;
+        }
+
+        .device-status-mobile.online {
+            background: hsl(var(--success-500) / 0.2);
+            color: hsl(var(--success-500));
+        }
+
+        .device-status-mobile.offline {
+            background: hsl(var(--danger-500) / 0.2);
+            color: hsl(var(--danger-500));
+        }
+
+        .device-status-mobile.warning {
+            background: hsl(var(--warning-500) / 0.2);
+            color: hsl(var(--warning-500));
+        }
+
+        .status-dot-mobile {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            animation: pulse 2s infinite;
+        }
+
+        /* Performance Bars */
+        .performance-bar-mobile {
+            background: hsl(var(--neutral-800));
+            border-radius: 4px;
+            padding: 8px;
+            margin-bottom: 8px;
+        }
+
+        .performance-label-mobile {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .performance-label-mobile .label {
+            color: hsl(var(--neutral-300));
+        }
+
+        .performance-label-mobile .value {
+            color: hsl(var(--violet-400));
+            font-weight: 600;
+        }
+
+        .progress-bar-mobile {
+            width: 100%;
+            height: 4px;
+            background: hsl(var(--neutral-700));
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .progress-fill-mobile {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill-mobile.good {
+            background: linear-gradient(90deg, hsl(var(--success-500)), hsl(var(--success-400)));
+        }
+
+        .progress-fill-mobile.warning {
+            background: linear-gradient(90deg, hsl(var(--warning-500)), hsl(var(--warning-400)));
+        }
+
+        .progress-fill-mobile.critical {
+            background: linear-gradient(90deg, hsl(var(--danger-500)), hsl(var(--danger-400)));
+        }
+
+        /* Chart Container for Mobile */
+        .chart-container-mobile {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .chart-title-mobile {
+            font-size: 14px;
+            font-weight: 600;
+            color: hsl(var(--neutral-50));
+            margin-bottom: 12px;
+        }
+
+        .chart-wrapper-mobile {
+            position: relative;
+            height: 200px;
+        }
+
+        /* Deployment Status */
+        .deployment-status-mobile {
+            background: hsl(var(--neutral-800));
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .deployment-step-mobile {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid hsl(var(--neutral-700));
+        }
+
+        .deployment-step-mobile:last-child {
+            border-bottom: none;
+        }
+
+        .step-icon-mobile {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .step-icon-mobile.pending {
+            background: hsl(var(--neutral-600));
+        }
+
+        .step-icon-mobile.active {
+            background: hsl(var(--violet-600));
+            animation: pulse 2s infinite;
+        }
+
+        .step-icon-mobile.completed {
+            background: hsl(var(--success-600));
+        }
+
+        .step-text-mobile {
+            font-size: 14px;
+            color: hsl(var(--neutral-200));
+        }
+
+        /* Bottom Navigation */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: hsl(var(--neutral-900));
+            border-top: 1px solid hsl(var(--neutral-700));
+            padding: 8px;
+            z-index: 100;
+        }
+
+        .bottom-nav-items {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+
+        .bottom-nav-item {
+            background: none;
+            border: none;
+            color: hsl(var(--neutral-400));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            padding: 8px;
+            border-radius: 6px;
+            transition: all 150ms ease;
+            font-size: 10px;
+            font-weight: 500;
+        }
+
+        .bottom-nav-item:hover,
+        .bottom-nav-item.active {
+            color: hsl(var(--violet-400));
+            background: hsl(var(--violet-900));
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 80px;
+            left: 16px;
+            right: 16px;
+            z-index: 200;
+        }
+
+        .toast {
+            background: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-600));
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            animation: slideInRight 0.3s ease;
+        }
+
+        .toast.success {
+            border-color: hsl(var(--success-500));
+            background: hsl(var(--success-900));
+        }
+
+        .toast.error {
+            border-color: hsl(var(--danger-500));
+            background: hsl(var(--danger-900));
+        }
+
+        .toast.warning {
+            border-color: hsl(var(--warning-500));
+            background: hsl(var(--warning-900));
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        /* Pull to Refresh */
+        .pull-refresh {
+            position: absolute;
+            top: -60px;
+            left: 0;
+            right: 0;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: hsl(var(--neutral-900));
+            color: hsl(var(--violet-400));
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .pull-refresh.active {
+            top: 0;
+        }
+
+        /* Search and Filters */
+        .search-filter-mobile {
+            background: hsl(var(--neutral-850));
+            border: 1px solid hsl(var(--neutral-700));
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 16px;
+        }
+
+        .search-input-mobile {
+            width: 100%;
+            background: hsl(var(--neutral-800));
+            border: 1px solid hsl(var(--neutral-600));
+            border-radius: 6px;
+            padding: 10px 12px;
+            color: hsl(var(--neutral-50));
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .search-input-mobile::placeholder {
+            color: hsl(var(--neutral-500));
+        }
+
+        .filter-chips-mobile {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .filter-chip-mobile {
+            background: hsl(var(--neutral-700));
+            color: hsl(var(--neutral-200));
+            border: none;
+            padding: 4px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 150ms ease;
+        }
+
+        .filter-chip-mobile.active {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        /* Loading States */
+        .loading-mobile {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            color: hsl(var(--neutral-400));
+        }
+
+        .loading-spinner-mobile {
+            width: 24px;
+            height: 24px;
+            border: 2px solid hsl(var(--neutral-700));
+            border-top: 2px solid hsl(var(--violet-500));
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Swipe Actions */
+        .swipe-item {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .swipe-actions {
+            position: absolute;
+            top: 0;
+            right: -120px;
+            bottom: 0;
+            width: 120px;
+            background: hsl(var(--danger-600));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: right 0.3s ease;
+        }
+
+        .swipe-item.swiped .swipe-actions {
+            right: 0;
+        }
+
+        /* Dark/Light Theme Toggle */
+        .theme-toggle {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: hsl(var(--neutral-800));
+            padding: 4px;
+            border-radius: 16px;
+            border: 1px solid hsl(var(--neutral-600));
+        }
+
+        .theme-option {
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 150ms ease;
+            color: hsl(var(--neutral-400));
+        }
+
+        .theme-option.active {
+            background: hsl(var(--violet-600));
+            color: white;
+        }
+
+        /* Responsive Breakpoints */
+        @media (min-width: 768px) {
+            .mobile-dashboard {
+                max-width: 768px;
+                margin: 0 auto;
+                border-left: 1px solid hsl(var(--neutral-700));
+                border-right: 1px solid hsl(var(--neutral-700));
+            }
+            
+            .mobile-metrics {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
+            .mobile-content {
+                padding: 12px;
+            }
+            
+            .mobile-card {
+                padding: 12px;
+            }
+            
+            .device-details-mobile {
+                flex-direction: column;
+                gap: 4px;
+            }
+        }
+
+        /* Dark Mode Adjustments */
+        @media (prefers-color-scheme: dark) {
+            .mobile-dashboard {
+                background: hsl(var(--neutral-950));
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .bottom-nav,
+            .mobile-actions,
+            .toast-container {
+                display: none;
+            }
+            
+            .mobile-content {
+                margin-bottom: 0;
+            }
+        }
+
+        /* Accessibility */
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        /* Focus States */
+        .mobile-btn:focus,
+        .nav-tab:focus,
+        .device-item-mobile:focus {
+            outline: 2px solid hsl(var(--violet-500));
+            outline-offset: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="mobile-dashboard">
+        <!-- Pull to Refresh -->
+        <div class="pull-refresh" id="pullRefresh">
+            <i data-lucide="refresh-cw"></i>
+            <span>Pull to refresh</span>
+        </div>
+
+        <!-- Mobile Header -->
+        <div class="mobile-header">
+            <div class="mobile-title">
+                <i data-lucide="smartphone" style="color: hsl(var(--violet-500)); width: 20px; height: 20px;"></i>
+                <h1>Edge Dashboard</h1>
+            </div>
+            <div class="mobile-actions">
+                <button class="mobile-btn" onclick="toggleSearch()" aria-label="Search">
+                    <i data-lucide="search" style="width: 20px; height: 20px;"></i>
+                </button>
+                <button class="mobile-btn" onclick="showNotifications()" aria-label="Notifications">
+                    <i data-lucide="bell" style="width: 20px; height: 20px;"></i>
+                </button>
+                <button class="mobile-btn" onclick="showSettings()" aria-label="Settings">
+                    <i data-lucide="settings" style="width: 20px; height: 20px;"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Mobile Navigation -->
+        <div class="mobile-nav">
+            <div class="nav-tabs">
+                <button class="nav-tab active" data-tab="overview">
+                    <i data-lucide="home"></i>
+                    Overview
+                </button>
+                <button class="nav-tab" data-tab="devices">
+                    <i data-lucide="monitor"></i>
+                    Devices
+                </button>
+                <button class="nav-tab" data-tab="models">
+                    <i data-lucide="layers"></i>
+                    Models
+                </button>
+                <button class="nav-tab" data-tab="performance">
+                    <i data-lucide="activity"></i>
+                    Performance
+                </button>
+            </div>
+        </div>
+
+        <!-- Content Container -->
+        <div class="mobile-content">
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-panel active">
+                <!-- Quick Metrics -->
+                <div class="mobile-metrics">
+                    <div class="metric-card-mobile">
+                        <div class="metric-icon-mobile">
+                            <i data-lucide="monitor" style="width: 24px; height: 24px;"></i>
+                        </div>
+                        <div class="metric-value-mobile" id="totalDevicesMobile">43</div>
+                        <div class="metric-label-mobile">Devices</div>
+                    </div>
+                    <div class="metric-card-mobile">
+                        <div class="metric-icon-mobile">
+                            <i data-lucide="wifi" style="width: 24px; height: 24px; color: hsl(var(--success-500));"></i>
+                        </div>
+                        <div class="metric-value-mobile" style="color: hsl(var(--success-500));" id="onlineDevicesMobile">38</div>
+                        <div class="metric-label-mobile">Online</div>
+                    </div>
+                    <div class="metric-card-mobile">
+                        <div class="metric-icon-mobile">
+                            <i data-lucide="layers" style="width: 24px; height: 24px;"></i>
+                        </div>
+                        <div class="metric-value-mobile" id="modelVariantsMobile">18</div>
+                        <div class="metric-label-mobile">Models</div>
+                    </div>
+                    <div class="metric-card-mobile">
+                        <div class="metric-icon-mobile">
+                            <i data-lucide="zap" style="width: 24px; height: 24px; color: hsl(var(--warning-500));"></i>
+                        </div>
+                        <div class="metric-value-mobile" style="color: hsl(var(--warning-500));" id="inferencesTodayMobile">15.2K</div>
+                        <div class="metric-label-mobile">Inferences</div>
+                    </div>
+                </div>
+
+                <!-- System Status -->
+                <div class="mobile-card">
+                    <div class="card-header">
+                        <div class="card-title">System Status</div>
+                        <button class="card-action" onclick="refreshOverview()">
+                            <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Federation Network</span>
+                            <span class="value">94%</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile good" style="width: 94%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Edge Performance</span>
+                            <span class="value">87%</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile good" style="width: 87%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Privacy Budget</span>
+                            <span class="value">67%</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile warning" style="width: 67%;"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="mobile-card">
+                    <div class="card-header">
+                        <div class="card-title">Quick Actions</div>
+                    </div>
+                    
+                    <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;">
+                        <button class="mobile-btn" style="background: hsl(var(--violet-600)); color: white; padding: 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="deployModel()">
+                            <i data-lucide="rocket" style="width: 16px; height: 16px;"></i>
+                            Deploy Model
+                        </button>
+                        <button class="mobile-btn" style="background: hsl(var(--neutral-700)); color: hsl(var(--neutral-200)); padding: 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="addDevice()">
+                            <i data-lucide="plus" style="width: 16px; height: 16px;"></i>
+                            Add Device
+                        </button>
+                        <button class="mobile-btn" style="background: hsl(var(--success-600)); color: white; padding: 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="optimizeAll()">
+                            <i data-lucide="zap" style="width: 16px; height: 16px;"></i>
+                            Optimize All
+                        </button>
+                        <button class="mobile-btn" style="background: hsl(var(--neutral-700)); color: hsl(var(--neutral-200)); padding: 12px; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px;" onclick="exportData()">
+                            <i data-lucide="download" style="width: 16px; height: 16px;"></i>
+                            Export
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Devices Tab -->
+            <div id="devices" class="tab-panel">
+                <!-- Search and Filters -->
+                <div class="search-filter-mobile" id="searchFilter" style="display: none;">
+                    <input type="text" class="search-input-mobile" placeholder="Search devices..." id="deviceSearch">
+                    <div class="filter-chips-mobile">
+                        <button class="filter-chip-mobile active" data-filter="all">All</button>
+                        <button class="filter-chip-mobile" data-filter="online">Online</button>
+                        <button class="filter-chip-mobile" data-filter="offline">Offline</button>
+                        <button class="filter-chip-mobile" data-filter="desktop">Desktop</button>
+                        <button class="filter-chip-mobile" data-filter="mobile">Mobile</button>
+                        <button class="filter-chip-mobile" data-filter="embedded">Embedded</button>
+                    </div>
+                </div>
+
+                <!-- Device List -->
+                <div class="device-list-mobile" id="deviceListMobile">
+                    <!-- Devices will be populated here -->
+                </div>
+            </div>
+
+            <!-- Models Tab -->
+            <div id="models" class="tab-panel">
+                <!-- Model Deployment Status -->
+                <div class="mobile-card">
+                    <div class="card-header">
+                        <div class="card-title">Active Deployment</div>
+                        <button class="card-action" onclick="cancelDeployment()">
+                            <i data-lucide="x" style="width: 16px; height: 16px;"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="deployment-status-mobile" id="deploymentStatus" style="display: none;">
+                        <div class="deployment-step-mobile">
+                            <div class="step-icon-mobile completed" id="step1IconMobile">
+                                <i data-lucide="check" style="width: 10px; height: 10px; color: white;"></i>
+                            </div>
+                            <div class="step-text-mobile">Model Analysis</div>
+                        </div>
+                        <div class="deployment-step-mobile">
+                            <div class="step-icon-mobile active" id="step2IconMobile"></div>
+                            <div class="step-text-mobile">Quantization</div>
+                        </div>
+                        <div class="deployment-step-mobile">
+                            <div class="step-icon-mobile pending" id="step3IconMobile"></div>
+                            <div class="step-text-mobile">ONNX Conversion</div>
+                        </div>
+                        <div class="deployment-step-mobile">
+                            <div class="step-icon-mobile pending" id="step4IconMobile"></div>
+                            <div class="step-text-mobile">Edge Deployment</div>
+                        </div>
+                    </div>
+                    
+                    <p style="text-align: center; color: hsl(var(--neutral-400)); font-size: 14px; margin: 0;" id="noDeploymentMessage">No active deployment</p>
+                </div>
+
+                <!-- Model Variants -->
+                <div class="mobile-card">
+                    <div class="card-header">
+                        <div class="card-title">Model Variants (18)</div>
+                        <button class="card-action" onclick="refreshModels()">
+                            <i data-lucide="refresh-cw" style="width: 16px; height: 16px;"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="device-list-mobile" id="modelListMobile">
+                        <!-- Models will be populated here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Tab -->
+            <div id="performance" class="tab-panel">
+                <!-- Performance Chart -->
+                <div class="chart-container-mobile">
+                    <div class="chart-title-mobile">Network Performance (24h)</div>
+                    <div class="chart-wrapper-mobile">
+                        <canvas id="performanceChartMobile"></canvas>
+                    </div>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="mobile-card">
+                    <div class="card-header">
+                        <div class="card-title">Performance Metrics</div>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Avg Inference Time</span>
+                            <span class="value">187ms</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile good" style="width: 75%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Model Accuracy</span>
+                            <span class="value">93.8%</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile good" style="width: 93.8%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Memory Efficiency</span>
+                            <span class="value">78%</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile good" style="width: 78%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="performance-bar-mobile">
+                        <div class="performance-label-mobile">
+                            <span class="label">Power Efficiency</span>
+                            <span class="value">91%</span>
+                        </div>
+                        <div class="progress-bar-mobile">
+                            <div class="progress-fill-mobile good" style="width: 91%;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="bottom-nav-items">
+                <button class="bottom-nav-item active" data-tab="overview">
+                    <i data-lucide="home" style="width: 20px; height: 20px;"></i>
+                    Overview
+                </button>
+                <button class="bottom-nav-item" data-tab="devices">
+                    <i data-lucide="monitor" style="width: 20px; height: 20px;"></i>
+                    Devices
+                </button>
+                <button class="bottom-nav-item" data-tab="models">
+                    <i data-lucide="layers" style="width: 20px; height: 20px;"></i>
+                    Models
+                </button>
+                <button class="bottom-nav-item" data-tab="performance">
+                    <i data-lucide="activity" style="width: 20px; height: 20px;"></i>
+                    Performance
+                </button>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer">
+            <!-- Toasts will appear here -->
+        </div>
+    </div>
+
+    <script src="mobile_edge_dashboard.js"></script>
+</body>
+</html>

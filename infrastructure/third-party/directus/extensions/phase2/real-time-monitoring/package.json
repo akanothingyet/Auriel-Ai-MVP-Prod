@@ -1,0 +1,22 @@
+{
+  "name": "auriel-realtime-monitoring",
+  "version": "1.0.0",
+  "description": "Real-time monitoring display for Auriel AI video processing pipeline",
+  "keywords": [
+    "directus",
+    "extension",
+    "module",
+    "realtime",
+    "monitoring",
+    "websocket"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "module",
+    "path": "index.js",
+    "source": "src/index.js",
+    "host": "^10.0.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

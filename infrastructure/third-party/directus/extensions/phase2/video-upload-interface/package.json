@@ -1,0 +1,15 @@
+{
+  "name": "auriel-video-upload-interface",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Enhanced video upload interface with drag-and-drop and preview",
+  "main": "index.js",
+  "directus:extension": {
+    "source": {
+      "type": "interface",
+      "entrypoint": "index.js"
+    },
+    "host": "^10.0.0",
+    "hidden": false
+  }
+}

@@ -1,0 +1,190 @@
+# Prometheus Configuration for Auriel AI Video Processing Platform
+# Monitors all video processing services and infrastructure
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'auriel-ai'
+    environment: 'production'
+
+# Rule files
+rule_files:
+  - "rules/*.yml"
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus self-monitoring
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  # PostgreSQL Database Monitoring
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'postgres-primary'
+
+  # Redis Cluster Monitoring
+  - job_name: 'redis-cluster'
+    static_configs:
+      - targets: 
+          - 'redis-node-1:7001'
+          - 'redis-node-2:7002'
+          - 'redis-node-3:7003'
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+
+  # Directus Control Plane
+  - job_name: 'directus'
+    static_configs:
+      - targets: ['directus:8055']
+    scrape_interval: 30s
+    metrics_path: '/admin/server/health'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'directus-admin'
+
+  # Supabase Services
+  - job_name: 'supabase-kong'
+    static_configs:
+      - targets: ['kong:8000']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  - job_name: 'supabase-storage'
+    static_configs:
+      - targets: ['storage:5000']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  - job_name: 'supabase-auth'
+    static_configs:
+      - targets: ['auth:9999']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  - job_name: 'supabase-realtime'
+    static_configs:
+      - targets: ['realtime:4000']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+
+  # Video Processing Services
+  - job_name: 'ai-video-processor'
+    static_configs:
+      - targets: ['ai-video-processor:8000']
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'ai-video-processor'
+      - source_labels: [__address__]
+        target_label: component
+        replacement: 'video-processing'
+
+  - job_name: 'upload-handler'
+    static_configs:
+      - targets: ['upload-handler:3000']
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'upload-handler'
+      - source_labels: [__address__]
+        target_label: component
+        replacement: 'file-upload'
+
+  - job_name: 'video-queue-manager'
+    static_configs:
+      - targets: ['video-queue-manager:3000']
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'video-queue-manager'
+      - source_labels: [__address__]
+        target_label: component
+        replacement: 'job-queue'
+
+  - job_name: 'websocket-server'
+    static_configs:
+      - targets: ['websocket-server:3000']
+    scrape_interval: 15s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'websocket-server'
+      - source_labels: [__address__]
+        target_label: component
+        replacement: 'realtime-updates'
+
+  # Infrastructure Services
+  - job_name: 'nginx'
+    static_configs:
+      - targets: ['nginx:80']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'nginx-proxy'
+
+  - job_name: 'minio'
+    static_configs:
+      - targets: ['minio:9000']
+    scrape_interval: 30s
+    metrics_path: '/minio/v2/metrics/cluster'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: service
+        replacement: 'minio-storage'
+
+  # Node Exporter for system metrics (if deployed)
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'docker-host'
+
+  # cAdvisor for container metrics (if deployed)
+  - job_name: 'cadvisor'
+    static_configs:
+      - targets: ['host.docker.internal:8080']
+    scrape_interval: 30s
+    metrics_path: '/metrics'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: instance
+        replacement: 'docker-host'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+          - alertmanager:9093
+
+# Remote write configuration for long-term storage (optional)
+# remote_write:
+#   - url: "http://prometheus-remote-storage:8086/api/v1/prom/write?db=prometheus"
+#     queue_config:
+#       max_samples_per_send: 10000
+#       max_shards: 200
+#       capacity: 2500

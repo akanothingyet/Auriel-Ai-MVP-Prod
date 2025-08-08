@@ -1,0 +1,70 @@
+version: '3.8'
+
+services:
+  # MCP Server
+  mcp-server:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: auriel-mcp-server
+    environment:
+      # PostgreSQL Configuration - Use existing database
+      POSTGRES_HOST: supabase-postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-auriel_ai_db}
+      POSTGRES_USER: ${POSTGRES_USER:-hudsonmolthan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-${DB_PASSWORD}}
+      # Supabase Configuration
+      SUPABASE_URL: ${SUPABASE_URL}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      # Directus Configuration
+      DIRECTUS_URL: http://auriel-directus:8055
+      DIRECTUS_TOKEN: ${DIRECTUS_TOKEN}
+      # AI Configuration
+      AI_SYSTEM_VERSION: ${AI_SYSTEM_VERSION:-1.0}
+      PROCESSING_TIMEOUT: ${PROCESSING_TIMEOUT:-300}
+      MAX_CONCURRENT_JOBS: ${MAX_CONCURRENT_JOBS:-5}
+    volumes:
+      - ./server-final.js:/app/server-final.js:ro
+      - ./server-unified.js:/app/server-unified.js:ro
+      - ./server-unified-directus.js:/app/server-unified-directus.js:ro
+      - ./.env:/app/.env:ro
+      - mcp_logs:/app/logs
+    networks:
+      - auriel-network
+    external_links:
+      - supabase-postgres:supabase-postgres
+    restart: unless-stopped
+    stdin_open: true
+    tty: true
+
+  # MCP Server HTTP Bridge (for Cursor/IDE integration)
+  mcp-http-bridge:
+    build:
+      context: .
+      dockerfile: Dockerfile.bridge
+    container_name: auriel-mcp-bridge
+    ports:
+      - "8765:8765"
+    environment:
+      MCP_SERVER_PATH: /app/server-final.js
+      HTTP_PORT: 8765
+      ENABLE_CORS: "true"
+    volumes:
+      - ./server-final.js:/app/server-final.js:ro
+      - ./.env:/app/.env:ro
+    networks:
+      - auriel-network
+    depends_on:
+      - mcp-server
+    restart: unless-stopped
+
+networks:
+  auriel-network:
+    driver: bridge
+    name: auriel-mcp-network
+    external: true
+
+volumes:
+  mcp_logs:
+    name: auriel-mcp-logs

@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  frontend:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfile.frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=development
+      - NEXT_PUBLIC_AI_SERVER_URL=http://backend:7777
+    volumes:
+      - ../../apps/frontend:/app
+      - /app/node_modules
+      - /app/.next
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfile.backend
+    ports:
+      - "7777:7777"
+    environment:
+      - PYTHONPATH=/app
+    volumes:
+      - ../../apps/backend:/app/backend
+      - ../../apps/ai-services:/app/ai-services
+      - ./storage:/app/storage
+    working_dir: /app/backend
+
+  ai-services:
+    build:
+      context: ../../
+      dockerfile: infrastructure/docker/Dockerfile.ai-services  
+    environment:
+      - PYTHONPATH=/app
+    volumes:
+      - ../../apps/ai-services:/app
+    working_dir: /app
+
+volumes:
+  storage:
+    driver: local

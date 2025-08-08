@@ -1,0 +1,114 @@
+name: ML Performance Monitoring
+
+on:
+  schedule:
+    # Run daily at 2 AM UTC
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+    inputs:
+      benchmark_type:
+        description: 'Type of benchmark to run'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - feature_extraction
+          - pattern_recognition
+          - storage
+          - end_to_end
+
+jobs:
+  performance:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+    
+    - name: Run performance benchmarks
+      run: |
+        if [ "${{ github.event.inputs.benchmark_type }}" = "all" ] || [ -z "${{ github.event.inputs.benchmark_type }}" ]; then
+          pytest tests/benchmarks/ -v -m benchmark --benchmark-json=benchmark_results.json
+        else
+          pytest tests/benchmarks/test_ml_performance_benchmarks.py::TestMLPerformanceBenchmarks::test_${{ github.event.inputs.benchmark_type }}_performance -v --benchmark-json=benchmark_results.json
+        fi
+    
+    - name: Process benchmark results
+      run: |
+        python scripts/process_benchmarks.py benchmark_results.json
+    
+    - name: Upload benchmark results
+      uses: actions/upload-artifact@v3
+      with:
+        name: benchmark-results
+        path: |
+          benchmark_results.json
+          benchmark_report.html
+    
+    - name: Comment PR with results (if PR)
+      if: github.event_name == 'pull_request'
+      uses: actions/github-script@v6
+      with:
+        script: |
+          const fs = require('fs');
+          const results = JSON.parse(fs.readFileSync('benchmark_summary.json', 'utf8'));
+          
+          const comment = `## Performance Benchmark Results
+          
+          | Metric | Value | Change | Status |
+          |--------|-------|--------|--------|
+          | Visual Feature Extraction | ${results.visual_extraction.avg_time_ms}ms | ${results.visual_extraction.change}% | ${results.visual_extraction.status} |
+          | Pattern Recognition | ${results.pattern_recognition.throughput}/s | ${results.pattern_recognition.change}% | ${results.pattern_recognition.status} |
+          | Feature Store Operations | ${results.storage.throughput}/s | ${results.storage.change}% | ${results.storage.status} |
+          | End-to-End Pipeline | ${results.pipeline.avg_time_s}s | ${results.pipeline.change}% | ${results.pipeline.status} |
+          
+          Full report: [benchmark_report.html](${context.payload.pull_request.html_url}/checks)`;
+          
+          github.rest.issues.createComment({
+            issue_number: context.issue.number,
+            owner: context.repo.owner,
+            repo: context.repo.repo,
+            body: comment
+          })
+
+  resource-monitoring:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v3
+    
+    - name: Set up Python
+      uses: actions/setup-python@v4
+      with:
+        python-version: '3.10'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+        pip install -r requirements-dev.txt
+    
+    - name: Run resource monitoring tests
+      run: |
+        pytest tests/unit/agents/ai_ml/test_resource_monitoring.py -v --resource-report=resource_report.json
+    
+    - name: Check resource usage limits
+      run: |
+        python scripts/check_resource_limits.py resource_report.json
+    
+    - name: Upload resource report
+      uses: actions/upload-artifact@v3
+      with:
+        name: resource-report
+        path: resource_report.json

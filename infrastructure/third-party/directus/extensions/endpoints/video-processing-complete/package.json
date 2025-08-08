@@ -1,0 +1,16 @@
+{
+  "name": "directus-extension-video-processing-complete",
+  "version": "1.0.0",
+  "keywords": [
+    "directus",
+    "directus-extension",
+    "directus-endpoint"
+  ],
+  "directus:extension": {
+    "type": "endpoint",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^10.0.0"
+  },
+  "description": "Complete video processing workflow from upload to clip generation"
+}

@@ -1,0 +1,385 @@
+name: Database Migrations
+
+on:
+  push:
+    branches: [ main, develop ]
+    paths:
+      - 'migration/**'
+      - 'sql/**'
+      - 'supabase/migrations/**'
+      - '.github/workflows/database-migrations.yml'
+  pull_request:
+    branches: [ main ]
+    paths:
+      - 'migration/**'
+      - 'sql/**'
+      - 'supabase/migrations/**'
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Target environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+      force_migrate:
+        description: 'Force migration (bypass validation)'
+        required: false
+        default: false
+        type: boolean
+
+env:
+  POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+  SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+  DIRECTUS_ADMIN_PASSWORD: ${{ secrets.DIRECTUS_ADMIN_PASSWORD }}
+
+jobs:
+  validate-migrations:
+    runs-on: ubuntu-latest
+    outputs:
+      migrations-valid: ${{ steps.validation.outputs.valid }}
+      rollback-plan: ${{ steps.validation.outputs.rollback-plan }}
+    
+    steps:
+    - uses: actions/checkout@v4
+      with:
+        fetch-depth: 0  # Need full history for migration ordering
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install psycopg2-binary sqlparse click pyyaml
+    
+    - name: Validate migration files
+      id: validation
+      run: |
+        python scripts/migration/validate_migrations.py \
+          --migration-dirs migration,sql,supabase/migrations \
+          --output-format github \
+          --generate-rollback-plan
+    
+    - name: Check for breaking changes
+      run: |
+        python scripts/migration/check_breaking_changes.py \
+          --base-ref ${{ github.event.pull_request.base.sha || 'main' }} \
+          --head-ref ${{ github.sha }}
+    
+    - name: Upload validation report
+      uses: actions/upload-artifact@v4
+      with:
+        name: migration-validation-report
+        path: |
+          migration-validation-report.html
+          rollback-plan.sql
+          breaking-changes-report.json
+
+  test-migrations:
+    needs: validate-migrations
+    if: needs.validate-migrations.outputs.migrations-valid == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: [postgresql, supabase]
+    
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: auriel_ai_test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      
+      redis:
+        image: redis:7-alpine
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+        pip install supabase psycopg2-binary
+    
+    - name: Set up test database
+      run: |
+        PGPASSWORD=postgres psql -h localhost -U postgres -d auriel_ai_test -c "
+          CREATE EXTENSION IF NOT EXISTS pg_trgm;
+          CREATE EXTENSION IF NOT EXISTS btree_gin;
+          CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+        "
+    
+    - name: Run migration tests
+      run: |
+        python scripts/migration/test_migrations.py \
+          --database ${{ matrix.database }} \
+          --test-rollback \
+          --test-performance \
+          --connection-string "postgresql://postgres:postgres@localhost:5432/auriel_ai_test"
+    
+    - name: Test migration idempotency
+      run: |
+        python scripts/migration/test_idempotency.py \
+          --connection-string "postgresql://postgres:postgres@localhost:5432/auriel_ai_test"
+    
+    - name: Generate migration performance report
+      run: |
+        python scripts/migration/generate_performance_report.py \
+          --test-results migration-test-results.json \
+          --output migration-performance-${{ matrix.database }}.html
+    
+    - name: Upload test results
+      uses: actions/upload-artifact@v4
+      with:
+        name: migration-test-results-${{ matrix.database }}
+        path: |
+          migration-test-results.json
+          migration-performance-${{ matrix.database }}.html
+          rollback-test-results.json
+
+  deploy-staging:
+    needs: [validate-migrations, test-migrations]
+    if: |
+      github.ref == 'refs/heads/develop' && 
+      needs.validate-migrations.outputs.migrations-valid == 'true'
+    runs-on: ubuntu-latest
+    environment: staging
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+        pip install supabase psycopg2-binary
+    
+    - name: Create database backup
+      run: |
+        python scripts/migration/backup_database.py \
+          --environment staging \
+          --backup-name "pre-migration-$(date +%Y%m%d-%H%M%S)" \
+          --include-data
+    
+    - name: Run migrations on staging
+      run: |
+        python scripts/migration/deploy_migrations.py \
+          --environment staging \
+          --dry-run false \
+          --timeout 300 \
+          --retry-attempts 3
+    
+    - name: Verify migration success
+      run: |
+        python scripts/migration/verify_migrations.py \
+          --environment staging \
+          --check-constraints \
+          --check-indexes \
+          --check-performance
+    
+    - name: Run post-migration tests
+      run: |
+        pytest tests/integration/test_database_migrations.py \
+          --environment staging \
+          -v --tb=short
+    
+    - name: Update migration status
+      run: |
+        python scripts/migration/update_migration_status.py \
+          --environment staging \
+          --status success \
+          --commit-sha ${{ github.sha }}
+
+  deploy-production:
+    needs: [validate-migrations, test-migrations]
+    if: |
+      github.ref == 'refs/heads/main' && 
+      needs.validate-migrations.outputs.migrations-valid == 'true' &&
+      (github.event.inputs.environment == 'production' || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+        pip install supabase psycopg2-binary
+    
+    - name: Production readiness check
+      run: |
+        python scripts/migration/production_readiness_check.py \
+          --check-backup-exists \
+          --check-rollback-plan \
+          --check-downtime-estimate \
+          --max-downtime-minutes 5
+    
+    - name: Create production backup
+      run: |
+        python scripts/migration/backup_database.py \
+          --environment production \
+          --backup-name "pre-migration-$(date +%Y%m%d-%H%M%S)" \
+          --include-data \
+          --compress \
+          --verify-backup
+    
+    - name: Enable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py --enable
+    
+    - name: Run migrations on production
+      run: |
+        python scripts/migration/deploy_migrations.py \
+          --environment production \
+          --dry-run false \
+          --timeout 600 \
+          --retry-attempts 5 \
+          --checkpoint-interval 10
+    
+    - name: Verify migration success
+      run: |
+        python scripts/migration/verify_migrations.py \
+          --environment production \
+          --check-constraints \
+          --check-indexes \
+          --check-performance \
+          --performance-baseline-file migration-performance-baseline.json
+    
+    - name: Run production health checks
+      run: |
+        python scripts/migration/production_health_check.py \
+          --check-api-endpoints \
+          --check-database-performance \
+          --check-cache-connectivity \
+          --timeout 120
+    
+    - name: Disable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py --disable
+    
+    - name: Update migration status
+      run: |
+        python scripts/migration/update_migration_status.py \
+          --environment production \
+          --status success \
+          --commit-sha ${{ github.sha }} \
+          --notify-slack
+
+  rollback-production:
+    needs: deploy-production
+    if: failure() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements-dev.txt
+        pip install supabase psycopg2-binary
+    
+    - name: Enable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py --enable
+    
+    - name: Execute automatic rollback
+      run: |
+        python scripts/migration/rollback_migrations.py \
+          --environment production \
+          --use-backup "pre-migration-*" \
+          --verify-rollback \
+          --timeout 300
+    
+    - name: Verify rollback success
+      run: |
+        python scripts/migration/verify_rollback.py \
+          --environment production \
+          --check-data-integrity \
+          --check-application-functionality
+    
+    - name: Disable maintenance mode
+      run: |
+        python scripts/deployment/maintenance_mode.py --disable
+    
+    - name: Notify rollback completion
+      run: |
+        python scripts/migration/update_migration_status.py \
+          --environment production \
+          --status rolled_back \
+          --commit-sha ${{ github.sha }} \
+          --notify-slack \
+          --severity critical
+
+  cleanup:
+    needs: [deploy-staging, deploy-production]
+    if: always()
+    runs-on: ubuntu-latest
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Clean up old backups
+      run: |
+        python scripts/migration/cleanup_backups.py \
+          --environment staging \
+          --keep-days 7 \
+          --keep-count 10
+        
+        python scripts/migration/cleanup_backups.py \
+          --environment production \
+          --keep-days 30 \
+          --keep-count 50
+    
+    - name: Generate migration summary report
+      run: |
+        python scripts/migration/generate_summary_report.py \
+          --workflow-run-id ${{ github.run_id }} \
+          --output migration-summary.html
+    
+    - name: Upload final reports
+      uses: actions/upload-artifact@v4
+      with:
+        name: migration-final-reports
+        path: |
+          migration-summary.html
+          migration-logs/

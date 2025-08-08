@@ -1,0 +1,23 @@
+{
+  "face_detection": {
+    "confidence_threshold": 0.7,
+    "emotion_model": "fer",
+    "track_faces": true
+  },
+  "clip_selection": {
+    "min_duration": 5,
+    "max_duration": 60,
+    "viral_threshold": 0.7,
+    "pattern_matching": true
+  },
+  "video_processing": {
+    "target_fps": 30,
+    "output_format": "mp4",
+    "gpu_acceleration": false
+  },
+  "ml_models": {
+    "use_pretrained": true,
+    "model_cache_dir": "models/cache",
+    "update_frequency": "weekly"
+  }
+}

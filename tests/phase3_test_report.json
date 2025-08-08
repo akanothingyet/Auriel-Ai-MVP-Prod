@@ -1,0 +1,72 @@
+{
+  "test_suite": "Phase 3 Comprehensive Tests",
+  "timestamp": "2025-07-23T02:39:52.563533",
+  "summary": {
+    "total_tests": 10,
+    "passed": 2,
+    "failed": 8,
+    "success_rate": 20.0
+  },
+  "results": [
+    {
+      "test": "Database Connection",
+      "success": true,
+      "details": "Connected to PostgreSQL 15.13 (Homebrew) on aarch64-apple-darwi",
+      "timestamp": "2025-07-23T02:39:52.528606"
+    },
+    {
+      "test": "Real-time Tables",
+      "success": false,
+      "details": "Missing tables: {'generated_clips', 'processing_jobs', 'ai_analysis', 'video_projects'}",
+      "timestamp": "2025-07-23T02:39:52.543571"
+    },
+    {
+      "test": "Notification Triggers",
+      "success": false,
+      "details": "Missing: {'notify_ai_analysis_change', 'notify_generated_clips_change', 'notify_processing_jobs_change', 'notify_video_projects_change'}",
+      "timestamp": "2025-07-23T02:39:52.549402"
+    },
+    {
+      "test": "Presence System",
+      "success": false,
+      "details": "function update_user_presence(unknown, unknown, unknown, unknown) does not exist\nLINE 2:                 SELECT update_user_presence('de77f4d3-00d7-4...\n                               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:39:52.554092"
+    },
+    {
+      "test": "Broadcast System",
+      "success": false,
+      "details": "function broadcast_message(unknown, unknown, unknown) does not exist\nLINE 2:                 SELECT broadcast_message('test_channel', 'in...\n                               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:39:52.555905"
+    },
+    {
+      "test": "Storage Buckets",
+      "success": false,
+      "details": "relation \"storage_buckets\" does not exist\nLINE 1: SELECT id, name, public FROM storage_buckets ORDER BY name\n                                     ^\n",
+      "timestamp": "2025-07-23T02:39:52.557862"
+    },
+    {
+      "test": "Storage Functions",
+      "success": false,
+      "details": "function check_storage_access(unknown, unknown, unknown, unknown, unknown) does not exist\nLINE 2:                 SELECT check_storage_access('videos', 'test/...\n                               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:39:52.559826"
+    },
+    {
+      "test": "Edge Function Structure",
+      "success": true,
+      "details": "All 6 functions present",
+      "timestamp": "2025-07-23T02:39:52.559881"
+    },
+    {
+      "test": "Processing Workflow",
+      "success": false,
+      "details": "column \"title\" of relation \"video_projects\" does not exist\nLINE 2:                 INSERT INTO video_projects (id, title, statu...\n                                                        ^\n",
+      "timestamp": "2025-07-23T02:39:52.561699"
+    },
+    {
+      "test": "Cleanup Functions",
+      "success": false,
+      "details": "function cleanup_old_presence() does not exist\nLINE 1: SELECT cleanup_old_presence()\n               ^\nHINT:  No function matches the given name and argument types. You might need to add explicit type casts.\n",
+      "timestamp": "2025-07-23T02:39:52.563518"
+    }
+  ]
+}

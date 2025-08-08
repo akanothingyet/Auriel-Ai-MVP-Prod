@@ -1,0 +1,72 @@
+{
+  "complexity_indicators": {
+    "high_complexity": {
+      "indicators": [
+        "system_architecture",
+        "multi_system_integration",
+        "algorithm_design",
+        "performance_critical",
+        "security_architecture",
+        "planning_required",
+        "strategic_decisions"
+      ],
+      "recommended_model": "opus-4",
+      "average_tokens": 15000
+    },
+    "medium_complexity": {
+      "indicators": [
+        "feature_implementation",
+        "api_development",
+        "database_design",
+        "component_architecture",
+        "testing_strategy"
+      ],
+      "recommended_model": "sonnet-4",
+      "average_tokens": 8000
+    },
+    "low_complexity": {
+      "indicators": [
+        "formatting",
+        "documentation",
+        "simple_refactoring",
+        "file_operations",
+        "status_updates"
+      ],
+      "recommended_model": "sonnet-4",
+      "average_tokens": 3000
+    }
+  },
+  "task_patterns": [
+    {
+      "pattern": "architecture_planning",
+      "complexity_score": 0.9,
+      "model": "opus-4",
+      "success_rate": 0.98
+    },
+    {
+      "pattern": "feature_development",
+      "complexity_score": 0.4,
+      "model": "sonnet-4",
+      "success_rate": 0.95
+    },
+    {
+      "pattern": "bug_fixing",
+      "complexity_score": 0.3,
+      "model": "sonnet-4",
+      "success_rate": 0.92
+    },
+    {
+      "pattern": "complex_debugging",
+      "complexity_score": 0.8,
+      "model": "opus-4",
+      "success_rate": 0.96
+    }
+  ],
+  "escalation_triggers": [
+    "multiple_system_dependencies",
+    "performance_degradation",
+    "security_implications",
+    "architectural_changes",
+    "breaking_changes"
+  ]
+}

@@ -1,0 +1,1 @@
+Load saved project context from checkpoint "$ARGUMENTS". The context-manager will restore project state, enabling seamless continuation of work from a previous session.

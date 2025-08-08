@@ -1,0 +1,1 @@
+# Hooks module for Claude Code observability

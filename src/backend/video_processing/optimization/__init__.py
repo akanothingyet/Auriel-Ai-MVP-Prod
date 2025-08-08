@@ -1,0 +1,1 @@
+"""Optimization module for video processing performance"""

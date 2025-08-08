@@ -1,0 +1,23 @@
+{
+  "mcp": {
+    "servers": {
+      "auriel-ai": {
+        "type": "http",
+        "url": "http://localhost:8765",
+        "description": "Auriel AI MCP Server HTTP Bridge for Cursor",
+        "features": {
+          "tools": true,
+          "resources": true,
+          "prompts": true
+        }
+      }
+    }
+  },
+  "extensions": {
+    "mcp-client": {
+      "enabled": true,
+      "autoConnect": true,
+      "defaultServer": "auriel-ai"
+    }
+  }
+}

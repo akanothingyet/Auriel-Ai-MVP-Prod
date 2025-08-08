@@ -1,0 +1,70 @@
+name: pattern_database_app
+description: Auriel AI Pattern Recognition Database Mobile App
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=2.19.0 <3.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI Components
+  cupertino_icons: ^1.0.5
+  
+  # State Management
+  provider: ^6.0.5
+  
+  # Networking
+  http: ^0.13.6
+  
+  # Storage
+  shared_preferences: ^2.1.1
+  
+  # Charts
+  fl_chart: ^0.63.0
+  
+  # Utilities
+  intl: ^0.18.1
+  path_provider: ^2.0.15
+  
+  # Platform Detection
+  device_info_plus: ^9.0.2
+  
+  # Connectivity
+  connectivity_plus: ^4.0.1
+  
+  # Image Handling
+  cached_network_image: ^3.2.3
+  
+  # Animations
+  shimmer: ^3.0.0
+  
+  # Pull to Refresh
+  pull_to_refresh: ^2.0.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.1
+
+flutter:
+  uses-material-design: true
+  
+  # Custom fonts
+  fonts:
+    - family: SF Pro Display
+      fonts:
+        - asset: fonts/SF-Pro-Display-Regular.otf
+        - asset: fonts/SF-Pro-Display-Medium.otf
+          weight: 500
+        - asset: fonts/SF-Pro-Display-Semibold.otf
+          weight: 600
+        - asset: fonts/SF-Pro-Display-Bold.otf
+          weight: 700
+  
+  # Assets
+  assets:
+    - assets/images/
+    - assets/icons/

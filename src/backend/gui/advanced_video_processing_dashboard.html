@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Video Processing Suite - Auriel AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    <link rel="stylesheet" href="../desktop-app/src/styles/layout-patterns.css">
+    <style>
+        :root {
+            /* Violet Theme Variables */
+            --violet-50: hsl(245, 100%, 98%);
+            --violet-100: hsl(244, 100%, 95%);
+            --violet-200: hsl(244, 100%, 89%);
+            --violet-300: hsl(244, 100%, 82%);
+            --violet-400: hsl(244, 100%, 71%);
+            --violet-500: hsl(262.1, 83.3%, 57.8%);
+            --violet-600: hsl(262.1, 83.3%, 47.8%);
+            --violet-700: hsl(262.1, 83.3%, 37.8%);
+            --violet-800: hsl(262.1, 83.3%, 27.8%);
+            --violet-900: hsl(262.1, 83.3%, 17.8%);
+            
+            /* Background Colors */
+            --bg-primary: #0A0A0A;
+            --bg-secondary: #1F1F1F;
+            --bg-tertiary: #2A2A2A;
+            
+            /* Text Colors */
+            --text-primary: #FFFFFF;
+            --text-secondary: #B0B0B0;
+            --text-muted: #808080;
+            
+            /* Border Colors */
+            --border-primary: #333333;
+            --border-secondary: #404040;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            overflow-x: hidden;
+        }
+
+        .dashboard-container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background-color: var(--bg-secondary);
+            border-right: 1px solid var(--border-primary);
+            padding: 1.5rem;
+            overflow-y: auto;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+            background-color: var(--bg-primary);
+        }
+
+        .brand-title {
+            color: var(--violet-500);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            text-align: center;
+        }
+
+        .nav-section {
+            margin-bottom: 2rem;
+        }
+
+        .nav-section-title {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.75rem;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            padding: 0.75rem 1rem;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 8px;
+            margin-bottom: 0.25rem;
+            transition: all 0.15s ease;
+            cursor: pointer;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background-color: var(--violet-500);
+            color: white;
+            text-decoration: none;
+        }
+
+        .nav-item i {
+            width: 1.25rem;
+            height: 1.25rem;
+            margin-right: 0.75rem;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-primary);
+        }
+
+        .dashboard-title {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin: 0;
+        }
+
+        .dashboard-subtitle {
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 0.25rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-primary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            transition: all 0.15s ease;
+        }
+
+        .stat-card:hover {
+            border-color: var(--violet-500);
+            transform: translateY(-1px);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .stat-title {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin: 0;
+        }
+
+        .stat-icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            color: var(--violet-500);
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-change {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        .tab-content {
+            background-color: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 2rem;
+            border: 1px solid var(--border-primary);
+        }
+
+        .nav-tabs {
+            border-bottom: 1px solid var(--border-primary);
+            margin-bottom: 2rem;
+        }
+
+        .nav-tabs .nav-link {
+            color: var(--text-secondary);
+            border: none;
+            border-bottom: 2px solid transparent;
+            background: none;
+            padding: 1rem 1.5rem;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: var(--violet-400);
+            border-bottom-color: var(--violet-400);
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--violet-500);
+            border-bottom-color: var(--violet-500);
+            background: none;
+        }
+
+        .form-control, .form-select {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            color: var(--text-primary);
+            border-radius: 8px;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--bg-tertiary);
+            border-color: var(--violet-500);
+            box-shadow: 0 0 0 0.2rem rgba(139, 92, 246, 0.25);
+            color: var(--text-primary);
+        }
+
+        .form-label {
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .btn-primary {
+            background-color: var(--violet-500);
+            border-color: var(--violet-500);
+            color: white;
+            font-weight: 500;
+            border-radius: 8px;
+            padding: 0.625rem 1.25rem;
+        }
+
+        .btn-primary:hover {
+            background-color: var(--violet-600);
+            border-color: var(--violet-600);
+        }
+
+        .btn-outline-secondary {
+            color: var(--text-secondary);
+            border-color: var(--border-secondary);
+        }
+
+        .btn-outline-secondary:hover {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .progress {
+            background-color: var(--bg-tertiary);
+            border-radius: 6px;
+            height: 8px;
+        }
+
+        .progress-bar {
+            background: linear-gradient(90deg, var(--violet-500) 0%, var(--violet-400) 100%);
+        }
+
+        .alert-info {
+            background-color: rgba(139, 92, 246, 0.1);
+            border-color: var(--violet-500);
+            color: var(--violet-300);
+        }
+
+        .processing-status {
+            display: none;
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .processing-status.active {
+            display: block;
+        }
+
+        .video-preview {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 8px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+        }
+
+        .video-preview video {
+            max-width: 100%;
+            max-height: 100%;
+            border-radius: 4px;
+        }
+
+        .file-drop-zone {
+            border: 2px dashed var(--border-secondary);
+            border-radius: 8px;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .file-drop-zone:hover {
+            border-color: var(--violet-500);
+            background-color: rgba(139, 92, 246, 0.05);
+        }
+
+        .file-drop-zone.dragover {
+            border-color: var(--violet-500);
+            background-color: rgba(139, 92, 246, 0.1);
+        }
+
+        .timeline-container {
+            background-color: var(--bg-tertiary);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+            min-height: 150px;
+        }
+
+        .timeline-track {
+            background-color: var(--bg-primary);
+            border-radius: 4px;
+            height: 40px;
+            margin-bottom: 0.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .timeline-clip {
+            background: linear-gradient(90deg, var(--violet-500) 0%, var(--violet-400) 100%);
+            height: 100%;
+            border-radius: 4px;
+            position: absolute;
+            display: flex;
+            align-items: center;
+            padding: 0 0.5rem;
+            font-size: 0.75rem;
+            color: white;
+            cursor: grab;
+        }
+
+        .timeline-clip:active {
+            cursor: grabbing;
+        }
+
+        .loading-spinner {
+            width: 1.5rem;
+            height: 1.5rem;
+            border: 2px solid var(--border-secondary);
+            border-top: 2px solid var(--violet-500);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 1rem;
+        }
+
+        .effects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .effect-button {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            color: var(--text-secondary);
+        }
+
+        .effect-button:hover {
+            border-color: var(--violet-500);
+            color: var(--violet-400);
+        }
+
+        .effect-button.selected {
+            background-color: var(--violet-500);
+            border-color: var(--violet-500);
+            color: white;
+        }
+
+        .export-options {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .platform-preset {
+            background-color: var(--bg-tertiary);
+            border: 1px solid var(--border-secondary);
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .platform-preset:hover {
+            border-color: var(--violet-500);
+        }
+
+        .platform-preset.selected {
+            background-color: var(--violet-500);
+            border-color: var(--violet-500);
+            color: white;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container {
+                flex-direction: column;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                padding: 1rem;
+            }
+            
+            .main-content {
+                padding: 1rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="brand-title">
+                <i data-lucide="video" class="me-2"></i>
+                Advanced Video Processing
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Processing</div>
+                <div class="nav-item active" data-tab="overview">
+                    <i data-lucide="layout-dashboard"></i>
+                    Overview
+                </div>
+                <div class="nav-item" data-tab="converter">
+                    <i data-lucide="refresh-cw"></i>
+                    Format Converter
+                </div>
+                <div class="nav-item" data-tab="editor">
+                    <i data-lucide="scissors"></i>
+                    Video Editor
+                </div>
+                <div class="nav-item" data-tab="streaming">
+                    <i data-lucide="cast"></i>
+                    Streaming Optimizer
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Analysis</div>
+                <div class="nav-item" data-tab="scenes">
+                    <i data-lucide="film"></i>
+                    Scene Detection
+                </div>
+                <div class="nav-item" data-tab="quality">
+                    <i data-lucide="trending-up"></i>
+                    Quality Analysis
+                </div>
+                <div class="nav-item" data-tab="effects">
+                    <i data-lucide="palette"></i>
+                    Effects Studio
+                </div>
+            </div>
+
+            <div class="nav-section">
+                <div class="nav-section-title">Tools</div>
+                <div class="nav-item" data-tab="batch">
+                    <i data-lucide="layers"></i>
+                    Batch Processing
+                </div>
+                <div class="nav-item" data-tab="export">
+                    <i data-lucide="download"></i>
+                    Export Manager
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="dashboard-header">
+                <div>
+                    <h1 class="dashboard-title">Video Processing Suite</h1>
+                    <p class="dashboard-subtitle">Professional-grade video processing and optimization</p>
+                </div>
+            </div>
+
+            <!-- Stats Overview -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3 class="stat-title">Videos Processed</h3>
+                        <i data-lucide="video" class="stat-icon"></i>
+                    </div>
+                    <div class="stat-value" id="total-videos">1,247</div>
+                    <div class="stat-change">+23 this week</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3 class="stat-title">Processing Time</h3>
+                        <i data-lucide="clock" class="stat-icon"></i>
+                    </div>
+                    <div class="stat-value" id="avg-processing-time">2.4s</div>
+                    <div class="stat-change">-0.3s improvement</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3 class="stat-title">Compression Ratio</h3>
+                        <i data-lucide="archive" class="stat-icon"></i>
+                    </div>
+                    <div class="stat-value" id="compression-ratio">65%</div>
+                    <div class="stat-change">size reduction</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <h3 class="stat-title">Success Rate</h3>
+                        <i data-lucide="check-circle" class="stat-icon"></i>
+                    </div>
+                    <div class="stat-value" id="success-rate">99.2%</div>
+                    <div class="stat-change">+0.1% this week</div>
+                </div>
+            </div>
+
+            <!-- Tab Navigation -->
+            <ul class="nav nav-tabs" id="processingTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview" type="button" role="tab">
+                        <i data-lucide="layout-dashboard" class="me-2"></i>Overview
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="converter-tab" data-bs-toggle="tab" data-bs-target="#converter" type="button" role="tab">
+                        <i data-lucide="refresh-cw" class="me-2"></i>Converter
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="editor-tab" data-bs-toggle="tab" data-bs-target="#editor" type="button" role="tab">
+                        <i data-lucide="scissors" class="me-2"></i>Editor
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="streaming-tab" data-bs-toggle="tab" data-bs-target="#streaming" type="button" role="tab">
+                        <i data-lucide="cast" class="me-2"></i>Streaming
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content" id="processingTabContent">
+                <!-- Overview Tab -->
+                <div class="tab-pane fade show active" id="overview" role="tabpanel">
+                    <h4 class="mb-4">Processing Overview</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="chart-container">
+                                <canvas id="processingChart"></canvas>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <h5 class="mb-3">Recent Activity</h5>
+                            <div id="recent-activity">
+                                <!-- Activity items will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Format Converter Tab -->
+                <div class="tab-pane fade" id="converter" role="tabpanel">
+                    <h4 class="mb-4">Format Converter</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="file-drop-zone" id="converter-drop-zone">
+                                <i data-lucide="upload" class="mb-3" style="width: 3rem; height: 3rem; color: var(--violet-500);"></i>
+                                <h5>Drop video file here</h5>
+                                <p class="text-muted">Or click to select file</p>
+                                <input type="file" id="converter-file-input" accept="video/*" style="display: none;">
+                            </div>
+                            
+                            <div class="video-preview" id="converter-preview">
+                                <i data-lucide="play" style="width: 3rem; height: 3rem; color: var(--text-muted);"></i>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <form id="converter-form">
+                                <div class="mb-3">
+                                    <label class="form-label">Output Format</label>
+                                    <select class="form-select" id="output-format">
+                                        <option value="mp4">MP4 (H.264)</option>
+                                        <option value="mkv">MKV (H.265)</option>
+                                        <option value="webm">WebM (VP9)</option>
+                                        <option value="avi">AVI</option>
+                                        <option value="mov">MOV</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">Quality Preset</label>
+                                    <select class="form-select" id="quality-preset">
+                                        <option value="ultralow">Ultra Low</option>
+                                        <option value="low">Low</option>
+                                        <option value="medium" selected>Medium</option>
+                                        <option value="high">High</option>
+                                        <option value="ultrahigh">Ultra High</option>
+                                        <option value="lossless">Lossless</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <label class="form-label">Resolution</label>
+                                        <select class="form-select" id="resolution">
+                                            <option value="">Original</option>
+                                            <option value="3840x2160">4K (3840x2160)</option>
+                                            <option value="1920x1080">Full HD (1920x1080)</option>
+                                            <option value="1280x720">HD (1280x720)</option>
+                                            <option value="854x480">SD (854x480)</option>
+                                            <option value="640x360">Mobile (640x360)</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label">Frame Rate</label>
+                                        <select class="form-select" id="framerate">
+                                            <option value="">Original</option>
+                                            <option value="60">60 FPS</option>
+                                            <option value="30">30 FPS</option>
+                                            <option value="24">24 FPS</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                
+                                <div class="mb-3">
+                                    <label class="form-label">GPU Acceleration</label>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" id="gpu-acceleration" checked>
+                                        <label class="form-check-label">
+                                            Enable GPU acceleration
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                <button type="submit" class="btn btn-primary w-100">
+                                    <i data-lucide="refresh-cw" class="me-2"></i>
+                                    Convert Video
+                                </button>
+                            </form>
+                            
+                            <div class="processing-status" id="converter-status">
+                                <div class="d-flex align-items-center">
+                                    <div class="loading-spinner me-3"></div>
+                                    <div>
+                                        <div class="fw-medium">Converting video...</div>
+                                        <div class="progress mt-2">
+                                            <div class="progress-bar" role="progressbar" style="width: 45%"></div>
+                                        </div>
+                                        <div class="text-muted mt-1">Estimated time remaining: 2m 15s</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Video Editor Tab -->
+                <div class="tab-pane fade" id="editor" role="tabpanel">
+                    <h4 class="mb-4">Video Editor</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="video-preview" id="editor-preview">
+                                <i data-lucide="play" style="width: 3rem; height: 3rem; color: var(--text-muted);"></i>
+                            </div>
+                            
+                            <div class="timeline-container">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6>Timeline</h6>
+                                    <div>
+                                        <button class="btn btn-sm btn-outline-secondary me-2" id="add-clip-btn">
+                                            <i data-lucide="plus"></i>
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-secondary" id="clear-timeline-btn">
+                                            <i data-lucide="trash-2"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="timeline-track" id="main-timeline">
+                                    <!-- Timeline clips will be added here -->
+                                </div>
+                                <div class="timeline-track" id="overlay-timeline">
+                                    <!-- Overlay clips will be added here -->
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-4">
+                            <h5 class="mb-3">Editing Tools</h5>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Add Text Overlay</label>
+                                <input type="text" class="form-control mb-2" placeholder="Enter text" id="text-overlay-input">
+                                <select class="form-select mb-2" id="text-position">
+                                    <option value="topleft">Top Left</option>
+                                    <option value="topcenter">Top Center</option>
+                                    <option value="topright">Top Right</option>
+                                    <option value="middlecenter" selected>Center</option>
+                                    <option value="bottomcenter">Bottom Center</option>
+                                </select>
+                                <button class="btn btn-sm btn-primary" id="add-text-btn">Add Text</button>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Transitions</label>
+                                <select class="form-select mb-2" id="transition-type">
+                                    <option value="cut">Cut</option>
+                                    <option value="crossfade">Cross Dissolve</option>
+                                    <option value="fadein">Fade In</option>
+                                    <option value="fadeout">Fade Out</option>
+                                    <option value="slideleft">Slide Left</option>
+                                    <option value="slideright">Slide Right</option>
+                                </select>
+                                <button class="btn btn-sm btn-primary" id="add-transition-btn">Add Transition</button>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Effects</label>
+                                <div class="effects-grid">
+                                    <div class="effect-button" data-effect="blur">
+                                        <i data-lucide="blur" class="mb-1"></i>
+                                        <div class="small">Blur</div>
+                                    </div>
+                                    <div class="effect-button" data-effect="brightness">
+                                        <i data-lucide="sun" class="mb-1"></i>
+                                        <div class="small">Brightness</div>
+                                    </div>
+                                    <div class="effect-button" data-effect="contrast">
+                                        <i data-lucide="contrast" class="mb-1"></i>
+                                        <div class="small">Contrast</div>
+                                    </div>
+                                    <div class="effect-button" data-effect="saturation">
+                                        <i data-lucide="droplets" class="mb-1"></i>
+                                        <div class="small">Saturation</div>
+                                    </div>
+                                    <div class="effect-button" data-effect="vintage">
+                                        <i data-lucide="camera" class="mb-1"></i>
+                                        <div class="small">Vintage</div>
+                                    </div>
+                                    <div class="effect-button" data-effect="grayscale">
+                                        <i data-lucide="circle" class="mb-1"></i>
+                                        <div class="small">B&W</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary w-100" id="render-video-btn">
+                                <i data-lucide="video" class="me-2"></i>
+                                Render Video
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Streaming Optimizer Tab -->
+                <div class="tab-pane fade" id="streaming" role="tabpanel">
+                    <h4 class="mb-4">Streaming Optimizer</h4>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="file-drop-zone" id="streaming-drop-zone">
+                                <i data-lucide="upload" class="mb-3" style="width: 3rem; height: 3rem; color: var(--violet-500);"></i>
+                                <h5>Drop video file here</h5>
+                                <p class="text-muted">Or click to select file for streaming optimization</p>
+                                <input type="file" id="streaming-file-input" accept="video/*" style="display: none;">
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5 class="mb-3">Platform Presets</h5>
+                            <div class="export-options">
+                                <div class="platform-preset" data-platform="youtube">
+                                    <i data-lucide="play" class="mb-2" style="color: #FF0000;"></i>
+                                    <div class="fw-medium">YouTube</div>
+                                    <div class="small text-muted">1080p, H.264, optimized for web</div>
+                                </div>
+                                
+                                <div class="platform-preset" data-platform="tiktok">
+                                    <i data-lucide="music" class="mb-2" style="color: #000000;"></i>
+                                    <div class="fw-medium">TikTok</div>
+                                    <div class="small text-muted">9:16 vertical, mobile optimized</div>
+                                </div>
+                                
+                                <div class="platform-preset" data-platform="instagram">
+                                    <i data-lucide="instagram" class="mb-2" style="color: #E4405F;"></i>
+                                    <div class="fw-medium">Instagram</div>
+                                    <div class="small text-muted">Square/story formats, compressed</div>
+                                </div>
+                                
+                                <div class="platform-preset" data-platform="twitter">
+                                    <i data-lucide="twitter" class="mb-2" style="color: #1DA1F2;"></i>
+                                    <div class="fw-medium">Twitter</div>
+                                    <div class="small text-muted">140s max, high compression</div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="adaptive-streaming" checked>
+                                    <label class="form-check-label">
+                                        Generate adaptive bitrate streams
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="mobile-optimization">
+                                    <label class="form-check-label">
+                                        Mobile optimization
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <button class="btn btn-primary w-100 mt-4" id="optimize-streaming-btn">
+                                <i data-lucide="cast" class="me-2"></i>
+                                Optimize for Streaming
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="advanced_video_processing_dashboard.js"></script>
+</body>
+</html>

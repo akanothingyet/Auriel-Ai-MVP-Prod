@@ -1,0 +1,17 @@
+#!/bin/bash
+# Git hook to clean commit messages before they are finalized
+
+# Read the commit message
+commit_msg_file="$1"
+commit_msg=$(cat "$commit_msg_file")
+
+# Remove Claude Code attributions if present
+cleaned_msg=$(echo "$commit_msg" | grep -v "🤖 Generated with \[Claude Code\]" | grep -v "Co-Authored-By: Claude")
+
+# Write the cleaned message back
+echo "$cleaned_msg" > "$commit_msg_file"
+
+# Remove any trailing empty lines
+sed -i.bak '/^[[:space:]]*$/d' "$commit_msg_file" && rm "${commit_msg_file}.bak"
+
+exit 0

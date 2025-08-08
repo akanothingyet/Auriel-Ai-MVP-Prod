@@ -1,0 +1,22 @@
+{
+  "name": "auriel-ml-integration",
+  "version": "1.0.0",
+  "description": "ML integration endpoint for Auriel AI - connects Directus with ML pipeline",
+  "keywords": [
+    "directus",
+    "extension",
+    "endpoint",
+    "ml",
+    "ai",
+    "integration"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "endpoint",
+    "path": "index.js",
+    "source": "src/index.js",
+    "host": "^10.0.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

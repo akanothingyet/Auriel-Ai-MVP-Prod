@@ -1,0 +1,17 @@
+{
+  "max_workers": 5,
+  "max_terminals": 10,
+  "terminal_idle_timeout": 300,
+  "max_tasks_per_terminal": 3,
+  "enable_metrics": true,
+  "log_level": "INFO",
+  "retry_config": {
+    "max_retries": 3,
+    "backoff_factor": 2.0
+  },
+  "performance": {
+    "task_timeout": 600,
+    "queue_check_interval": 0.1,
+    "state_save_interval": 30
+  }
+}

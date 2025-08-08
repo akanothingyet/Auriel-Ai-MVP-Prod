@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auriel AI - Posting Time Optimization</title>
+    
+    <!-- Auriel AI Design System CSS -->
+    <style>
+        /* Design System Variables */
+        :root {
+            /* Neutral Palette */
+            --neutral-0: #FFFFFF;
+            --neutral-50: #FAFAFA;
+            --neutral-100: #F5F5F5;
+            --neutral-200: #E5E5E5;
+            --neutral-300: #D4D4D4;
+            --neutral-400: #A3A3A3;
+            --neutral-500: #737373;
+            --neutral-600: #525252;
+            --neutral-700: #404040;
+            --neutral-800: #262626;
+            --neutral-850: #1F1F1F;
+            --neutral-900: #171717;
+            --neutral-950: #0A0A0A;
+            
+            /* Violet Palette */
+            --violet-50: #F5F3FF;
+            --violet-100: #EDE9FE;
+            --violet-200: #DDD6FE;
+            --violet-300: #C4B5FD;
+            --violet-400: #A78BFA;
+            --violet-500: #8B5CF6;
+            --violet-600: #7C3AED;
+            --violet-700: #6D28D9;
+            --violet-800: #5B21B6;
+            --violet-900: #4C1D95;
+            
+            /* Semantic Colors */
+            --success-500: #22C55E;
+            --warning-500: #F59E0B;
+            --danger-500: #EF4444;
+            --info-500: #3B82F6;
+            
+            /* Semantic Backgrounds */
+            --bg-primary: var(--neutral-950);
+            --bg-secondary: var(--neutral-850);
+            --bg-tertiary: var(--neutral-800);
+            --bg-hover: var(--neutral-700);
+            
+            /* Text Colors */
+            --text-primary: var(--neutral-50);
+            --text-secondary: var(--neutral-400);
+            --text-tertiary: var(--neutral-500);
+            
+            /* Border Colors */
+            --border-subtle: var(--neutral-800);
+            --border-default: var(--neutral-700);
+            --border-strong: var(--neutral-600);
+            --border-focus: var(--violet-500);
+            
+            /* Spacing */
+            --spacing-1: 4px;
+            --spacing-2: 8px;
+            --spacing-3: 12px;
+            --spacing-4: 16px;
+            --spacing-5: 20px;
+            --spacing-6: 24px;
+            --spacing-8: 32px;
+            
+            /* Border Radius */
+            --radius-sm: 4px;
+            --radius-md: 6px;
+            --radius-lg: 8px;
+            --radius-xl: 12px;
+        }
+        
+        /* Global Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow: hidden;
+        }
+        
+        /* Main Layout */
+        .dashboard-container {
+            display: flex;
+            height: 100vh;
+            width: 100vw;
+            flex-direction: column;
+        }
+        
+        /* Header */
+        .dashboard-header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: var(--spacing-4) var(--spacing-6);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+        }
+        
+        .header-title h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+        
+        .header-title .badge {
+            background: var(--violet-500);
+            color: white;
+            padding: var(--spacing-1) var(--spacing-2);
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        /* Main Content Area */
+        .main-content {
+            flex: 1;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        /* Sidebar */
+        .sidebar {
+            width: 320px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-subtle);
+            overflow-y: auto;
+        }
+        
+        .sidebar-section {
+            padding: var(--spacing-5);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        
+        .sidebar-section h3 {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: var(--spacing-3);
+        }
+        
+        /* Content Area */
+        .content-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        
+        .tab {
+            padding: var(--spacing-3) var(--spacing-6);
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: all 150ms ease-out;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+        }
+        
+        .tab:hover {
+            color: var(--text-primary);
+        }
+        
+        .tab.active {
+            color: var(--violet-500);
+            border-bottom-color: var(--violet-500);
+        }
+        
+        .tab-icon {
+            width: 16px;
+            height: 16px;
+        }
+        
+        /* Tab Content */
+        .tab-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-6);
+        }
+        
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: var(--spacing-5);
+        }
+        
+        /* Metric Card */
+        .metric-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-5);
+        }
+        
+        .metric-card h4 {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-2);
+        }
+        
+        .metric-value {
+            font-size: 32px;
+            font-weight: 600;
+            color: var(--violet-500);
+            margin-bottom: var(--spacing-2);
+        }
+        
+        .metric-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .metric-change {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-1);
+            font-size: 14px;
+            font-weight: 500;
+            margin-top: var(--spacing-2);
+        }
+        
+        .metric-change.positive {
+            color: var(--success-500);
+        }
+        
+        .metric-change.negative {
+            color: var(--danger-500);
+        }
+        
+        /* Heatmap Container */
+        .heatmap-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-5);
+            margin-bottom: var(--spacing-5);
+        }
+        
+        .heatmap-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: var(--spacing-4);
+        }
+        
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: auto repeat(7, 1fr);
+            gap: 2px;
+            margin-top: var(--spacing-4);
+        }
+        
+        .heatmap-cell {
+            aspect-ratio: 1;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: all 150ms ease-out;
+            cursor: pointer;
+        }
+        
+        .heatmap-cell:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .heatmap-cell.hour-label,
+        .heatmap-cell.day-label {
+            background: transparent;
+            font-size: 11px;
+            color: var(--text-secondary);
+            cursor: default;
+        }
+        
+        .heatmap-cell.hour-label:hover,
+        .heatmap-cell.day-label:hover {
+            transform: none;
+            box-shadow: none;
+        }
+        
+        /* Heatmap intensity colors */
+        .heatmap-cell[data-intensity="0"] { background: var(--bg-tertiary); }
+        .heatmap-cell[data-intensity="1"] { background: rgba(139, 92, 246, 0.2); }
+        .heatmap-cell[data-intensity="2"] { background: rgba(139, 92, 246, 0.4); }
+        .heatmap-cell[data-intensity="3"] { background: rgba(139, 92, 246, 0.6); }
+        .heatmap-cell[data-intensity="4"] { background: rgba(139, 92, 246, 0.8); }
+        .heatmap-cell[data-intensity="5"] { background: var(--violet-500); }
+        
+        /* Platform Cards */
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: var(--spacing-4);
+        }
+        
+        .platform-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-5);
+            cursor: pointer;
+            transition: all 150ms ease-out;
+        }
+        
+        .platform-card:hover {
+            border-color: var(--violet-500);
+            transform: translateY(-2px);
+        }
+        
+        .platform-card.selected {
+            border-color: var(--violet-500);
+            background: rgba(139, 92, 246, 0.1);
+        }
+        
+        .platform-header {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+            margin-bottom: var(--spacing-4);
+        }
+        
+        .platform-icon {
+            width: 32px;
+            height: 32px;
+            padding: var(--spacing-2);
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+        }
+        
+        .platform-name {
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .platform-stats {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-2);
+        }
+        
+        .platform-stat {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+        }
+        
+        .platform-stat-label {
+            color: var(--text-secondary);
+        }
+        
+        .platform-stat-value {
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+        
+        /* Event Cards */
+        .event-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: var(--spacing-4);
+        }
+        
+        .event-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-4);
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-3);
+        }
+        
+        .event-icon {
+            width: 48px;
+            height: 48px;
+            background: var(--bg-tertiary);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .event-content {
+            flex: 1;
+        }
+        
+        .event-name {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: var(--spacing-1);
+        }
+        
+        .event-date {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        
+        .event-impact {
+            margin-left: auto;
+            text-align: right;
+        }
+        
+        .event-impact-value {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--success-500);
+        }
+        
+        .event-impact-label {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        /* Schedule View */
+        .schedule-container {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-5);
+        }
+        
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--spacing-4);
+        }
+        
+        .schedule-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .schedule-actions {
+            display: flex;
+            gap: var(--spacing-2);
+        }
+        
+        .schedule-timeline {
+            position: relative;
+            padding-left: var(--spacing-8);
+        }
+        
+        .schedule-item {
+            position: relative;
+            padding-bottom: var(--spacing-5);
+            border-left: 2px solid var(--border-subtle);
+            padding-left: var(--spacing-5);
+        }
+        
+        .schedule-item:last-child {
+            border-left: none;
+        }
+        
+        .schedule-item::before {
+            content: '';
+            position: absolute;
+            left: -7px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            background: var(--violet-500);
+            border-radius: 50%;
+            border: 2px solid var(--bg-secondary);
+        }
+        
+        .schedule-time {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--violet-500);
+            margin-bottom: var(--spacing-1);
+        }
+        
+        .schedule-platform {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            font-size: 14px;
+            margin-bottom: var(--spacing-2);
+        }
+        
+        .schedule-metrics {
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        /* Forms */
+        .form-group {
+            margin-bottom: var(--spacing-4);
+        }
+        
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            margin-bottom: var(--spacing-2);
+        }
+        
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: var(--spacing-2) var(--spacing-3);
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: all 150ms ease-out;
+        }
+        
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--violet-500);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2);
+        }
+        
+        .form-textarea {
+            min-height: 100px;
+            resize: vertical;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: var(--spacing-2) var(--spacing-4);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 150ms ease-out;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--spacing-2);
+        }
+        
+        .btn-primary {
+            background: var(--violet-500);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: var(--violet-400);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-default);
+        }
+        
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+        
+        .btn-group {
+            display: flex;
+            gap: var(--spacing-2);
+        }
+        
+        /* Checkbox Group */
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: var(--spacing-2);
+        }
+        
+        .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .checkbox-input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--violet-500);
+        }
+        
+        /* Status Bar */
+        .status-bar {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-subtle);
+            padding: var(--spacing-2) var(--spacing-4);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-2);
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-500);
+        }
+        
+        /* Loading State */
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: var(--spacing-8);
+        }
+        
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-subtle);
+            border-top-color: var(--violet-500);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        /* Tooltip */
+        .tooltip {
+            position: absolute;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-default);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-2) var(--spacing-3);
+            font-size: 12px;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 150ms ease-out;
+        }
+        
+        .tooltip.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <div class="dashboard-header">
+            <div class="header-title">
+                <h1>Posting Time Optimization</h1>
+                <span class="badge">Phase 5.3</span>
+            </div>
+            <div class="status-item">
+                <div class="status-indicator"></div>
+                <span>System Active</span>
+            </div>
+        </div>
+        
+        <!-- Main Content -->
+        <div class="main-content">
+            <!-- Sidebar -->
+            <div class="sidebar">
+                <div class="sidebar-section">
+                    <h3>Quick Actions</h3>
+                    <div class="btn-group" style="flex-direction: column;">
+                        <button class="btn btn-primary" onclick="analyzeOptimalTime()" style="width: 100%;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            Analyze Best Time
+                        </button>
+                        <button class="btn btn-secondary" onclick="refreshData()" style="width: 100%;">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="1 4 1 10 7 10"></polyline>
+                                <polyline points="23 20 23 14 17 14"></polyline>
+                                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path>
+                            </svg>
+                            Refresh Data
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Content Details</h3>
+                    <div class="form-group">
+                        <label class="form-label">Content Type</label>
+                        <select class="form-select" id="contentType">
+                            <option value="video">Video/Reel</option>
+                            <option value="image">Image Post</option>
+                            <option value="carousel">Carousel</option>
+                            <option value="story">Story</option>
+                            <option value="live">Live Stream</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Content Category</label>
+                        <select class="form-select" id="contentCategory">
+                            <option value="educational">Educational</option>
+                            <option value="entertainment">Entertainment</option>
+                            <option value="promotional">Promotional</option>
+                            <option value="behind_scenes">Behind the Scenes</option>
+                            <option value="user_generated">User Generated</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Target Platforms</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="checkbox-input" value="tiktok" checked>
+                                TikTok
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="checkbox-input" value="instagram" checked>
+                                Instagram
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="checkbox-input" value="youtube">
+                                YouTube
+                            </label>
+                            <label class="checkbox-label">
+                                <input type="checkbox" class="checkbox-input" value="twitter">
+                                Twitter
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Optimization Settings</h3>
+                    <div class="form-group">
+                        <label class="form-label">Priority</label>
+                        <select class="form-select" id="optimizationPriority">
+                            <option value="engagement">Maximize Engagement</option>
+                            <option value="reach">Maximize Reach</option>
+                            <option value="viral">Viral Potential</option>
+                            <option value="conversion">Conversions</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Target Regions</label>
+                        <select class="form-select" id="targetRegions" multiple style="height: 100px;">
+                            <option value="us_east" selected>US East Coast</option>
+                            <option value="us_west" selected>US West Coast</option>
+                            <option value="europe">Europe</option>
+                            <option value="asia">Asia Pacific</option>
+                            <option value="latam">Latin America</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="sidebar-section">
+                    <h3>Schedule Options</h3>
+                    <div class="form-group">
+                        <label class="form-label">Posting Date</label>
+                        <input type="date" class="form-input" id="postingDate">
+                    </div>
+                    <div class="form-group">
+                        <label class="checkbox-label">
+                            <input type="checkbox" class="checkbox-input" id="enableAutoSchedule">
+                            Enable Auto-Scheduling
+                        </label>
+                    </div>
+                    <button class="btn btn-primary" onclick="schedulePost()" style="width: 100%;">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="16" y1="2" x2="16" y2="6"></line>
+                            <line x1="8" y1="2" x2="8" y2="6"></line>
+                            <line x1="3" y1="10" x2="21" y2="10"></line>
+                        </svg>
+                        Schedule Post
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Tabs -->
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('dashboard')">
+                        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                            <line x1="3" y1="9" x2="21" y2="9"></line>
+                            <line x1="9" y1="21" x2="9" y2="9"></line>
+                        </svg>
+                        Dashboard
+                    </div>
+                    <div class="tab" onclick="switchTab('heatmap')">
+                        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="3" width="7" height="7"></rect>
+                            <rect x="14" y="14" width="7" height="7"></rect>
+                            <rect x="3" y="14" width="7" height="7"></rect>
+                        </svg>
+                        Global Heatmap
+                    </div>
+                    <div class="tab" onclick="switchTab('platform')">
+                        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <circle cx="12" cy="5" r="2"></circle>
+                            <circle cx="12" cy="19" r="2"></circle>
+                            <circle cx="5" cy="12" r="2"></circle>
+                            <circle cx="19" cy="12" r="2"></circle>
+                        </svg>
+                        Platform Analysis
+                    </div>
+                    <div class="tab" onclick="switchTab('events')">
+                        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                        </svg>
+                        Event Opportunities
+                    </div>
+                    <div class="tab" onclick="switchTab('schedule')">
+                        <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
+                            <circle cx="12" cy="10" r="3"></circle>
+                        </svg>
+                        Scheduling
+                    </div>
+                </div>
+                
+                <!-- Tab Content -->
+                <div id="dashboard-tab" class="tab-content">
+                    <div class="dashboard-grid">
+                        <div class="metric-card">
+                            <h4>Optimal Posting Time</h4>
+                            <div class="metric-value" id="optimalTime">2:30 PM</div>
+                            <div class="metric-subtitle">Eastern Time</div>
+                            <div class="metric-change positive">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                    <polyline points="17 6 23 6 23 12"></polyline>
+                                </svg>
+                                +28% engagement
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <h4>Global Reach Score</h4>
+                            <div class="metric-value">87%</div>
+                            <div class="metric-subtitle">Audience coverage</div>
+                            <div class="metric-change positive">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="12" y1="20" x2="12" y2="10"></line>
+                                    <line x1="18" y1="20" x2="18" y2="4"></line>
+                                    <line x1="6" y1="20" x2="6" y2="16"></line>
+                                </svg>
+                                Excellent coverage
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <h4>Competition Level</h4>
+                            <div class="metric-value">Low</div>
+                            <div class="metric-subtitle">At optimal time</div>
+                            <div class="metric-change positive">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                </svg>
+                                Good opportunity
+                            </div>
+                        </div>
+                        
+                        <div class="metric-card">
+                            <h4>Success Probability</h4>
+                            <div class="metric-value">92%</div>
+                            <div class="metric-subtitle">Based on analysis</div>
+                            <div class="metric-change positive">
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"></path>
+                                </svg>
+                                High confidence
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="schedule-container" style="margin-top: var(--spacing-5);">
+                        <div class="schedule-header">
+                            <h3 class="schedule-title">Recommended Posting Schedule</h3>
+                            <div class="schedule-actions">
+                                <button class="btn btn-secondary" onclick="exportSchedule()">
+                                    Export Schedule
+                                </button>
+                            </div>
+                        </div>
+                        <div class="schedule-timeline" id="recommendedSchedule">
+                            <!-- Schedule items will be dynamically added -->
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="heatmap-tab" class="tab-content" style="display: none;">
+                    <div class="heatmap-container">
+                        <h3 class="heatmap-title">Global Audience Activity Heatmap</h3>
+                        <p style="color: var(--text-secondary); margin-bottom: var(--spacing-4);">
+                            Showing aggregated audience activity across all selected platforms and regions
+                        </p>
+                        <div class="heatmap-grid" id="activityHeatmap">
+                            <!-- Heatmap will be dynamically generated -->
+                        </div>
+                        <div style="display: flex; align-items: center; gap: var(--spacing-4); margin-top: var(--spacing-4);">
+                            <span style="font-size: 12px; color: var(--text-secondary);">Low Activity</span>
+                            <div style="flex: 1; height: 8px; background: linear-gradient(to right, var(--bg-tertiary), rgba(139, 92, 246, 0.2), rgba(139, 92, 246, 0.4), rgba(139, 92, 246, 0.6), rgba(139, 92, 246, 0.8), var(--violet-500)); border-radius: 4px;"></div>
+                            <span style="font-size: 12px; color: var(--text-secondary);">High Activity</span>
+                        </div>
+                    </div>
+                    
+                    <div class="dashboard-grid" style="margin-top: var(--spacing-5);">
+                        <div class="metric-card">
+                            <h4>Peak Activity Time</h4>
+                            <div class="metric-value">8:00 PM</div>
+                            <div class="metric-subtitle">Wednesday, EST</div>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Low Competition Window</h4>
+                            <div class="metric-value">6:00 AM</div>
+                            <div class="metric-subtitle">Tuesday, EST</div>
+                        </div>
+                        <div class="metric-card">
+                            <h4>Weekend Peak</h4>
+                            <div class="metric-value">2:00 PM</div>
+                            <div class="metric-subtitle">Saturday, EST</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="platform-tab" class="tab-content" style="display: none;">
+                    <div class="platform-grid">
+                        <div class="platform-card selected" data-platform="tiktok">
+                            <div class="platform-header">
+                                <div class="platform-icon">
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2v7.5c0 2.485-2.015 4.5-4.5 4.5S3 11.985 3 9.5 5.015 5 7.5 5H8v2h-.5C6.12 7 5 8.12 5 9.5S6.12 12 7.5 12 10 10.88 10 9.5V2h2zm4 0c0 2.21 1.79 4 4 4v2c-1.39 0-2.65-.56-3.57-1.47L16 7v7c0 3.31-2.69 6-6 6s-6-2.69-6-6c0-2.97 2.16-5.43 5-5.91v2.07c-1.72.44-3 2-3 3.84 0 2.21 1.79 4 4 4s4-1.79 4-4V2h2z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="platform-name">TikTok</div>
+                                </div>
+                            </div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Best Time</span>
+                                    <span class="platform-stat-value">6:00 AM</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Algorithm Boost</span>
+                                    <span class="platform-stat-value">+45%</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Peak Day</span>
+                                    <span class="platform-stat-value">Tuesday</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Competition</span>
+                                    <span class="platform-stat-value">Medium</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="platform-card" data-platform="instagram">
+                            <div class="platform-header">
+                                <div class="platform-icon">
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zM5.838 12a6.162 6.162 0 1 1 12.324 0 6.162 6.162 0 0 1-12.324 0zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm4.965-10.405a1.44 1.44 0 1 1 2.881.001 1.44 1.44 0 0 1-2.881-.001z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="platform-name">Instagram</div>
+                                </div>
+                            </div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Best Time</span>
+                                    <span class="platform-stat-value">11:00 AM</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Engagement Rate</span>
+                                    <span class="platform-stat-value">+32%</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Peak Day</span>
+                                    <span class="platform-stat-value">Wednesday</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Competition</span>
+                                    <span class="platform-stat-value">High</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="platform-card" data-platform="youtube">
+                            <div class="platform-header">
+                                <div class="platform-icon">
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="platform-name">YouTube</div>
+                                </div>
+                            </div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Best Time</span>
+                                    <span class="platform-stat-value">2:00 PM</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Watch Time</span>
+                                    <span class="platform-stat-value">+28%</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Peak Day</span>
+                                    <span class="platform-stat-value">Friday</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Competition</span>
+                                    <span class="platform-stat-value">Low</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="platform-card" data-platform="twitter">
+                            <div class="platform-header">
+                                <div class="platform-icon">
+                                    <svg viewBox="0 0 24 24" fill="currentColor">
+                                        <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <div class="platform-name">Twitter</div>
+                                </div>
+                            </div>
+                            <div class="platform-stats">
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Best Time</span>
+                                    <span class="platform-stat-value">9:00 AM</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Retweet Rate</span>
+                                    <span class="platform-stat-value">+52%</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Peak Day</span>
+                                    <span class="platform-stat-value">Thursday</span>
+                                </div>
+                                <div class="platform-stat">
+                                    <span class="platform-stat-label">Competition</span>
+                                    <span class="platform-stat-value">Very High</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="schedule-container" style="margin-top: var(--spacing-5);">
+                        <h3 class="schedule-title">Platform-Specific Insights</h3>
+                        <ul style="color: var(--text-secondary); line-height: 2;">
+                            <li><strong>TikTok:</strong> Early morning posts catch the pre-work/school audience. Algorithm favors consistent posting at the same time daily.</li>
+                            <li><strong>Instagram:</strong> Mid-morning posts perform best for feed visibility. Stories should be posted during lunch hours.</li>
+                            <li><strong>YouTube:</strong> Afternoon uploads allow time for processing and catch the after-school/work audience.</li>
+                            <li><strong>Twitter:</strong> Morning posts align with news consumption patterns. Thread posts work best during commute times.</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div id="events-tab" class="tab-content" style="display: none;">
+                    <div class="event-grid">
+                        <div class="event-card">
+                            <div class="event-icon">🎄</div>
+                            <div class="event-content">
+                                <div class="event-name">Christmas Season</div>
+                                <div class="event-date">Dec 1-25, 2024</div>
+                            </div>
+                            <div class="event-impact">
+                                <div class="event-impact-value">+65%</div>
+                                <div class="event-impact-label">Engagement</div>
+                            </div>
+                        </div>
+                        
+                        <div class="event-card">
+                            <div class="event-icon">🏈</div>
+                            <div class="event-content">
+                                <div class="event-name">Super Bowl</div>
+                                <div class="event-date">Feb 9, 2025</div>
+                            </div>
+                            <div class="event-impact">
+                                <div class="event-impact-value">+120%</div>
+                                <div class="event-impact-label">Reach</div>
+                            </div>
+                        </div>
+                        
+                        <div class="event-card">
+                            <div class="event-icon">🎆</div>
+                            <div class="event-content">
+                                <div class="event-name">New Year's Eve</div>
+                                <div class="event-date">Dec 31, 2024</div>
+                            </div>
+                            <div class="event-impact">
+                                <div class="event-impact-value">+85%</div>
+                                <div class="event-impact-label">Activity</div>
+                            </div>
+                        </div>
+                        
+                        <div class="event-card">
+                            <div class="event-icon">💘</div>
+                            <div class="event-content">
+                                <div class="event-name">Valentine's Day</div>
+                                <div class="event-date">Feb 14, 2025</div>
+                            </div>
+                            <div class="event-impact">
+                                <div class="event-impact-value">+55%</div>
+                                <div class="event-impact-label">Shares</div>
+                            </div>
+                        </div>
+                        
+                        <div class="event-card">
+                            <div class="event-icon">🎓</div>
+                            <div class="event-content">
+                                <div class="event-name">Graduation Season</div>
+                                <div class="event-date">May-June 2025</div>
+                            </div>
+                            <div class="event-impact">
+                                <div class="event-impact-value">+40%</div>
+                                <div class="event-impact-label">UGC</div>
+                            </div>
+                        </div>
+                        
+                        <div class="event-card">
+                            <div class="event-icon">🎃</div>
+                            <div class="event-content">
+                                <div class="event-name">Halloween</div>
+                                <div class="event-date">Oct 31, 2025</div>
+                            </div>
+                            <div class="event-impact">
+                                <div class="event-impact-value">+75%</div>
+                                <div class="event-impact-label">Creative</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="schedule-container" style="margin-top: var(--spacing-5);">
+                        <h3 class="schedule-title">Trending Topics & Breaking News</h3>
+                        <div id="trendingTopics" style="display: flex; flex-direction: column; gap: var(--spacing-3);">
+                            <!-- Trending topics will be dynamically loaded -->
+                            <div style="text-align: center; color: var(--text-secondary); padding: var(--spacing-8);">
+                                <p>Analyzing real-time trends...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div id="schedule-tab" class="tab-content" style="display: none;">
+                    <div class="schedule-container">
+                        <h3 class="schedule-title">Content Calendar</h3>
+                        <div id="contentCalendar" style="min-height: 400px;">
+                            <!-- Calendar will be dynamically generated -->
+                        </div>
+                    </div>
+                    
+                    <div class="btn-group" style="margin-top: var(--spacing-5); justify-content: center;">
+                        <button class="btn btn-primary" onclick="generateOptimalSchedule()">
+                            Generate Optimal Schedule
+                        </button>
+                        <button class="btn btn-secondary" onclick="exportCalendar()">
+                            Export to Calendar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <span id="statusMessage">Ready to optimize</span>
+            </div>
+            <div class="status-item">
+                <span id="lastUpdate">Last updated: Just now</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Tooltip -->
+    <div class="tooltip" id="tooltip"></div>
+    
+    <!-- JavaScript -->
+    <script src="posting_time_dashboard.js"></script>
+</body>
+</html>

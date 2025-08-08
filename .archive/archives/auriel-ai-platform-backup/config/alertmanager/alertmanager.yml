@@ -1,0 +1,446 @@
+# Auriel AI Alertmanager Configuration
+# ====================================
+# 
+# Comprehensive alerting configuration for production deployment
+# Routes alerts based on severity and category for optimal response
+
+global:
+  # SMTP configuration for email alerts
+  smtp_smarthost: 'localhost:587'
+  smtp_from: 'alerts@auriel.ai'
+  smtp_auth_username: 'alerts@auriel.ai'
+  smtp_auth_password: '${SMTP_PASSWORD}'
+  smtp_require_tls: true
+
+# Templates for alert notifications
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# Route configuration
+route:
+  group_by: ['alertname', 'category', 'severity']
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+  receiver: 'web.hook'
+  
+  routes:
+    # Critical system alerts - immediate notification
+    - match:
+        severity: critical
+      receiver: 'critical-alerts'
+      group_wait: 10s
+      group_interval: 2m
+      repeat_interval: 1h
+      routes:
+        # AI systems critical
+        - match:
+            category: ai_systems
+          receiver: 'ai-systems-critical'
+        
+        # Video processing critical
+        - match:
+            category: video_processing
+          receiver: 'video-processing-critical'
+        
+        # Database critical
+        - match:
+            category: database
+          receiver: 'database-critical'
+        
+        # Service critical
+        - match:
+            category: services
+          receiver: 'services-critical'
+        
+        # System health critical
+        - match:
+            category: system_health
+          receiver: 'system-health-critical'
+
+    # Warning alerts - standard notification
+    - match:
+        severity: warning
+      receiver: 'warning-alerts'
+      group_wait: 2m
+      group_interval: 10m
+      repeat_interval: 6h
+      routes:
+        # Performance warnings
+        - match_re:
+            category: (ai_systems|video_processing|database)
+          receiver: 'performance-warnings'
+        
+        # Resource warnings
+        - match_re:
+            category: (services|system)
+          receiver: 'resource-warnings'
+
+    # Business metric alerts
+    - match:
+        category: business
+      receiver: 'business-alerts'
+      group_wait: 1m
+      group_interval: 5m
+      repeat_interval: 2h
+
+    # Monitoring system alerts
+    - match:
+        category: monitoring
+      receiver: 'monitoring-alerts'
+      group_wait: 30s
+      group_interval: 3m
+      repeat_interval: 30m
+
+# Inhibition rules - suppress redundant alerts
+inhibit_rules:
+  # Suppress warnings when critical alerts are firing
+  - source_match:
+      severity: 'critical'
+    target_match:
+      severity: 'warning'
+    equal: ['alertname', 'category']
+
+  # Suppress individual service alerts when overall system health is critical
+  - source_match:
+      alertname: 'AurielOverallSystemHealthCritical'
+    target_match_re:
+      category: '(services|ai_systems)'
+    equal: ['instance']
+
+  # Suppress container alerts when service is down
+  - source_match:
+      alertname: 'AurielServiceUnavailable'
+    target_match:
+      alertname: 'AurielContainerDown'
+    equal: ['service_name']
+
+# Receiver configurations
+receivers:
+  # Default webhook receiver
+  - name: 'web.hook'
+    webhook_configs:
+      - url: 'http://localhost:9093/webhook'
+        send_resolved: true
+
+  # Critical alerts receiver
+  - name: 'critical-alerts'
+    email_configs:
+      - to: 'alerts-critical@auriel.ai'
+        subject: '🚨 CRITICAL: {{ .GroupLabels.alertname }} - Auriel AI'
+        body: |
+          {{ range .Alerts }}
+          **CRITICAL ALERT**
+          
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Severity:** {{ .Labels.severity }}
+          **Category:** {{ .Labels.category }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          
+          **Labels:**
+          {{ range .Labels.SortedPairs }}
+          - {{ .Name }}: {{ .Value }}
+          {{ end }}
+          {{ end }}
+    
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#alerts-critical'
+        title: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          **{{ .Annotations.summary }}**
+          {{ .Annotations.description }}
+          
+          Category: {{ .Labels.category }} | Started: {{ .StartsAt.Format "15:04:05" }}
+          <{{ .Annotations.runbook_url }}|Runbook>
+          {{ end }}
+        send_resolved: true
+
+    pagerduty_configs:
+      - routing_key: '${PAGERDUTY_INTEGRATION_KEY}'
+        description: '{{ .GroupLabels.alertname }} - {{ .GroupLabels.category }}'
+        severity: 'critical'
+        details:
+          summary: '{{ range .Alerts }}{{ .Annotations.summary }}{{ end }}'
+          category: '{{ .GroupLabels.category }}'
+          runbook: '{{ range .Alerts }}{{ .Annotations.runbook_url }}{{ end }}'
+
+  # AI Systems Critical
+  - name: 'ai-systems-critical'
+    email_configs:
+      - to: 'ai-team@auriel.ai'
+        subject: '🚨 AI SYSTEMS CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          **AI SYSTEMS CRITICAL ALERT**
+          
+          {{ range .Alerts }}
+          **System:** {{ .Labels.system_name }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Immediate Actions Required:**
+          1. Check AI orchestration dashboard
+          2. Verify system availability
+          3. Check resource utilization
+          4. Review error logs
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # Video Processing Critical
+  - name: 'video-processing-critical'
+    email_configs:
+      - to: 'video-team@auriel.ai'
+        subject: '🚨 VIDEO PROCESSING CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          **VIDEO PROCESSING CRITICAL ALERT**
+          
+          {{ range .Alerts }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **SLA Impact:** This may affect the 5-minute video processing target
+          
+          **Immediate Actions Required:**
+          1. Check video processing queues
+          2. Verify AI systems availability
+          3. Monitor processing pipeline
+          4. Check storage capacity
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # Database Critical
+  - name: 'database-critical'
+    email_configs:
+      - to: 'database-team@auriel.ai'
+        subject: '🚨 DATABASE CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          **DATABASE CRITICAL ALERT**
+          
+          {{ range .Alerts }}
+          **Database:** {{ .Labels.instance | default "Unknown" }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Immediate Actions Required:**
+          1. Check database connectivity
+          2. Verify backup status
+          3. Monitor query performance
+          4. Check disk space
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # Services Critical
+  - name: 'services-critical'
+    email_configs:
+      - to: 'devops-team@auriel.ai'
+        subject: '🚨 SERVICES CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          **SERVICES CRITICAL ALERT**
+          
+          {{ range .Alerts }}
+          **Service:** {{ .Labels.service_name | default .Labels.container_name }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Immediate Actions Required:**
+          1. Check service health
+          2. Verify container status
+          3. Review service logs
+          4. Check resource availability
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # System Health Critical
+  - name: 'system-health-critical'
+    email_configs:
+      - to: 'ops-team@auriel.ai'
+        subject: '🚨 SYSTEM HEALTH CRITICAL: {{ .GroupLabels.alertname }}'
+        body: |
+          **SYSTEM HEALTH CRITICAL ALERT**
+          
+          {{ range .Alerts }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **99.9% UPTIME TARGET AT RISK**
+          
+          **Immediate Actions Required:**
+          1. Check overall system status
+          2. Identify failing components
+          3. Initiate recovery procedures
+          4. Escalate to leadership if needed
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+    pagerduty_configs:
+      - routing_key: '${PAGERDUTY_INTEGRATION_KEY}'
+        description: 'System Health Critical - {{ .GroupLabels.alertname }}'
+        severity: 'critical'
+
+  # Warning alerts receiver
+  - name: 'warning-alerts'
+    email_configs:
+      - to: 'alerts-warning@auriel.ai'
+        subject: '⚠️  WARNING: {{ .GroupLabels.alertname }} - Auriel AI'
+        body: |
+          **WARNING ALERT**
+          
+          {{ range .Alerts }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Category:** {{ .Labels.category }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+    slack_configs:
+      - api_url: '${SLACK_WEBHOOK_URL}'
+        channel: '#alerts-warning'
+        title: '⚠️  WARNING: {{ .GroupLabels.alertname }}'
+        text: |
+          {{ range .Alerts }}
+          {{ .Annotations.summary }}
+          Category: {{ .Labels.category }}
+          {{ end }}
+
+  # Performance warnings
+  - name: 'performance-warnings'
+    email_configs:
+      - to: 'performance-team@auriel.ai'
+        subject: '⚠️  PERFORMANCE WARNING: {{ .GroupLabels.alertname }}'
+        body: |
+          **PERFORMANCE WARNING**
+          
+          {{ range .Alerts }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Category:** {{ .Labels.category }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Performance Impact:** This may affect system performance
+          
+          **Recommended Actions:**
+          1. Monitor performance metrics
+          2. Check resource utilization
+          3. Consider scaling if needed
+          4. Review optimization opportunities
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # Resource warnings
+  - name: 'resource-warnings'
+    email_configs:
+      - to: 'infrastructure-team@auriel.ai'
+        subject: '⚠️  RESOURCE WARNING: {{ .GroupLabels.alertname }}'
+        body: |
+          **RESOURCE WARNING**
+          
+          {{ range .Alerts }}
+          **Resource:** {{ .Labels.container_name | default .Labels.device | default "System" }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Resource Management Actions:**
+          1. Check resource availability
+          2. Monitor usage trends
+          3. Plan capacity scaling
+          4. Optimize resource allocation
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # Business alerts
+  - name: 'business-alerts'
+    email_configs:
+      - to: 'business-team@auriel.ai'
+        subject: '📊 BUSINESS METRIC ALERT: {{ .GroupLabels.alertname }}'
+        body: |
+          **BUSINESS METRIC ALERT**
+          
+          {{ range .Alerts }}
+          **Metric:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Business Impact:** This may affect SLA and user experience
+          
+          **Business Actions:**
+          1. Review SLA compliance
+          2. Assess user impact
+          3. Communicate with stakeholders
+          4. Implement mitigation strategies
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+  # Monitoring alerts
+  - name: 'monitoring-alerts'
+    email_configs:
+      - to: 'monitoring-team@auriel.ai'
+        subject: '🔍 MONITORING ALERT: {{ .GroupLabels.alertname }}'
+        body: |
+          **MONITORING SYSTEM ALERT**
+          
+          {{ range .Alerts }}
+          **System:** {{ .Labels.job | default "Unknown" }}
+          **Alert:** {{ .Annotations.summary }}
+          **Description:** {{ .Annotations.description }}
+          **Started:** {{ .StartsAt.Format "2006-01-02 15:04:05 UTC" }}
+          
+          **Monitoring Impact:** This may affect our ability to detect and respond to issues
+          
+          **Monitoring Actions:**
+          1. Check monitoring service health
+          2. Verify data collection
+          3. Test alert delivery
+          4. Backup monitoring systems
+          
+          **Runbook:** {{ .Annotations.runbook_url }}
+          {{ end }}
+
+# Time intervals for grouping and inhibition
+time_intervals:
+  - name: business_hours
+    time_intervals:
+      - times:
+          - start_time: '09:00'
+            end_time: '17:00'
+        weekdays: ['monday:friday']
+        location: 'America/New_York'
+
+  - name: after_hours
+    time_intervals:
+      - times:
+          - start_time: '17:00'
+            end_time: '09:00'
+        weekdays: ['monday:friday']
+        location: 'America/New_York'
+      - weekdays: ['saturday', 'sunday']
+        location: 'America/New_York'
+
+# Mute/silence configurations
+mute_time_intervals:
+  - name: maintenance_window
+    time_intervals:
+      - times:
+          - start_time: '02:00'
+            end_time: '04:00'
+        weekdays: ['sunday']
+        location: 'America/New_York'

@@ -1,0 +1,297 @@
+# Prometheus configuration for Redis cluster monitoring
+# Monitors all 3 tiers of Redis architecture with detailed metrics collection
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+rule_files:
+  - "redis_alerts.yml"
+
+scrape_configs:
+  # Redis Video Tier Monitoring
+  - job_name: 'redis-video-master'
+    static_configs:
+      - targets: ['redis-video-master:6380']
+    metrics_path: /metrics
+    scrape_interval: 10s
+    params:
+      target: ['redis://redis-video-master:6380']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  - job_name: 'redis-video-replica'
+    static_configs:
+      - targets: ['redis-video-replica:6390']
+    metrics_path: /metrics
+    scrape_interval: 10s
+    params:
+      target: ['redis://redis-video-replica:6390']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  # Redis AI Tier Monitoring
+  - job_name: 'redis-ai-master'
+    static_configs:
+      - targets: ['redis-ai-master:6381']
+    metrics_path: /metrics
+    scrape_interval: 5s  # More frequent for AI tier
+    params:
+      target: ['redis://redis-ai-master:6381']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  - job_name: 'redis-ai-replica'
+    static_configs:
+      - targets: ['redis-ai-replica:6391']
+    metrics_path: /metrics
+    scrape_interval: 5s
+    params:
+      target: ['redis://redis-ai-replica:6391']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  # Redis Session Tier Monitoring
+  - job_name: 'redis-session-master'
+    static_configs:
+      - targets: ['redis-session-master:6382']
+    metrics_path: /metrics
+    scrape_interval: 5s  # High frequency for session monitoring
+    params:
+      target: ['redis://redis-session-master:6382']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  - job_name: 'redis-session-replica'
+    static_configs:
+      - targets: ['redis-session-replica:6392']
+    metrics_path: /metrics
+    scrape_interval: 5s
+    params:
+      target: ['redis://redis-session-replica:6392']
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  # Redis Sentinel Monitoring
+  - job_name: 'redis-sentinel'
+    static_configs:
+      - targets: 
+          - 'redis-sentinel-1:26379'
+          - 'redis-sentinel-2:26379'
+          - 'redis-sentinel-3:26379'
+    metrics_path: /metrics
+    scrape_interval: 30s
+    params:
+      target:
+        - 'redis://redis-sentinel-1:26379'
+        - 'redis://redis-sentinel-2:26379'
+        - 'redis://redis-sentinel-3:26379'
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: redis-exporter:9121
+
+  # Redis Exporter Self-Monitoring
+  - job_name: 'redis-exporter'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+    metrics_path: /metrics
+    scrape_interval: 30s
+
+  # Custom AI Cache Metrics
+  - job_name: 'ai-cache-metrics'
+    static_configs:
+      - targets: ['ai-orchestrator:8000']
+    metrics_path: /metrics/redis
+    scrape_interval: 15s
+    params:
+      format: ['prometheus']
+
+# Recording rules for Redis performance metrics
+recording_rules:
+  - name: redis_performance
+    rules:
+      # Cache hit rate calculation
+      - record: redis:cache_hit_rate
+        expr: |
+          (
+            increase(redis_keyspace_hits_total[5m]) /
+            (increase(redis_keyspace_hits_total[5m]) + increase(redis_keyspace_misses_total[5m]))
+          ) * 100
+
+      # Operations per second by tier
+      - record: redis:ops_per_second_by_tier
+        expr: |
+          sum(rate(redis_commands_processed_total[1m])) by (instance, job)
+
+      # Memory utilization percentage
+      - record: redis:memory_utilization_percent
+        expr: |
+          (redis_memory_used_bytes / redis_config_maxmemory) * 100
+
+      # Connection utilization
+      - record: redis:connection_utilization_percent
+        expr: |
+          (redis_connected_clients / redis_config_maxclients) * 100
+
+      # Replication lag
+      - record: redis:replication_lag_seconds
+        expr: |
+          redis_master_repl_offset - redis_slave_repl_offset
+
+      # Average latency by tier
+      - record: redis:avg_latency_by_tier
+        expr: |
+          avg(redis_slowlog_last_entry_duration_seconds) by (instance, job)
+
+# Alerting rules for Redis cluster
+alerting_rules:
+  - name: redis_alerts
+    rules:
+      # Critical: Cache hit rate below threshold
+      - alert: RedisCacheHitRateLow
+        expr: redis:cache_hit_rate < 80
+        for: 2m
+        labels:
+          severity: critical
+          tier: "{{ $labels.job }}"
+        annotations:
+          summary: "Redis cache hit rate is critically low"
+          description: "Cache hit rate for {{ $labels.instance }} is {{ $value }}% (threshold: 80%)"
+
+      # Critical: Memory usage too high
+      - alert: RedisMemoryUsageHigh
+        expr: redis:memory_utilization_percent > 90
+        for: 1m
+        labels:
+          severity: critical
+          tier: "{{ $labels.job }}"
+        annotations:
+          summary: "Redis memory usage critically high"
+          description: "Memory usage for {{ $labels.instance }} is {{ $value }}% (threshold: 90%)"
+
+      # Warning: High latency
+      - alert: RedisHighLatency
+        expr: redis:avg_latency_by_tier > 0.010  # 10ms
+        for: 3m
+        labels:
+          severity: warning
+          tier: "{{ $labels.job }}"
+        annotations:
+          summary: "Redis latency is high"
+          description: "Average latency for {{ $labels.instance }} is {{ $value }}s"
+
+      # Critical: Redis instance down
+      - alert: RedisInstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+          tier: "{{ $labels.job }}"
+        annotations:
+          summary: "Redis instance is down"
+          description: "Redis instance {{ $labels.instance }} has been down for more than 1 minute"
+
+      # Critical: Too many connected clients
+      - alert: RedisTooManyConnections
+        expr: redis:connection_utilization_percent > 80
+        for: 2m
+        labels:
+          severity: warning
+          tier: "{{ $labels.job }}"
+        annotations:
+          summary: "Redis has too many connections"
+          description: "Connection utilization for {{ $labels.instance }} is {{ $value }}%"
+
+      # Warning: Replication lag
+      - alert: RedisReplicationLag
+        expr: redis:replication_lag_seconds > 5
+        for: 2m
+        labels:
+          severity: warning
+          tier: "{{ $labels.job }}"
+        annotations:
+          summary: "Redis replication lag detected"
+          description: "Replication lag for {{ $labels.instance }} is {{ $value }} seconds"
+
+      # Critical: Sentinel quorum lost
+      - alert: RedisSentinelQuorumLost
+        expr: sum(up{job="redis-sentinel"}) < 2
+        for: 30s
+        labels:
+          severity: critical
+          tier: "sentinel"
+        annotations:
+          summary: "Redis Sentinel quorum lost"
+          description: "Less than 2 Redis Sentinel instances are available"
+
+      # AI-specific alerts
+      - alert: RedisAITierPerformanceDegraded
+        expr: |
+          (
+            redis:ops_per_second_by_tier{job="redis-ai-master"} < 10000
+            or
+            redis:cache_hit_rate{job="redis-ai-master"} < 90
+          )
+        for: 1m
+        labels:
+          severity: warning
+          tier: "ai"
+        annotations:
+          summary: "Redis AI tier performance degraded"
+          description: "AI tier performance below expected thresholds"
+
+      # Video tier specific alerts
+      - alert: RedisVideoTierLatencyHigh
+        expr: redis:avg_latency_by_tier{job="redis-video-master"} > 0.050  # 50ms
+        for: 2m
+        labels:
+          severity: warning
+          tier: "video"
+        annotations:
+          summary: "Redis Video tier latency high"
+          description: "Video tier latency is {{ $value }}s (threshold: 50ms)"
+
+      # Session tier specific alerts
+      - alert: RedisSessionTierResponseSlow
+        expr: redis:avg_latency_by_tier{job="redis-session-master"} > 0.005  # 5ms
+        for: 1m
+        labels:
+          severity: warning
+          tier: "session"
+        annotations:
+          summary: "Redis Session tier response slow"
+          description: "Session tier latency is {{ $value }}s (threshold: 5ms)"

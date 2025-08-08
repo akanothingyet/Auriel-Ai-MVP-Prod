@@ -1,0 +1,16 @@
+{
+  "name": "auriel-upload-center",
+  "version": "1.0.0",
+  "keywords": [
+    "directus",
+    "directus-extension",
+    "directus-custom-module"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "module",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^10.13.1"
+  }
+}

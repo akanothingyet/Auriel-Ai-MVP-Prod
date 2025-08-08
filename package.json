@@ -1,0 +1,54 @@
+{
+  "name": "auriel-ai-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Auriel AI - AI-powered video content optimization platform",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:frontend\" \"npm run dev:backend\"",
+    "dev:frontend": "cd apps/frontend && npm run dev",
+    "dev:backend": "cd apps/backend && python main.py",
+    "dev:ai-services": "cd apps/ai-services && python simplified_ai_orchestrator.py",
+    "build": "npm run build:frontend",
+    "build:frontend": "cd apps/frontend && npm run build",
+    "start": "npm run start:frontend",
+    "start:frontend": "cd apps/frontend && npm run start",
+    "start:backend": "cd apps/backend && python main.py",
+    "start:ai-services": "cd apps/ai-services && python simplified_ai_orchestrator.py",
+    "lint": "npm run lint:frontend",
+    "lint:frontend": "cd apps/frontend && npm run lint",
+    "clean": "rm -rf node_modules apps/*/node_modules packages/*/node_modules",
+    "install:all": "npm install && npm run install:frontend",
+    "install:frontend": "cd apps/frontend && npm install",
+    "test": "echo \"Add tests here\"",
+    "typecheck": "npm run typecheck:frontend",
+    "typecheck:frontend": "cd apps/frontend && npx tsc --noEmit"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/your-org/auriel-ai-mvp.git"
+  },
+  "keywords": [
+    "ai",
+    "video",
+    "content",
+    "optimization",
+    "social-media",
+    "nextjs",
+    "fastapi",
+    "monorepo"
+  ],
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

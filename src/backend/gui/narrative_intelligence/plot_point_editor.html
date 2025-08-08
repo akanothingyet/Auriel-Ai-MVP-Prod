@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plot Point Editor - Auriel AI</title>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+    
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="plot_point_editor.css">
+</head>
+<body class="editor-container">
+    <!-- Header -->
+    <header class="editor-header">
+        <div class="header-content">
+            <div class="logo-section">
+                <h1 class="editor-title">Plot Point Intelligence</h1>
+                <span class="subtitle">Advanced Narrative Structure Editor</span>
+            </div>
+            
+            <div class="header-controls">
+                <button class="control-btn" id="uploadBtn">
+                    <i data-lucide="upload"></i>
+                    Upload Video
+                </button>
+                
+                <button class="control-btn" id="analyzeBtn" disabled>
+                    <i data-lucide="target"></i>
+                    Analyze Plot
+                </button>
+                
+                <button class="control-btn violet-primary" id="saveBtn" disabled>
+                    <i data-lucide="save"></i>
+                    Save Edits
+                </button>
+                
+                <button class="control-btn violet-secondary" id="exportBtn" disabled>
+                    <i data-lucide="download"></i>
+                    Export
+                </button>
+                
+                <div class="status-indicator">
+                    <div class="status-dot" id="statusDot"></div>
+                    <span id="statusText">Ready</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="editor-main">
+        <!-- Left Panel - Video & Timeline Editor -->
+        <section class="video-panel">
+            <div class="video-container">
+                <video id="videoPlayer" class="video-player" controls>
+                    Your browser does not support the video tag.
+                </video>
+                
+                <!-- Plot Point Overlay -->
+                <div class="plot-overlay" id="plotOverlay">
+                    <canvas id="plotCanvas" class="plot-canvas"></canvas>
+                </div>
+            </div>
+            
+            <!-- Interactive Timeline Editor -->
+            <div class="timeline-editor">
+                <div class="timeline-header">
+                    <h3>Plot Timeline Editor</h3>
+                    <div class="timeline-controls">
+                        <button class="timeline-btn" id="addPointBtn" title="Add Plot Point">
+                            <i data-lucide="plus"></i>
+                        </button>
+                        <button class="timeline-btn" id="zoomInBtn" title="Zoom In">
+                            <i data-lucide="zoom-in"></i>
+                        </button>
+                        <button class="timeline-btn" id="zoomOutBtn" title="Zoom Out">
+                            <i data-lucide="zoom-out"></i>
+                        </button>
+                        <button class="timeline-btn" id="snapBtn" title="Toggle Snap" class="active">
+                            <i data-lucide="grid-3x3"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="timeline-workspace" id="timelineWorkspace">
+                    <!-- Time ruler -->
+                    <div class="time-ruler" id="timeRuler"></div>
+                    
+                    <!-- Plot tracks -->
+                    <div class="plot-tracks" id="plotTracks">
+                        <div class="track" data-track="setup">
+                            <div class="track-label">Setup</div>
+                            <div class="track-content" id="setupTrack"></div>
+                        </div>
+                        <div class="track" data-track="rising">
+                            <div class="track-label">Rising Action</div>
+                            <div class="track-content" id="risingTrack"></div>
+                        </div>
+                        <div class="track" data-track="climax">
+                            <div class="track-label">Climax</div>
+                            <div class="track-content" id="climaxTrack"></div>
+                        </div>
+                        <div class="track" data-track="falling">
+                            <div class="track-label">Falling Action</div>
+                            <div class="track-content" id="fallingTrack"></div>
+                        </div>
+                        <div class="track" data-track="resolution">
+                            <div class="track-label">Resolution</div>
+                            <div class="track-content" id="resolutionTrack"></div>
+                        </div>
+                    </div>
+                    
+                    <!-- Playhead -->
+                    <div class="playhead" id="playhead"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel - Plot Analysis & Editor -->
+        <section class="analysis-panel">
+            <!-- Tab Navigation -->
+            <div class="tab-navigation">
+                <button class="tab-btn active" data-tab="structure">
+                    <i data-lucide="git-branch"></i>
+                    Structure
+                </button>
+                <button class="tab-btn" data-tab="points">
+                    <i data-lucide="map-pin"></i>
+                    Plot Points
+                </button>
+                <button class="tab-btn" data-tab="pacing">
+                    <i data-lucide="activity"></i>
+                    Pacing
+                </button>
+                <button class="tab-btn" data-tab="optimization">
+                    <i data-lucide="sparkles"></i>
+                    Optimization
+                </button>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="tab-content">
+                <!-- Structure Tab -->
+                <div class="tab-panel active" id="structure-tab">
+                    <div class="structure-analysis">
+                        <h3 class="section-title">Plot Structure Analysis</h3>
+                        
+                        <!-- Three-Act Structure -->
+                        <div class="act-structure">
+                            <h4>Three-Act Structure</h4>
+                            <div class="acts-container">
+                                <div class="act-card" data-act="1">
+                                    <div class="act-header">
+                                        <span class="act-number">Act I</span>
+                                        <span class="act-duration" id="act1Duration">--</span>
+                                    </div>
+                                    <div class="act-content">
+                                        <div class="act-quality">
+                                            <span>Quality</span>
+                                            <div class="quality-bar">
+                                                <div class="quality-fill" id="act1Quality"></div>
+                                            </div>
+                                        </div>
+                                        <p class="act-description" id="act1Desc">Setup and exposition</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="act-card" data-act="2">
+                                    <div class="act-header">
+                                        <span class="act-number">Act II</span>
+                                        <span class="act-duration" id="act2Duration">--</span>
+                                    </div>
+                                    <div class="act-content">
+                                        <div class="act-quality">
+                                            <span>Quality</span>
+                                            <div class="quality-bar">
+                                                <div class="quality-fill" id="act2Quality"></div>
+                                            </div>
+                                        </div>
+                                        <p class="act-description" id="act2Desc">Conflict and development</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="act-card" data-act="3">
+                                    <div class="act-header">
+                                        <span class="act-number">Act III</span>
+                                        <span class="act-duration" id="act3Duration">--</span>
+                                    </div>
+                                    <div class="act-content">
+                                        <div class="act-quality">
+                                            <span>Quality</span>
+                                            <div class="quality-bar">
+                                                <div class="quality-fill" id="act3Quality"></div>
+                                            </div>
+                                        </div>
+                                        <p class="act-description" id="act3Desc">Climax and resolution</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Structure Metrics -->
+                        <div class="structure-metrics">
+                            <h4>Structure Metrics</h4>
+                            <div class="metrics-grid">
+                                <div class="metric-item">
+                                    <span class="metric-label">Balance</span>
+                                    <span class="metric-value" id="balanceScore">--%</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Coherence</span>
+                                    <span class="metric-value" id="coherenceScore">--%</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Engagement</span>
+                                    <span class="metric-value" id="engagementScore">--%</span>
+                                </div>
+                                <div class="metric-item">
+                                    <span class="metric-label">Completeness</span>
+                                    <span class="metric-value" id="completenessScore">--%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Plot Points Tab -->
+                <div class="tab-panel" id="points-tab">
+                    <div class="plot-points-editor">
+                        <h3 class="section-title">Plot Points Manager</h3>
+                        
+                        <!-- Plot Points List -->
+                        <div class="points-list" id="pointsList">
+                            <!-- Populated dynamically -->
+                        </div>
+                        
+                        <!-- Add Plot Point Button -->
+                        <button class="add-point-btn" id="addNewPoint">
+                            <i data-lucide="plus-circle"></i>
+                            Add New Plot Point
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Pacing Tab -->
+                <div class="tab-panel" id="pacing-tab">
+                    <div class="pacing-analysis">
+                        <h3 class="section-title">Pacing Analysis</h3>
+                        
+                        <!-- Pacing Chart -->
+                        <div class="chart-container">
+                            <canvas id="pacingChart" class="analysis-chart"></canvas>
+                        </div>
+                        
+                        <!-- Pacing Insights -->
+                        <div class="pacing-insights">
+                            <h4>Pacing Insights</h4>
+                            <div class="insights-list" id="pacingInsights">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Rhythm Analysis -->
+                        <div class="rhythm-analysis">
+                            <h4>Story Rhythm</h4>
+                            <div class="rhythm-visualization" id="rhythmViz">
+                                <!-- Visual rhythm representation -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Optimization Tab -->
+                <div class="tab-panel" id="optimization-tab">
+                    <div class="optimization-panel">
+                        <h3 class="section-title">Plot Optimization</h3>
+                        
+                        <!-- AI Suggestions -->
+                        <div class="ai-suggestions">
+                            <h4>AI-Powered Suggestions</h4>
+                            <div class="suggestions-list" id="aiSuggestions">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Clip Recommendations -->
+                        <div class="clip-recommendations">
+                            <h4>Optimal Clip Points</h4>
+                            <div class="clips-grid" id="clipRecommendations">
+                                <!-- Populated dynamically -->
+                            </div>
+                        </div>
+                        
+                        <!-- Quick Actions -->
+                        <div class="quick-actions">
+                            <h4>Quick Optimization</h4>
+                            <button class="action-btn" id="autoBalance">
+                                <i data-lucide="sliders"></i>
+                                Auto-Balance Acts
+                            </button>
+                            <button class="action-btn" id="detectMissing">
+                                <i data-lucide="search"></i>
+                                Detect Missing Points
+                            </button>
+                            <button class="action-btn" id="optimizePacing">
+                                <i data-lucide="zap"></i>
+                                Optimize Pacing
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Plot Point Edit Modal -->
+    <div class="modal" id="plotPointModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Edit Plot Point</h3>
+                <button class="modal-close" id="modalClose">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Plot Point Type</label>
+                    <select id="pointType" class="form-select">
+                        <option value="inciting_incident">Inciting Incident</option>
+                        <option value="plot_turn_1">Plot Turn 1</option>
+                        <option value="pinch_point_1">Pinch Point 1</option>
+                        <option value="midpoint">Midpoint</option>
+                        <option value="pinch_point_2">Pinch Point 2</option>
+                        <option value="plot_turn_2">Plot Turn 2</option>
+                        <option value="climax">Climax</option>
+                        <option value="resolution">Resolution</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="pointDescription" class="form-textarea" rows="3"></textarea>
+                </div>
+                
+                <div class="form-group">
+                    <label>Timestamp</label>
+                    <div class="timestamp-input">
+                        <input type="text" id="pointTimestamp" class="form-input" placeholder="00:00">
+                        <button class="timestamp-btn" id="currentTimeBtn">
+                            <i data-lucide="clock"></i>
+                            Current
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Impact Level</label>
+                    <input type="range" id="pointImpact" class="form-range" min="1" max="10" value="5">
+                    <span class="range-value" id="impactValue">5</span>
+                </div>
+            </div>
+            
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="cancelBtn">Cancel</button>
+                <button class="btn btn-primary" id="savePointBtn">Save Plot Point</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="plot_point_editor.js"></script>
+</body>
+</html>

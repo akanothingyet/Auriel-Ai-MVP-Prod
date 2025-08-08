@@ -1,0 +1,12 @@
+include README.md
+include LICENSE
+include pyproject.toml
+recursive-include executive_assistant *.py
+recursive-include executive_assistant *.md
+recursive-include executive_assistant *.json
+recursive-include executive_assistant *.txt
+recursive-include executive_assistant *.sh
+recursive-include tests *.py
+global-exclude __pycache__
+global-exclude *.py[co]
+global-exclude .DS_Store

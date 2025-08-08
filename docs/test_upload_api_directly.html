@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload API Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        button { padding: 10px 15px; margin: 5px; cursor: pointer; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 3px; overflow-x: auto; }
+        .log { margin: 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Auriel AI Upload API Test</h1>
+    <p>This page tests the upload initialization API directly to verify the fix.</p>
+
+    <div class="test-section">
+        <h3>1. Test API Endpoint Availability</h3>
+        <button onclick="testEndpointAvailability()">Test GET /api/supabase/video-upload-handler</button>
+        <div id="endpoint-test-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>2. Test Upload Initialization</h3>
+        <button onclick="testUploadInitialization()">Test POST /api/supabase/video-upload-handler (Initialize)</button>
+        <div id="init-test-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>3. Test Upload Flow with Client Library</h3>
+        <input type="file" id="file-input" accept="video/*">
+        <button onclick="testClientUpload()">Test with videoService.initializeUpload</button>
+        <div id="client-test-result"></div>
+    </div>
+
+    <div class="test-section">
+        <h3>Console Logs</h3>
+        <div id="console-logs"></div>
+    </div>
+
+    <script>
+        const logDiv = document.getElementById('console-logs');
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+
+        // Capture console logs
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            logDiv.innerHTML += `<div class="log">LOG: ${args.join(' ')}</div>`;
+        };
+
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            logDiv.innerHTML += `<div class="log" style="color: red;">ERROR: ${args.join(' ')}</div>`;
+        };
+
+        // Environment variables (matching auriel-client.ts)
+        const isDevelopment = true;
+        const isLocalhost = window.location.hostname === 'localhost';
+        const SUPABASE_URL = 'http://localhost:54321';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZS1kZW1vIiwicm9sZSI6ImFub24iLCJleHAiOjE5ODM4MTI5OTZ9.CRXP1A7WOeoJeXxjNni43kdQwgnWNReilDMblYTn_I0';
+        
+        const EDGE_FUNCTIONS_URL = isDevelopment && isLocalhost 
+            ? 'http://localhost:3000/api/supabase' 
+            : `${SUPABASE_URL}/functions/v1`;
+
+        console.log('Environment:', { isDevelopment, isLocalhost, EDGE_FUNCTIONS_URL });
+
+        async function testEndpointAvailability() {
+            const resultDiv = document.getElementById('endpoint-test-result');
+            try {
+                console.log('Testing endpoint availability...');
+                const url = `${EDGE_FUNCTIONS_URL}/video-upload-handler`;
+                console.log('GET request to:', url);
+                
+                const response = await fetch(url, {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Response data:', data);
+                    resultDiv.innerHTML = `<div class="success">✅ Endpoint is available<pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+                } else {
+                    const errorText = await response.text();
+                    console.error('Response error:', errorText);
+                    resultDiv.innerHTML = `<div class="error">❌ Endpoint error (${response.status})<pre>${errorText}</pre></div>`;
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                resultDiv.innerHTML = `<div class="error">❌ Network error: ${error.message}</div>`;
+            }
+        }
+
+        async function testUploadInitialization() {
+            const resultDiv = document.getElementById('init-test-result');
+            try {
+                console.log('Testing upload initialization...');
+                const url = `${EDGE_FUNCTIONS_URL}/video-upload-handler`;
+                console.log('POST request to:', url);
+                
+                const requestBody = {
+                    action: 'initialize',
+                    filename: 'test-video.mp4',
+                    totalSize: 1024000,
+                    contentType: 'video/mp4',
+                    userId: 'test-user-id'
+                };
+                
+                console.log('Request body:', requestBody);
+
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                console.log('Response status:', response.status);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                if (response.ok) {
+                    const data = await response.json();
+                    console.log('Response data:', data);
+                    resultDiv.innerHTML = `<div class="success">✅ Upload initialization successful<pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+                } else {
+                    const errorText = await response.text();
+                    console.error('Response error:', errorText);
+                    resultDiv.innerHTML = `<div class="error">❌ Upload initialization failed (${response.status})<pre>${errorText}</pre></div>`;
+                }
+            } catch (error) {
+                console.error('Fetch error:', error);
+                resultDiv.innerHTML = `<div class="error">❌ Network error: ${error.message}</div>`;
+            }
+        }
+
+        // Simplified version of initializeUpload from auriel-client.ts
+        async function testClientUpload() {
+            const resultDiv = document.getElementById('client-test-result');
+            const fileInput = document.getElementById('file-input');
+            
+            if (!fileInput.files || !fileInput.files[0]) {
+                resultDiv.innerHTML = `<div class="error">❌ Please select a video file first</div>`;
+                return;
+            }
+
+            const file = fileInput.files[0];
+            const userId = 'test-user-id';
+
+            try {
+                console.log(`Testing client upload for file: ${file.name}`);
+                console.log(`Target URL: ${EDGE_FUNCTIONS_URL}/video-upload-handler`);
+                console.log(`Development mode: ${isDevelopment}, Localhost: ${isLocalhost}`);
+                
+                const requestBody = {
+                    action: 'initialize',
+                    filename: file.name,
+                    totalSize: file.size,
+                    contentType: file.type,
+                    userId
+                };
+                
+                console.log('Request body:', requestBody);
+
+                const response = await fetch(`${EDGE_FUNCTIONS_URL}/video-upload-handler`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${SUPABASE_ANON_KEY}`
+                    },
+                    body: JSON.stringify(requestBody)
+                });
+
+                console.log(`Response status: ${response.status} ${response.statusText}`);
+                console.log('Response headers:', [...response.headers.entries()]);
+
+                if (!response.ok) {
+                    const errorData = await response.text();
+                    console.error('Response error body:', errorData);
+                    throw new Error(`Failed to initialize upload (${response.status}: ${response.statusText}) - ${errorData}`);
+                }
+
+                const data = await response.json();
+                console.log('Successful response:', data);
+                resultDiv.innerHTML = `<div class="success">✅ Client upload test successful<pre>${JSON.stringify(data, null, 2)}</pre></div>`;
+                
+            } catch (error) {
+                console.error('Upload initialization error:', error);
+                resultDiv.innerHTML = `<div class="error">❌ Client upload test failed: ${error.message}</div>`;
+            }
+        }
+
+        // Auto-run endpoint test on load
+        window.addEventListener('load', () => {
+            console.log('Page loaded, running automatic tests...');
+            testEndpointAvailability();
+        });
+    </script>
+</body>
+</html>

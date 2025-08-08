@@ -1,0 +1,561 @@
+# =================================================================
+# AURIEL AI - MAIN DOCKER COMPOSE CONFIGURATION
+# =================================================================
+# Base services configuration for Auriel AI platform
+# Use with environment-specific override files:
+# - docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+# - docker-compose -f docker-compose.yml -f docker-compose.prod.yml up
+# Version: 1.0
+
+x-common-variables: &common-variables
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: 5432
+  POSTGRES_DB: auriel_ai_db
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+  REDIS_URL: redis://redis-master:6379
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+  JWT_SECRET: ${JWT_SECRET}
+  DOCKER_CONTAINER: "true"
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  
+x-postgres-healthcheck: &postgres-healthcheck
+  test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d auriel_ai_db"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+  start_period: 30s
+
+x-redis-healthcheck: &redis-healthcheck
+  test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+  interval: 10s
+  timeout: 5s
+  retries: 5
+
+x-http-healthcheck: &http-healthcheck
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 60s
+
+services:
+  # =================================================================
+  # DATABASE FOUNDATION SERVICES
+  # =================================================================
+  
+  postgres:
+    image: postgres:15-alpine
+    container_name: auriel-postgres
+    restart: unless-stopped
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    environment:
+      <<: *common-variables
+      POSTGRES_HOST_AUTH_METHOD: ${POSTGRES_HOST_AUTH_METHOD:-md5}
+      POSTGRES_INITDB_ARGS: "--auth-host=md5 --auth-local=md5"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./config/postgres:/etc/postgresql:ro
+      - ./sql/init:/docker-entrypoint-initdb.d
+    command: postgres -c config_file=/etc/postgresql/postgresql.conf
+    networks:
+      - auriel-network
+    healthcheck: *postgres-healthcheck
+
+  pgbouncer:
+    image: pgbouncer/pgbouncer:latest
+    container_name: auriel-pgbouncer
+    restart: unless-stopped
+    ports:
+      - "${PGBOUNCER_PORT:-6432}:6432"
+    environment:
+      DATABASES_HOST: postgres
+      DATABASES_PORT: 5432
+      DATABASES_USER: ${POSTGRES_USER:-postgres}
+      DATABASES_PASSWORD: ${POSTGRES_PASSWORD}
+      DATABASES_DBNAME: auriel_ai_db
+      POOL_MODE: ${POOL_MODE:-transaction}
+      MAX_CLIENT_CONN: ${MAX_CLIENT_CONN:-1000}
+      DEFAULT_POOL_SIZE: ${DEFAULT_POOL_SIZE:-50}
+      MIN_POOL_SIZE: ${MIN_POOL_SIZE:-10}
+    volumes:
+      - ./config/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+    networks:
+      - auriel-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "6432"]
+      <<: *http-healthcheck
+
+  redis-master:
+    image: redis:7-alpine
+    container_name: auriel-redis-master
+    restart: unless-stopped
+    ports:
+      - "${REDIS_MASTER_PORT:-6379}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis_master_data:/data
+      - ./config/redis/redis-master.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - auriel-network
+    healthcheck: *redis-healthcheck
+
+  redis-video:
+    image: redis:7-alpine
+    container_name: auriel-redis-video
+    restart: unless-stopped
+    ports:
+      - "${REDIS_VIDEO_PORT:-6380}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis_video_data:/data
+      - ./config/redis/redis-video.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - auriel-network
+    healthcheck: *redis-healthcheck
+
+  redis-session:
+    image: redis:7-alpine
+    container_name: auriel-redis-session
+    restart: unless-stopped
+    ports:
+      - "${REDIS_SESSION_PORT:-6381}:6379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    volumes:
+      - redis_session_data:/data
+      - ./config/redis/redis-session.conf:/usr/local/etc/redis/redis.conf:ro
+    command: redis-server /usr/local/etc/redis/redis.conf
+    networks:
+      - auriel-network
+    healthcheck: *redis-healthcheck
+
+  redis-sentinel:
+    image: redis:7-alpine
+    container_name: auriel-redis-sentinel
+    restart: unless-stopped
+    ports:
+      - "${REDIS_SENTINEL_PORT:-26379}:26379"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SENTINEL_PASSWORD: ${SENTINEL_PASSWORD}
+    volumes:
+      - sentinel_data:/data
+      - ./config/redis/sentinel.conf:/usr/local/etc/redis/sentinel.conf:ro
+    command: redis-sentinel /usr/local/etc/redis/sentinel.conf
+    networks:
+      - auriel-network
+    depends_on:
+      - redis-master
+      - redis-video
+      - redis-session
+
+  # =================================================================
+  # CONTROL PLANE SERVICES
+  # =================================================================
+
+  directus:
+    image: directus/directus:10.13.1
+    container_name: auriel-directus
+    restart: unless-stopped
+    ports:
+      - "8055:8055"
+    environment:
+      <<: *common-variables
+      KEY: ${DIRECTUS_KEY}
+      SECRET: ${DIRECTUS_SECRET}
+      DB_CLIENT: pg
+      DB_HOST: pgbouncer
+      DB_PORT: 6432
+      CACHE_ENABLED: ${CACHE_ENABLED:-true}
+      CACHE_STORE: redis
+      CACHE_REDIS_HOST: redis-master
+      CACHE_REDIS_PORT: 6379
+      CACHE_REDIS_PASSWORD: ${REDIS_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      PUBLIC_URL: ${DIRECTUS_PUBLIC_URL:-http://localhost:8055}
+      CORS_ENABLED: true
+      CORS_ORIGIN: "*"
+      STORAGE_LOCATIONS: local,s3
+      STORAGE_LOCAL_ROOT: /directus/uploads
+      STORAGE_S3_DRIVER: s3
+      STORAGE_S3_KEY: ${MINIO_ROOT_USER}
+      STORAGE_S3_SECRET: ${MINIO_ROOT_PASSWORD}
+      STORAGE_S3_BUCKET: directus
+      STORAGE_S3_ENDPOINT: http://minio:9000
+    volumes:
+      - directus_uploads:/directus/uploads
+      - ./config/directus/extensions:/directus/extensions
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://localhost:8055/server/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1))"]
+      <<: *http-healthcheck
+
+  # =================================================================
+  # SUPABASE DATA ENGINE STACK
+  # =================================================================
+
+  kong:
+    image: kong:2.8.1
+    container_name: auriel-kong
+    restart: unless-stopped
+    ports:
+      - "54321:8000"
+      - "54322:8443"
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /var/lib/kong/kong.yml
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth
+      KONG_PROXY_ACCESS_LOG: /dev/stdout
+      KONG_ADMIN_ACCESS_LOG: /dev/stdout
+      KONG_PROXY_ERROR_LOG: /dev/stderr
+      KONG_ADMIN_ERROR_LOG: /dev/stderr
+    volumes:
+      - ./config/kong/kong.yml:/var/lib/kong/kong.yml:ro
+    networks:
+      - auriel-network
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      <<: *http-healthcheck
+
+  auth:
+    image: supabase/gotrue:v2.158.1
+    container_name: auriel-auth
+    restart: unless-stopped
+    environment:
+      <<: *common-variables
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:54321}
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@pgbouncer:6432/auriel_ai_db?search_path=auth
+      GOTRUE_SITE_URL: ${PUBLIC_URL:-http://localhost:3000}
+      GOTRUE_URI_ALLOW_LIST: ""
+      GOTRUE_DISABLE_SIGNUP: false
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: 3600
+      GOTRUE_JWT_SECRET: ${JWT_SECRET}
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: true
+      GOTRUE_MAILER_AUTOCONFIRM: true
+      GOTRUE_SMTP_ADMIN_EMAIL: ${ADMIN_EMAIL}
+      GOTRUE_DB_MAX_POOL_SIZE: 10
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  realtime:
+    image: supabase/realtime:v2.28.32
+    container_name: auriel-realtime
+    restart: unless-stopped
+    environment:
+      <<: *common-variables
+      DB_HOST: pgbouncer
+      DB_PORT: 6432
+      DB_NAME: auriel_ai_db
+      DB_AFTER_CONNECT_QUERY: 'SET search_path TO realtime'
+      DB_ENC_KEY: supabaserealtime
+      API_JWT_SECRET: ${JWT_SECRET}
+      SECRET_KEY_BASE: ${REALTIME_SECRET_KEY_BASE}
+      ERL_AFLAGS: -proto_dist inet_tcp
+      ENABLE_TAILSCALE: false
+      PORT: 4000
+      DB_POOL_SIZE: 10
+      DB_SSL: false
+      MAX_CHANGES: 100
+      MAX_JOINS: 20
+      MAX_CHANNELS: 100
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  storage:
+    image: supabase/storage-api:v0.46.4
+    container_name: auriel-storage
+    restart: unless-stopped
+    environment:
+      ANON_KEY: ${SUPABASE_ANON_KEY}
+      SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      POSTGRES_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@pgbouncer:6432/auriel_ai_db?search_path=storage
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@pgbouncer:6432/auriel_ai_db?search_path=storage
+      FILE_SIZE_LIMIT: ${MAX_VIDEO_SIZE:-10737418240}
+      STORAGE_BACKEND: s3
+      GLOBAL_S3_BUCKET: supabase
+      REGION: us-east-1
+      S3_ENDPOINT: http://minio:9000
+      S3_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      S3_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+      UPLOAD_FILE_SIZE_LIMIT: ${MAX_VIDEO_SIZE:-10737418240}
+      UPLOAD_ALLOWED_MIME_TYPES: "video/*,image/*,audio/*"
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  rest:
+    image: postgrest/postgrest:v12.0.1
+    container_name: auriel-rest
+    restart: unless-stopped
+    environment:
+      PGRST_DB_URI: postgres://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD}@pgbouncer:6432/auriel_ai_db
+      PGRST_DB_SCHEMAS: public,storage,realtime,shared_data,auth
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_JWT_SECRET: ${JWT_SECRET}
+      PGRST_DB_USE_LEGACY_GUCS: false
+      PGRST_DB_POOL: 10
+      PGRST_DB_POOL_TIMEOUT: 10
+      PGRST_DB_MAX_ROWS: 1000
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  meta:
+    image: supabase/postgres-meta:v0.80.0
+    container_name: auriel-meta
+    restart: unless-stopped
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: pgbouncer
+      PG_META_DB_PORT: 6432
+      PG_META_DB_NAME: auriel_ai_db
+      PG_META_DB_USER: ${POSTGRES_USER:-postgres}
+      PG_META_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      PG_META_DB_POOL_SIZE: 10
+      PG_META_DB_SSL: false
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+
+  studio:
+    image: supabase/studio:latest
+    container_name: auriel-studio
+    restart: unless-stopped
+    ports:
+      - "54323:3000"
+    environment:
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      DEFAULT_ORGANIZATION_NAME: "Auriel AI"
+      DEFAULT_PROJECT_NAME: "Auriel AI Platform"
+      SUPABASE_URL: ${SUPABASE_INTERNAL_URL:-http://kong:8000}
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL:-http://localhost:54321}
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      NODE_OPTIONS: "--max-old-space-size=1024"
+    networks:
+      - auriel-network
+    depends_on:
+      - kong
+      - meta
+      - auth
+
+  edge-runtime:
+    image: supabase/edge-runtime:v1.22.4
+    container_name: auriel-edge-runtime
+    restart: unless-stopped
+    ports:
+      - "9998:9000"
+    environment:
+      JWT_SECRET: ${JWT_SECRET}
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_ANON_KEY: ${SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      AI_BRIDGE_URL: http://ai-orchestration:8001
+      AI_ORCHESTRATOR_URL: http://ai-orchestration:8001
+      DENO_DIR: /home/deno/.cache
+      NO_COLOR: "1"
+    volumes:
+      - ../supabase/functions:/home/deno/functions:ro
+      - edge_runtime_cache:/home/deno/.cache
+    command:
+      - start
+      - --main-service
+      - /home/deno/functions/main
+      - --port
+      - "9000"
+    networks:
+      - auriel-network
+    depends_on:
+      - kong
+      - auth
+
+  # =================================================================
+  # AI/ML INFRASTRUCTURE
+  # =================================================================
+
+  minio:
+    image: minio/minio:latest
+    container_name: auriel-minio
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+      MINIO_DEFAULT_BUCKETS: "directus,supabase,models,artifacts,datasets,videos"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - auriel-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      <<: *http-healthcheck
+
+  # =================================================================
+  # CORE APPLICATION SERVICES
+  # =================================================================
+
+  ai-orchestration:
+    build:
+      context: ../../
+      dockerfile: config/docker/dockerfiles/Dockerfile.ai
+    container_name: auriel-ai-orchestration
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      <<: *common-variables
+      FLASK_ENV: ${FLASK_ENV:-production}
+      DIRECTUS_URL: http://directus:8055
+      DIRECTUS_TOKEN: ${DIRECTUS_TOKEN}
+      MCP_SERVER_URL: http://mcp-server:8080
+      SUPABASE_URL: ${SUPABASE_INTERNAL_URL:-http://kong:8000}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      REDIS_AI_URL: redis://redis-master:6379
+      REDIS_VIDEO_URL: redis://redis-video:6379
+      AI_SYSTEMS_COUNT: ${AI_SYSTEMS_COUNT:-52}
+      MAX_CONCURRENT_AI_JOBS: ${MAX_CONCURRENT_AI_JOBS:-8}
+    volumes:
+      - app_data:/app/data
+      - app_logs:/app/logs
+      - ../../config:/app/config:ro
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      redis-master:
+        condition: service_healthy
+      directus:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8001/health"]
+      <<: *http-healthcheck
+
+  mcp-server:
+    build:
+      context: ../../
+      dockerfile: config/docker/dockerfiles/Dockerfile.mcp
+    container_name: auriel-mcp-server
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *common-variables
+      DIRECTUS_URL: http://directus:8055
+      AI_ORCHESTRATOR_URL: http://ai-orchestration:8001
+      SUPABASE_URL: ${SUPABASE_INTERNAL_URL:-http://kong:8000}
+      SUPABASE_SERVICE_KEY: ${SUPABASE_SERVICE_ROLE_KEY}
+    volumes:
+      - mcp_data:/app/mcp-server
+      - ../../config:/app/config:ro
+    networks:
+      - auriel-network
+    depends_on:
+      pgbouncer:
+        condition: service_healthy
+      ai-orchestration:
+        condition: service_healthy
+
+  # =================================================================
+  # WEBSOCKET & REAL-TIME SERVICES
+  # =================================================================
+
+  websocket-server:
+    build:
+      context: ../../
+      dockerfile: config/docker/dockerfiles/Dockerfile.websocket
+    container_name: auriel-websocket
+    restart: unless-stopped
+    ports:
+      - "${WS_PORT:-8090}:8080"
+    environment:
+      <<: *common-variables
+      WS_PORT: 8080
+      REDIS_SESSION_URL: redis://redis-session:6379
+      JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGIN: ${PUBLIC_URL:-http://localhost:3000}
+    networks:
+      - auriel-network
+    depends_on:
+      - redis-session
+
+# =================================================================
+# NETWORKS & VOLUMES
+# =================================================================
+
+networks:
+  auriel-network:
+    driver: bridge
+    driver_opts:
+      com.docker.network.driver.mtu: 1500
+
+volumes:
+  # Database volumes
+  postgres_data:
+    name: auriel-postgres-data
+  redis_master_data:
+    name: auriel-redis-master-data
+  redis_video_data:
+    name: auriel-redis-video-data
+  redis_session_data:
+    name: auriel-redis-session-data
+  sentinel_data:
+    name: auriel-sentinel-data
+
+  # Application volumes
+  app_data:
+    name: auriel-app-data
+  app_logs:
+    name: auriel-app-logs
+  mcp_data:
+    name: auriel-mcp-data
+
+  # Service volumes
+  directus_uploads:
+    name: auriel-directus-uploads
+  minio_data:
+    name: auriel-minio-data
+  edge_runtime_cache:
+    name: auriel-edge-runtime-cache

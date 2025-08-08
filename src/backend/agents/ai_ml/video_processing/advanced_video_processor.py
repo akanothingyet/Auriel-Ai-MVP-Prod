@@ -1,0 +1,915 @@
+"""
+Advanced Video Processing Suite - Professional-grade video manipulation
+=======================================================================
+
+Comprehensive video processing capabilities using FFmpeg-python for:
+- Professional video editing operations
+- Advanced codec support and format conversion
+- Automated scene detection and segmentation
+- Streaming optimization for multiple platforms
+- GPU acceleration and performance optimization
+
+Features:
+- Complete FFmpeg-python integration
+- Professional video editing toolkit
+- Multi-format codec support (H.264, H.265, AV1, VP9, etc.)
+- Advanced filtering and effects pipeline
+- Real-time streaming optimization
+- GPU-accelerated processing
+- Batch processing capabilities
+- Quality preservation and optimization
+"""
+
+import asyncio
+import logging
+import tempfile
+import time
+from dataclasses import dataclass, field
+from enum import Enum
+from pathlib import Path
+from typing import Dict, List, Optional, Any, Union, Tuple, Generator
+import json
+import numpy as np
+
+# Video processing libraries
+import ffmpeg
+import cv2
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+import multiprocessing
+
+logger = logging.getLogger(__name__)
+
+
+class VideoCodec(Enum):
+    """Supported video codecs."""
+    H264 = "libx264"
+    H265 = "libx265" 
+    AV1 = "libaom-av1"
+    VP9 = "libvpx-vp9"
+    VP8 = "libvpx"
+    MPEG4 = "mpeg4"
+    PRORES = "prores_ks"
+    DNxHD = "dnxhd"
+    
+    
+class AudioCodec(Enum):
+    """Supported audio codecs."""
+    AAC = "aac"
+    MP3 = "mp3"
+    OPUS = "libopus"
+    VORBIS = "libvorbis"
+    FLAC = "flac"
+    AC3 = "ac3"
+    
+
+class VideoContainer(Enum):
+    """Supported video containers."""
+    MP4 = "mp4"
+    MKV = "mkv"
+    AVI = "avi"
+    MOV = "mov"
+    WEBM = "webm"
+    OGV = "ogv"
+    M4V = "m4v"
+    
+
+class StreamingPlatform(Enum):
+    """Streaming platform optimization presets."""
+    YOUTUBE = "youtube"
+    TIKTOK = "tiktok"
+    INSTAGRAM = "instagram"
+    TWITTER = "twitter"
+    TWITCH = "twitch"
+    FACEBOOK = "facebook"
+    GENERIC = "generic"
+
+
+class QualityPreset(Enum):
+    """Video quality presets."""
+    ULTRA_LOW = "ultralow"
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
+    ULTRA_HIGH = "ultrahigh"
+    LOSSLESS = "lossless"
+
+
+@dataclass
+class VideoProcessingOptions:
+    """Comprehensive video processing options."""
+    # Video settings
+    video_codec: VideoCodec = VideoCodec.H264
+    audio_codec: AudioCodec = AudioCodec.AAC
+    container: VideoContainer = VideoContainer.MP4
+    
+    # Quality settings
+    quality_preset: QualityPreset = QualityPreset.HIGH
+    crf: Optional[int] = None  # Constant Rate Factor (0-51)
+    bitrate: Optional[str] = None  # e.g., "5M", "1500k"
+    max_bitrate: Optional[str] = None
+    audio_bitrate: str = "128k"
+    
+    # Resolution and frame rate
+    resolution: Optional[Tuple[int, int]] = None
+    fps: Optional[float] = None
+    maintain_aspect_ratio: bool = True
+    
+    # Performance settings
+    preset: str = "medium"  # ultrafast, superfast, veryfast, faster, fast, medium, slow, slower, veryslow
+    threads: Optional[int] = None
+    use_gpu: bool = True
+    
+    # Platform optimization
+    platform_preset: Optional[StreamingPlatform] = None
+    
+    # Advanced options
+    two_pass: bool = False
+    additional_filters: List[str] = field(default_factory=list)
+    custom_flags: Dict[str, str] = field(default_factory=dict)
+    
+
+@dataclass 
+class EditingOperation:
+    """Video editing operation definition."""
+    operation_type: str  # cut, trim, concat, overlay, filter, etc.
+    parameters: Dict[str, Any]
+    timestamp: Optional[float] = None
+    duration: Optional[float] = None
+    
+
+@dataclass
+class ProcessingResult:
+    """Video processing operation result."""
+    success: bool
+    output_path: Optional[str] = None
+    processing_time: float = 0.0
+    original_size: Optional[int] = None
+    compressed_size: Optional[int] = None
+    compression_ratio: Optional[float] = None
+    quality_metrics: Dict[str, float] = field(default_factory=dict)
+    error_message: Optional[str] = None
+    metadata: Dict[str, Any] = field(default_factory=dict)
+
+
+class AdvancedVideoProcessor:
+    """Professional-grade video processor with comprehensive FFmpeg integration."""
+    
+    def __init__(self, working_directory: Optional[str] = None, max_workers: int = None):
+        """Initialize the advanced video processor."""
+        self.working_dir = Path(working_directory) if working_directory else Path.cwd() / "auriel_video_processing"
+        self.working_dir.mkdir(parents=True, exist_ok=True)
+        
+        # Threading configuration
+        self.max_workers = max_workers or min(multiprocessing.cpu_count(), 8)
+        self.thread_pool = ThreadPoolExecutor(max_workers=self.max_workers)
+        
+        # GPU detection
+        self.gpu_available = self._detect_gpu_support()
+        
+        # Platform optimization presets
+        self.platform_presets = self._initialize_platform_presets()
+        
+        logger.info(f"Advanced Video Processor initialized")
+        logger.info(f"Working directory: {self.working_dir}")
+        logger.info(f"GPU acceleration: {'Available' if self.gpu_available else 'Not available'}")
+        logger.info(f"Max workers: {self.max_workers}")
+        
+    def _detect_gpu_support(self) -> bool:
+        """Detect GPU acceleration support with comprehensive hardware detection."""
+        try:
+            import subprocess
+            
+            # Check for NVIDIA GPU support
+            try:
+                result = subprocess.run(['nvidia-smi'], capture_output=True, text=True, timeout=5)
+                if result.returncode == 0:
+                    logger.info("✅ NVIDIA GPU detected for hardware acceleration")
+                    self.gpu_type = "nvidia"
+                    return True
+            except (subprocess.TimeoutExpired, FileNotFoundError):
+                pass
+            
+            # Check for AMD GPU support (VAAPI)
+            try:
+                result = subprocess.run(['vainfo'], capture_output=True, text=True, timeout=5)
+                if result.returncode == 0 and 'VAProfile' in result.stdout:
+                    logger.info("✅ AMD/Intel GPU detected for VAAPI acceleration")
+                    self.gpu_type = "vaapi"
+                    return True
+            except (subprocess.TimeoutExpired, FileNotFoundError):
+                pass
+                
+            # Check for Intel Quick Sync support
+            try:
+                result = subprocess.run(['ffmpeg', '-hwaccels'], capture_output=True, text=True, timeout=5)
+                if result.returncode == 0 and ('qsv' in result.stdout or 'vaapi' in result.stdout):
+                    logger.info("✅ Intel Quick Sync detected for hardware acceleration")
+                    self.gpu_type = "qsv"
+                    return True
+            except (subprocess.TimeoutExpired, FileNotFoundError):
+                pass
+                
+            # Fallback test with FFmpeg
+            probe = ffmpeg.probe("color=size=64x64:duration=1", f="lavfi")
+            logger.info("⚠️ GPU support uncertain, using CPU fallback")
+            self.gpu_type = "cpu"
+            return False
+            
+        except Exception as e:
+            logger.warning(f"GPU detection failed: {e}, using CPU processing")
+            self.gpu_type = "cpu"
+            return False
+            
+    def _initialize_platform_presets(self) -> Dict[StreamingPlatform, VideoProcessingOptions]:
+        """Initialize optimized platform-specific presets for <5 minute processing."""
+        presets = {
+            StreamingPlatform.YOUTUBE: VideoProcessingOptions(
+                video_codec=VideoCodec.H264,
+                audio_codec=AudioCodec.AAC,
+                container=VideoContainer.MP4,
+                quality_preset=QualityPreset.HIGH,
+                crf=20,  # Slightly higher for speed vs quality balance
+                bitrate="6M",  # Optimized for faster encoding
+                max_bitrate="10M",
+                audio_bitrate="192k",
+                fps=30,
+                preset="faster",  # Faster preset for speed
+                use_gpu=True,
+                additional_filters=["scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2"],
+                custom_flags={"movflags": "+faststart", "profile:v": "main", "level": "4.0"}
+            ),
+            StreamingPlatform.TIKTOK: VideoProcessingOptions(
+                video_codec=VideoCodec.H264,
+                audio_codec=AudioCodec.AAC,
+                container=VideoContainer.MP4,
+                quality_preset=QualityPreset.MEDIUM,
+                crf=24,  # Optimized for mobile viewing
+                bitrate="4M",  # Increased for better quality
+                max_bitrate="6M",
+                audio_bitrate="128k",
+                resolution=(1080, 1920),  # 9:16 vertical
+                fps=30,
+                preset="veryfast",  # Fastest for TikTok speed requirements
+                use_gpu=True,
+                additional_filters=["scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black"],
+                custom_flags={"movflags": "+faststart", "profile:v": "baseline", "pix_fmt": "yuv420p"}
+            ),
+            StreamingPlatform.INSTAGRAM: VideoProcessingOptions(
+                video_codec=VideoCodec.H264,
+                audio_codec=AudioCodec.AAC,
+                container=VideoContainer.MP4,
+                quality_preset=QualityPreset.MEDIUM,
+                crf=23,
+                bitrate="4M",  # Increased for Instagram's higher standards
+                max_bitrate="7M",
+                audio_bitrate="128k",
+                resolution=(1080, 1080),  # 1:1 square
+                fps=30,
+                preset="fast",
+                use_gpu=True,
+                additional_filters=["scale=1080:1080:force_original_aspect_ratio=decrease,pad=1080:1080:(ow-iw)/2:(oh-ih)/2:black"],
+                custom_flags={"movflags": "+faststart", "profile:v": "main"}
+            ),
+            StreamingPlatform.TWITTER: VideoProcessingOptions(
+                video_codec=VideoCodec.H264,
+                audio_codec=AudioCodec.AAC,
+                container=VideoContainer.MP4,
+                quality_preset=QualityPreset.MEDIUM,
+                crf=25,  # Twitter compression optimization
+                bitrate="2.5M",
+                max_bitrate="5M",
+                audio_bitrate="128k",
+                resolution=(1280, 720),  # Twitter optimal resolution
+                fps=30,
+                preset="veryfast",
+                use_gpu=True,
+                custom_flags={"movflags": "+faststart", "profile:v": "baseline"}
+            ),
+            StreamingPlatform.FACEBOOK: VideoProcessingOptions(
+                video_codec=VideoCodec.H264,
+                audio_codec=AudioCodec.AAC,
+                container=VideoContainer.MP4,
+                quality_preset=QualityPreset.MEDIUM,
+                crf=23,
+                bitrate="4M",
+                max_bitrate="8M",
+                audio_bitrate="192k",
+                resolution=(1920, 1080),
+                fps=30,
+                preset="fast",
+                use_gpu=True,
+                custom_flags={"movflags": "+faststart", "profile:v": "main"}
+            ),
+            StreamingPlatform.TWITCH: VideoProcessingOptions(
+                video_codec=VideoCodec.H264,
+                audio_codec=AudioCodec.AAC,
+                container=VideoContainer.MP4,
+                quality_preset=QualityPreset.HIGH,
+                crf=21,
+                bitrate="6M",
+                max_bitrate="9M",
+                audio_bitrate="192k",
+                resolution=(1920, 1080),
+                fps=60,  # Higher FPS for gaming content
+                preset="fast",
+                use_gpu=True,
+                custom_flags={"movflags": "+faststart", "profile:v": "high", "keyint": "120"}
+            )
+        }
+        return presets
+        
+    async def process_video(self, input_path: str, output_path: str, 
+                          options: VideoProcessingOptions) -> ProcessingResult:
+        """
+        Process video with specified options.
+        
+        Args:
+            input_path: Path to input video
+            output_path: Path for output video
+            options: Processing options
+            
+        Returns:
+            ProcessingResult with operation details
+        """
+        start_time = time.time()
+        input_path = Path(input_path)
+        output_path = Path(output_path)
+        
+        if not input_path.exists():
+            return ProcessingResult(
+                success=False,
+                error_message=f"Input file not found: {input_path}"
+            )
+            
+        try:
+            # Get input video information
+            input_info = self.get_video_info(str(input_path))
+            original_size = input_path.stat().st_size
+            
+            # Build FFmpeg stream
+            input_stream = ffmpeg.input(str(input_path))
+            
+            # Apply video filters
+            video_stream = self._apply_video_processing(input_stream.video, options)
+            audio_stream = self._apply_audio_processing(input_stream.audio, options)
+            
+            # Create output stream
+            output_args = self._build_output_args(options)
+            
+            out = ffmpeg.output(
+                video_stream,
+                audio_stream,
+                str(output_path),
+                **output_args
+            )
+            
+            # Run FFmpeg processing
+            if options.two_pass:
+                await self._run_two_pass_encoding(out, options)
+            else:
+                await self._run_single_pass_encoding(out)
+                
+            # Calculate results
+            processing_time = time.time() - start_time
+            compressed_size = output_path.stat().st_size if output_path.exists() else 0
+            compression_ratio = original_size / compressed_size if compressed_size > 0 else 0
+            
+            # Get output video information
+            output_info = self.get_video_info(str(output_path)) if output_path.exists() else {}
+            
+            return ProcessingResult(
+                success=True,
+                output_path=str(output_path),
+                processing_time=processing_time,
+                original_size=original_size,
+                compressed_size=compressed_size,
+                compression_ratio=compression_ratio,
+                metadata={
+                    'input_info': input_info,
+                    'output_info': output_info,
+                    'options_used': options.__dict__
+                }
+            )
+            
+        except Exception as e:
+            logger.error(f"Video processing failed: {e}")
+            return ProcessingResult(
+                success=False,
+                error_message=str(e),
+                processing_time=time.time() - start_time
+            )
+            
+    def _apply_video_processing(self, video_stream, options: VideoProcessingOptions):
+        """Apply video processing filters and settings."""
+        # Resolution scaling
+        if options.resolution:
+            if options.maintain_aspect_ratio:
+                video_stream = ffmpeg.filter(
+                    video_stream, 'scale', 
+                    options.resolution[0], options.resolution[1],
+                    force_original_aspect_ratio='decrease'
+                )
+                video_stream = ffmpeg.filter(
+                    video_stream, 'pad',
+                    options.resolution[0], options.resolution[1], 
+                    '(ow-iw)/2', '(oh-ih)/2'
+                )
+            else:
+                video_stream = ffmpeg.filter(
+                    video_stream, 'scale',
+                    options.resolution[0], options.resolution[1]
+                )
+                
+        # Frame rate adjustment
+        if options.fps:
+            video_stream = ffmpeg.filter(video_stream, 'fps', fps=options.fps)
+            
+        # Apply additional filters
+        for filter_spec in options.additional_filters:
+            filter_parts = filter_spec.split('=', 1)
+            if len(filter_parts) == 2:
+                filter_name, filter_args = filter_parts
+                video_stream = ffmpeg.filter(video_stream, filter_name, **dict([filter_args.split('=')]))
+            else:
+                video_stream = ffmpeg.filter(video_stream, filter_spec)
+                
+        return video_stream
+        
+    def _apply_audio_processing(self, audio_stream, options: VideoProcessingOptions):
+        """Apply audio processing settings."""
+        # Audio codec and bitrate are handled in output args
+        return audio_stream
+        
+    def _build_output_args(self, options: VideoProcessingOptions) -> Dict[str, Any]:
+        """Build FFmpeg output arguments."""
+        args = {}
+        
+        # Video codec
+        args['vcodec'] = options.video_codec.value
+        
+        # Quality settings
+        if options.crf is not None:
+            args['crf'] = options.crf
+        if options.bitrate:
+            args['video_bitrate'] = options.bitrate
+        if options.max_bitrate:
+            args['maxrate'] = options.max_bitrate
+            args['bufsize'] = options.max_bitrate
+            
+        # Audio settings
+        args['acodec'] = options.audio_codec.value
+        args['audio_bitrate'] = options.audio_bitrate
+        
+        # Performance settings
+        args['preset'] = options.preset
+        if options.threads:
+            args['threads'] = options.threads
+            
+        # GPU acceleration with hardware-specific optimization
+        if options.use_gpu and self.gpu_available:
+            if self.gpu_type == "nvidia":
+                if options.video_codec == VideoCodec.H264:
+                    args['vcodec'] = 'h264_nvenc'
+                    args['gpu'] = '0'  # Use first GPU
+                    args['rc'] = 'vbr'  # Variable bitrate for quality
+                    args['preset'] = 'p4'  # Medium preset for NVENC
+                elif options.video_codec == VideoCodec.H265:
+                    args['vcodec'] = 'hevc_nvenc'
+                    args['gpu'] = '0'
+                    args['rc'] = 'vbr'
+                    args['preset'] = 'p4'
+            elif self.gpu_type == "vaapi":
+                if options.video_codec == VideoCodec.H264:
+                    args['vcodec'] = 'h264_vaapi'
+                    args['vaapi_device'] = '/dev/dri/renderD128'
+                elif options.video_codec == VideoCodec.H265:
+                    args['vcodec'] = 'hevc_vaapi'
+                    args['vaapi_device'] = '/dev/dri/renderD128'
+            elif self.gpu_type == "qsv":
+                if options.video_codec == VideoCodec.H264:
+                    args['vcodec'] = 'h264_qsv'
+                elif options.video_codec == VideoCodec.H265:
+                    args['vcodec'] = 'hevc_qsv'
+                
+        # Container format
+        args['f'] = options.container.value
+        
+        # Custom flags
+        args.update(options.custom_flags)
+        
+        # Overwrite output
+        args['y'] = None
+        
+        return args
+        
+    async def _run_single_pass_encoding(self, output_stream):
+        """Run single-pass FFmpeg encoding."""
+        try:
+            ffmpeg.run(output_stream, capture_stdout=True, capture_stderr=True)
+        except ffmpeg.Error as e:
+            logger.error(f"FFmpeg encoding failed: {e.stderr.decode()}")
+            raise
+            
+    async def _run_two_pass_encoding(self, output_stream, options: VideoProcessingOptions):
+        """Run two-pass FFmpeg encoding for better quality."""
+        # First pass
+        pass1_args = {'pass': 1, 'f': 'null'}
+        pass1_stream = ffmpeg.output(output_stream, '/dev/null', **pass1_args)
+        
+        try:
+            ffmpeg.run(pass1_stream, capture_stdout=True, capture_stderr=True)
+        except ffmpeg.Error as e:
+            logger.error(f"FFmpeg first pass failed: {e.stderr.decode()}")
+            raise
+            
+        # Second pass
+        pass2_args = {'pass': 2}
+        pass2_stream = ffmpeg.output(output_stream, **pass2_args)
+        
+        try:
+            ffmpeg.run(pass2_stream, capture_stdout=True, capture_stderr=True)
+        except ffmpeg.Error as e:
+            logger.error(f"FFmpeg second pass failed: {e.stderr.decode()}")
+            raise
+            
+    def optimize_for_platform(self, input_path: str, output_path: str,
+                            platform: StreamingPlatform) -> ProcessingResult:
+        """
+        Optimize video for specific streaming platform.
+        
+        Args:
+            input_path: Path to input video
+            output_path: Path for optimized output
+            platform: Target streaming platform
+            
+        Returns:
+            ProcessingResult with optimization details
+        """
+        if platform not in self.platform_presets:
+            return ProcessingResult(
+                success=False,
+                error_message=f"Unsupported platform: {platform}"
+            )
+            
+        options = self.platform_presets[platform]
+        return asyncio.create_task(self.process_video(input_path, output_path, options))
+        
+    def extract_segment(self, input_path: str, output_path: str,
+                       start_time: float, duration: float,
+                       options: Optional[VideoProcessingOptions] = None) -> ProcessingResult:
+        """
+        Extract a segment from video.
+        
+        Args:
+            input_path: Path to input video
+            output_path: Path for extracted segment
+            start_time: Start time in seconds
+            duration: Duration in seconds
+            options: Processing options (optional)
+            
+        Returns:
+            ProcessingResult with extraction details
+        """
+        start_processing_time = time.time()
+        
+        try:
+            input_stream = ffmpeg.input(str(input_path), ss=start_time, t=duration)
+            
+            if options:
+                video_stream = self._apply_video_processing(input_stream.video, options)
+                audio_stream = self._apply_audio_processing(input_stream.audio, options)
+                output_args = self._build_output_args(options)
+            else:
+                video_stream = input_stream.video
+                audio_stream = input_stream.audio
+                output_args = {'c': 'copy'}  # Copy without re-encoding for speed
+                
+            out = ffmpeg.output(video_stream, audio_stream, str(output_path), **output_args)
+            ffmpeg.run(out, capture_stdout=True, capture_stderr=True)
+            
+            return ProcessingResult(
+                success=True,
+                output_path=str(output_path),
+                processing_time=time.time() - start_processing_time,
+                metadata={
+                    'start_time': start_time,
+                    'duration': duration,
+                    'copy_mode': options is None
+                }
+            )
+            
+        except Exception as e:
+            return ProcessingResult(
+                success=False,
+                error_message=str(e),
+                processing_time=time.time() - start_processing_time
+            )
+            
+    def concatenate_videos(self, video_paths: List[str], output_path: str,
+                          options: Optional[VideoProcessingOptions] = None) -> ProcessingResult:
+        """
+        Concatenate multiple videos into one.
+        
+        Args:
+            video_paths: List of input video paths
+            output_path: Path for concatenated output
+            options: Processing options (optional)
+            
+        Returns:
+            ProcessingResult with concatenation details
+        """
+        start_time = time.time()
+        
+        try:
+            # Create input streams
+            inputs = [ffmpeg.input(path) for path in video_paths]
+            
+            # Concatenate streams
+            if options:
+                # Re-encode with options
+                video_streams = [self._apply_video_processing(inp.video, options) for inp in inputs]
+                audio_streams = [self._apply_audio_processing(inp.audio, options) for inp in inputs]
+                
+                concat_video = ffmpeg.filter(video_streams, 'concat', n=len(video_streams), v=1, a=0)
+                concat_audio = ffmpeg.filter(audio_streams, 'concat', n=len(audio_streams), v=0, a=1)
+                
+                output_args = self._build_output_args(options)
+                out = ffmpeg.output(concat_video, concat_audio, str(output_path), **output_args)
+            else:
+                # Simple concatenation without re-encoding
+                concat_stream = ffmpeg.concat(*inputs, v=1, a=1)
+                out = ffmpeg.output(concat_stream, str(output_path), c='copy')
+                
+            ffmpeg.run(out, capture_stdout=True, capture_stderr=True)
+            
+            return ProcessingResult(
+                success=True,
+                output_path=str(output_path),
+                processing_time=time.time() - start_time,
+                metadata={
+                    'input_count': len(video_paths),
+                    'concatenation_mode': 'encode' if options else 'copy'
+                }
+            )
+            
+        except Exception as e:
+            return ProcessingResult(
+                success=False,
+                error_message=str(e),
+                processing_time=time.time() - start_time
+            )
+            
+    def apply_video_effects(self, input_path: str, output_path: str,
+                          effects: List[Dict[str, Any]],
+                          options: Optional[VideoProcessingOptions] = None) -> ProcessingResult:
+        """
+        Apply video effects and filters.
+        
+        Args:
+            input_path: Path to input video
+            output_path: Path for processed output
+            effects: List of effect specifications
+            options: Additional processing options
+            
+        Returns:
+            ProcessingResult with processing details
+        """
+        start_time = time.time()
+        
+        try:
+            input_stream = ffmpeg.input(str(input_path))
+            video_stream = input_stream.video
+            audio_stream = input_stream.audio
+            
+            # Apply effects in sequence
+            for effect in effects:
+                effect_type = effect.get('type')
+                effect_params = effect.get('params', {})
+                
+                if effect_type == 'blur':
+                    video_stream = ffmpeg.filter(video_stream, 'gblur', **effect_params)
+                elif effect_type == 'brightness':
+                    video_stream = ffmpeg.filter(video_stream, 'eq', brightness=effect_params.get('value', 0))
+                elif effect_type == 'contrast':
+                    video_stream = ffmpeg.filter(video_stream, 'eq', contrast=effect_params.get('value', 1))
+                elif effect_type == 'saturation':
+                    video_stream = ffmpeg.filter(video_stream, 'eq', saturation=effect_params.get('value', 1))
+                elif effect_type == 'fade_in':
+                    duration = effect_params.get('duration', 1.0)
+                    video_stream = ffmpeg.filter(video_stream, 'fade', t='in', d=duration)
+                elif effect_type == 'fade_out':
+                    duration = effect_params.get('duration', 1.0)
+                    start_time = effect_params.get('start_time', 0)
+                    video_stream = ffmpeg.filter(video_stream, 'fade', t='out', st=start_time, d=duration)
+                elif effect_type == 'crop':
+                    video_stream = ffmpeg.filter(video_stream, 'crop', **effect_params)
+                elif effect_type == 'rotate':
+                    angle = effect_params.get('angle', 0)
+                    video_stream = ffmpeg.filter(video_stream, 'rotate', angle * 3.14159 / 180)
+                elif effect_type == 'scale':
+                    video_stream = ffmpeg.filter(video_stream, 'scale', **effect_params)
+                    
+            # Apply processing options if provided
+            if options:
+                video_stream = self._apply_video_processing(video_stream, options)
+                audio_stream = self._apply_audio_processing(audio_stream, options)
+                output_args = self._build_output_args(options)
+            else:
+                output_args = {}
+                
+            out = ffmpeg.output(video_stream, audio_stream, str(output_path), **output_args)
+            ffmpeg.run(out, capture_stdout=True, capture_stderr=True)
+            
+            return ProcessingResult(
+                success=True,
+                output_path=str(output_path),
+                processing_time=time.time() - start_time,
+                metadata={
+                    'effects_applied': len(effects),
+                    'effects_list': [e.get('type') for e in effects]
+                }
+            )
+            
+        except Exception as e:
+            return ProcessingResult(
+                success=False,
+                error_message=str(e),
+                processing_time=time.time() - start_time
+            )
+            
+    def get_video_info(self, video_path: str) -> Dict[str, Any]:
+        """
+        Get comprehensive video information.
+        
+        Args:
+            video_path: Path to video file
+            
+        Returns:
+            Dictionary with video information
+        """
+        try:
+            probe = ffmpeg.probe(video_path)
+            
+            # Extract video stream info
+            video_stream = next((stream for stream in probe['streams'] 
+                               if stream['codec_type'] == 'video'), None)
+            
+            # Extract audio stream info  
+            audio_stream = next((stream for stream in probe['streams']
+                               if stream['codec_type'] == 'audio'), None)
+            
+            info = {
+                'format': probe['format'],
+                'duration': float(probe['format']['duration']),
+                'size': int(probe['format']['size']),
+                'bitrate': int(probe['format']['bit_rate'])
+            }
+            
+            if video_stream:
+                info['video'] = {
+                    'codec': video_stream.get('codec_name'),
+                    'width': int(video_stream.get('width', 0)),
+                    'height': int(video_stream.get('height', 0)),
+                    'fps': eval(video_stream.get('r_frame_rate', '0/1')),
+                    'bitrate': int(video_stream.get('bit_rate', 0)) if video_stream.get('bit_rate') else None
+                }
+                
+            if audio_stream:
+                info['audio'] = {
+                    'codec': audio_stream.get('codec_name'),
+                    'sample_rate': int(audio_stream.get('sample_rate', 0)),
+                    'channels': int(audio_stream.get('channels', 0)),
+                    'bitrate': int(audio_stream.get('bit_rate', 0)) if audio_stream.get('bit_rate') else None
+                }
+                
+            return info
+            
+        except Exception as e:
+            logger.error(f"Failed to get video info: {e}")
+            return {}
+            
+    def detect_scenes(self, video_path: str, threshold: float = 0.3) -> List[Dict[str, Any]]:
+        """
+        Detect scene changes in video.
+        
+        Args:
+            video_path: Path to video file
+            threshold: Scene change detection threshold
+            
+        Returns:
+            List of scene boundaries with timestamps
+        """
+        try:
+            # Use FFmpeg's scene detection filter
+            scene_output = self.working_dir / f"scenes_{int(time.time())}.txt"
+            
+            input_stream = ffmpeg.input(video_path)
+            out = ffmpeg.output(
+                input_stream,
+                '/dev/null',
+                vf=f'select=gt(scene\\,{threshold}),metadata=print:file={scene_output}',
+                f='null'
+            )
+            
+            ffmpeg.run(out, capture_stdout=True, capture_stderr=True)
+            
+            # Parse scene detection output
+            scenes = []
+            if scene_output.exists():
+                with open(scene_output, 'r') as f:
+                    for line in f:
+                        if 'lavfi.scene_score' in line:
+                            # Extract timestamp and score
+                            parts = line.split()
+                            timestamp = None
+                            score = None
+                            
+                            for part in parts:
+                                if part.startswith('pts_time:'):
+                                    timestamp = float(part.split(':')[1])
+                                elif 'lavfi.scene_score' in part:
+                                    score = float(part.split('=')[1])
+                                    
+                            if timestamp is not None and score is not None:
+                                scenes.append({
+                                    'timestamp': timestamp,
+                                    'score': score,
+                                    'type': 'scene_change'
+                                })
+                                
+                # Clean up temporary file
+                scene_output.unlink()
+                
+            return scenes
+            
+        except Exception as e:
+            logger.error(f"Scene detection failed: {e}")
+            return []
+            
+    async def batch_process(self, operations: List[Dict[str, Any]]) -> List[ProcessingResult]:
+        """
+        Process multiple video operations in parallel.
+        
+        Args:
+            operations: List of operation specifications
+            
+        Returns:
+            List of ProcessingResults
+        """
+        async def process_operation(op):
+            op_type = op.get('type')
+            
+            if op_type == 'convert':
+                return await self.process_video(
+                    op['input_path'],
+                    op['output_path'],
+                    op.get('options', VideoProcessingOptions())
+                )
+            elif op_type == 'extract':
+                return self.extract_segment(
+                    op['input_path'],
+                    op['output_path'],
+                    op['start_time'],
+                    op['duration'],
+                    op.get('options')
+                )
+            elif op_type == 'concatenate':
+                return self.concatenate_videos(
+                    op['video_paths'],
+                    op['output_path'],
+                    op.get('options')
+                )
+            elif op_type == 'effects':
+                return self.apply_video_effects(
+                    op['input_path'],
+                    op['output_path'], 
+                    op['effects'],
+                    op.get('options')
+                )
+            else:
+                return ProcessingResult(
+                    success=False,
+                    error_message=f"Unknown operation type: {op_type}"
+                )
+                
+        # Run operations in parallel
+        tasks = [process_operation(op) for op in operations]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        
+        # Handle exceptions
+        processed_results = []
+        for result in results:
+            if isinstance(result, Exception):
+                processed_results.append(ProcessingResult(
+                    success=False,
+                    error_message=str(result)
+                ))
+            else:
+                processed_results.append(result)
+                
+        return processed_results
+        
+    def __del__(self):
+        """Cleanup resources."""
+        if hasattr(self, 'thread_pool'):
+            self.thread_pool.shutdown(wait=False)

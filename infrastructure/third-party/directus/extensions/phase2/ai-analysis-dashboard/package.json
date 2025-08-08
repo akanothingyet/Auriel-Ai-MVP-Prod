@@ -1,0 +1,22 @@
+{
+  "name": "auriel-ai-analysis-dashboard",
+  "version": "1.0.0",
+  "description": "AI Analysis Dashboard module for Auriel AI - monitors all 52 intelligence systems",
+  "keywords": [
+    "directus",
+    "extension",
+    "module",
+    "dashboard",
+    "ai",
+    "analytics"
+  ],
+  "type": "module",
+  "directus:extension": {
+    "type": "module",
+    "path": "index.js",
+    "source": "src/index.js",
+    "host": "^10.0.0"
+  },
+  "author": "Auriel AI Team",
+  "license": "MIT"
+}

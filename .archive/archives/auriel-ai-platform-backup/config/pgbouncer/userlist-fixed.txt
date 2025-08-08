@@ -1,0 +1,8 @@
+# PgBouncer User List for Auriel AI
+# Format: "username" "password"
+
+"postgres" "md5aa64e6d2e12d89d916f7af76ad96763ce"
+"supabase_admin" "md5aa64e6d2e12d89d916f7af76ad96763ce"
+"supabase_auth_admin" "md5aa64e6d2e12d89d916f7af76ad96763ce"
+"supabase_storage_admin" "md5aa64e6d2e12d89d916f7af76ad96763ce"
+"hudsonmolthan" "md5aa64e6d2e12d89d916f7af76ad96763ce"

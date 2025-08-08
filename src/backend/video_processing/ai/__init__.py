@@ -1,0 +1,1 @@
+"""AI-powered video analysis module"""

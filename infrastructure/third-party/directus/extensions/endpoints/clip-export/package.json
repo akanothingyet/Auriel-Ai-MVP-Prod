@@ -1,0 +1,16 @@
+{
+  "name": "directus-extension-clip-export",
+  "version": "1.0.0",
+  "keywords": [
+    "directus",
+    "directus-extension",
+    "directus-endpoint"
+  ],
+  "directus:extension": {
+    "type": "endpoint",
+    "path": "index.js",
+    "source": "index.js",
+    "host": "^10.0.0"
+  },
+  "description": "Clip export functionality with multiple format support"
+}
