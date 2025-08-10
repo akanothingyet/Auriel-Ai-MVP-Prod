@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(dir:*)",
+      "Bash(python:*)",
+      "Bash(taskkill:*)",
+      "Bash(start /B python:*)",
+      "Bash(curl:*)",
+      "Bash(powershell:*)",
+      "Bash(pip uninstall:*)",
+      "Bash(pip show:*)",
+      "Bash(pip install:*)",
+      "Bash(timeout:*)",
+      "Bash(grep:*)",
+      "Bash($env:PYTHONIOENCODING = \"utf-8\")",
+      "Bash(pkill:*)",
+      "Bash(cmd /c:*)",
+      "Bash(wmic process:*)",
+      "Bash(cat:*)",
+      "Bash(tasklist:*)",
+      "Bash(start http://localhost:7777/test_clips.html)",
+      "Bash(start \"C:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\test_clips.html\")",
+      "Bash(start http://localhost:7777/clips)",
+      "Bash(del update_orchestrate_prompts.py)",
+      "Bash(rm:*)"
+    ],
+    "deny": []
+  }
+}

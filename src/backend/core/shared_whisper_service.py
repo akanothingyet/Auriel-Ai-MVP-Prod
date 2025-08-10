@@ -140,6 +140,10 @@ class SharedWhisperService:
             logger.error(f"❌ Transcription failed: {e}")
             return None
             
+    def transcribe_file(self, audio_path, **kwargs) -> Optional[Dict[str, Any]]:
+        """Transcribe audio file using the shared Whisper model (alias for transcribe method)"""
+        return self.transcribe(audio_path, **kwargs)
+            
     def transcribe_from_array(self, audio_array, sample_rate: int = 16000, **kwargs) -> Optional[Dict[str, Any]]:
         """Transcribe audio from numpy array"""
         if not self.is_loaded:

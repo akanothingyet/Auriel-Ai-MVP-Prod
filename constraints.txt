@@ -1,0 +1,12 @@
+# Auriel AI Package Constraints
+# This file prevents installation of conflicting packages
+
+# CRITICAL: Prevent 'ffmpeg' package installation
+# The 'ffmpeg' package conflicts with 'ffmpeg-python' and causes import errors
+# We use 'ffmpeg-python' for all FFmpeg functionality
+ffmpeg==0.0.0  # This prevents installation of the conflicting 'ffmpeg' package
+
+# Ensure we use the correct ffmpeg-python package
+ffmpeg-python>=0.2.0
+
+# Other potential conflict resolutions can be added here as needed

@@ -31,8 +31,28 @@ from typing import Dict, List, Optional, Any, Union, Tuple, Generator
 import json
 import numpy as np
 
-# Video processing libraries
-import ffmpeg
+# Video processing libraries - CRITICAL: Use ffmpeg-python, NOT ffmpeg package
+try:
+    import ffmpeg  # This MUST be ffmpeg-python package, not the conflicting 'ffmpeg' package
+    
+    # Validate that we have the correct ffmpeg-python package
+    if not hasattr(ffmpeg, 'input') or not hasattr(ffmpeg, 'output'):
+        raise ImportError(
+            "CRITICAL: Wrong ffmpeg package detected. "
+            "You have the 'ffmpeg' package instead of 'ffmpeg-python'. "
+            "Fix: pip uninstall ffmpeg && pip install ffmpeg-python>=0.2.0"
+        )
+    
+except ImportError as e:
+    # Logger not defined yet, use print for now
+    error_msg = (
+        "CRITICAL: ffmpeg-python library not found or incorrect package installed. "
+        "Common issue: The 'ffmpeg' package conflicts with 'ffmpeg-python'. "
+        "Solution: pip uninstall ffmpeg && pip install ffmpeg-python>=0.2.0"
+    )
+    print(error_msg)
+    print(f"Import error details: {e}")
+    raise ImportError(error_msg) from e
 import cv2
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 import multiprocessing
@@ -426,12 +446,58 @@ class AdvancedVideoProcessor:
             
         # Apply additional filters
         for filter_spec in options.additional_filters:
-            filter_parts = filter_spec.split('=', 1)
-            if len(filter_parts) == 2:
-                filter_name, filter_args = filter_parts
-                video_stream = ffmpeg.filter(video_stream, filter_name, **dict([filter_args.split('=')]))
-            else:
-                video_stream = ffmpeg.filter(video_stream, filter_spec)
+            try:
+                if filter_spec.startswith('ass='):
+                    # Handle ASS subtitle filter specially
+                    ass_file = filter_spec.replace('ass=', '')
+                    video_stream = ffmpeg.filter(video_stream, 'ass', ass_file)
+                elif '=' in filter_spec:
+                    # Handle filters with parameters
+                    if ':' in filter_spec:
+                        # Complex filter format like "scale=1080:1920:force_original_aspect_ratio=decrease"
+                        filter_name = filter_spec.split('=')[0]
+                        filter_args = filter_spec.split('=', 1)[1]
+                        if filter_name == 'scale':
+                            # Parse scale arguments specially
+                            args = filter_args.split(':')
+                            if len(args) >= 2:
+                                width, height = args[0], args[1]
+                                extra_args = {}
+                                if len(args) > 2:
+                                    for arg in args[2:]:
+                                        if '=' in arg:
+                                            k, v = arg.split('=', 1)
+                                            extra_args[k] = v
+                                video_stream = ffmpeg.filter(video_stream, 'scale', width, height, **extra_args)
+                            else:
+                                video_stream = ffmpeg.filter(video_stream, filter_name, filter_args)
+                        elif filter_name == 'pad':
+                            # Parse pad arguments
+                            args = filter_args.split(':')
+                            if len(args) >= 4:
+                                w, h, x, y = args[:4]
+                                color = args[4] if len(args) > 4 else 'black'
+                                video_stream = ffmpeg.filter(video_stream, 'pad', w, h, x, y, color)
+                            else:
+                                video_stream = ffmpeg.filter(video_stream, filter_name, filter_args)
+                        else:
+                            # Generic filter with arguments
+                            filter_parts = filter_args.split('=')
+                            if len(filter_parts) == 2:
+                                video_stream = ffmpeg.filter(video_stream, filter_name, **{filter_parts[0]: filter_parts[1]})
+                            else:
+                                video_stream = ffmpeg.filter(video_stream, filter_name, filter_args)
+                    else:
+                        # Simple key=value filter
+                        filter_parts = filter_spec.split('=', 1)
+                        filter_name, filter_args = filter_parts
+                        video_stream = ffmpeg.filter(video_stream, filter_name, filter_args)
+                else:
+                    # Simple filter without parameters
+                    video_stream = ffmpeg.filter(video_stream, filter_spec)
+            except Exception as e:
+                logger.warning(f"Failed to apply filter '{filter_spec}': {e}")
+                # Continue with other filters
                 
         return video_stream
         

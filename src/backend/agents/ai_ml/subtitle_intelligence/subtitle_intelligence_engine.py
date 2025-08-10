@@ -43,8 +43,8 @@ except ImportError:
     logging.warning("Transformers not available. NLP features will be limited.")
 
 try:
-    from ..core.gpu_manager import GPUManager
-    from ..core.base_model import BaseModel
+    from backend.core.gpu_manager import GPUManager
+    from backend.core.base_model import BaseModel
 except ImportError:
     # Fallback implementations
     class GPUManager:
@@ -1398,22 +1398,26 @@ class SubtitleIntelligenceEngine(BaseModel):
         return "\n".join(vtt_content)
     
     def export_ass_with_karaoke(self, segments: List[SubtitleSegment]) -> str:
-        """Export ASS format with karaoke timing codes for FFmpeg burning."""
+        """Export ASS format with karaoke timing codes for FFmpeg burning optimized for 1080x1920 vertical video."""
         ass_content = []
         
-        # ASS header
+        # ASS header optimized for vertical video
         ass_content.extend([
             "[Script Info]",
-            "Title: Auriel AI Karaoke Subtitles",
+            "Title: Auriel AI Karaoke Subtitles - 9:16 Vertical",
             "ScriptType: v4.00+",
             "WrapStyle: 0",
             "ScaledBorderAndShadow: yes",
             "YCbCr Matrix: None",
+            "PlayResX: 1080",
+            "PlayResY: 1920",
             "",
             "[V4+ Styles]",
             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-            # Karaoke style: Yellow highlight (&H00FFD7), White base (&HFFFFFF), Black outline (&H000000)
-            "Style: Karaoke,Arial,32,&HFFFFFF,&H00FFD7,&H000000,&H80000000,1,0,0,0,100,100,0,0,1,2,1,2,10,10,40,1",
+            # Karaoke style optimized for vertical video: 
+            # White base text (&HFFFFFF), Yellow karaoke highlight (&H00FFD7), Black outline (&H000000), Semi-transparent shadow (&H80000000)
+            # Font size 48 for mobile readability, bold font, bottom alignment (2), larger margins for vertical format
+            "Style: Karaoke,Arial,48,&HFFFFFF,&H00FFD7,&H000000,&H80000000,1,0,0,0,100,100,2,0,1,3,2,2,40,40,120,1",
             "",
             "[Events]",
             "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
@@ -1437,12 +1441,18 @@ class SubtitleIntelligenceEngine(BaseModel):
             karaoke_text = ""
             for word_data in segment.words:
                 # Calculate duration in centiseconds (ASS timing unit)
-                word_duration_cs = int((word_data['end'] - word_data['start']) * 100)
+                word_duration = word_data.get('end', 0) - word_data.get('start', 0)
+                word_duration_cs = max(10, int(word_duration * 100))  # Minimum 10cs (0.1s) per word
+                
                 # ASS karaoke tag: {\k<duration>} where duration is in centiseconds
-                karaoke_text += f"{{\\k{word_duration_cs}}}{word_data['word']} "
+                # The karaoke effect will highlight each word for the specified duration
+                word_text = word_data.get('word', '').strip()
+                if word_text:
+                    karaoke_text += f"{{\\k{word_duration_cs}}}{word_text} "
             
             karaoke_text = karaoke_text.strip()
-            ass_content.append(f"Dialogue: 0,{start_time},{end_time},Karaoke,,0,0,0,,{karaoke_text}")
+            if karaoke_text:
+                ass_content.append(f"Dialogue: 0,{start_time},{end_time},Karaoke,,0,0,0,,{karaoke_text}")
         
         return "\n".join(ass_content)
     

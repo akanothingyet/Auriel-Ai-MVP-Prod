@@ -121,6 +121,10 @@ asyncio-throttle>=1.0.2
 ffmpeg-python>=0.2.0
 moviepy>=1.0.3
 
+# CRITICAL: Prevent conflicting ffmpeg package installation
+# The 'ffmpeg' package conflicts with 'ffmpeg-python' and causes import errors
+# Only 'ffmpeg-python' should be installed for FFmpeg functionality
+
 # Additional critical AI system dependencies
 ultralytics>=8.0.0  # For YOLO models
 cmake>=3.24.0  # Required for dlib compilation
