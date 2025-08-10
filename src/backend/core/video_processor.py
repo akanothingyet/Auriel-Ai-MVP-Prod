@@ -724,10 +724,9 @@ class VideoProcessor:
                 }
             )
             
-            # TODO: Re-enable ASS subtitle burning after fixing filter chain
-            # For now, disable subtitles to get clips working first
-            if False and subtitle_path and subtitle_path.exists():
-                # Add ASS subtitle filter to burn subtitles into video
+            # Add ASS subtitle burning with fixed filter configuration
+            if subtitle_path and subtitle_path.exists():
+                # Add ASS subtitle filter to burn subtitles into video using subtitles filter
                 subtitle_path_str = str(subtitle_path).replace('\\', '/')
                 ass_filter = f"ass={subtitle_path_str}"
                 clip_options.additional_filters.insert(0, ass_filter)

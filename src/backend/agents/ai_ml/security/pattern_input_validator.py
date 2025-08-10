@@ -13,8 +13,14 @@ import hashlib
 import json
 from pathlib import Path
 
-from backend.python.core.security.input_validator import InputValidator
-from backend.core.security.audit_logger import AuditLogger, AuditEventType
+try:
+    from backend.python.core.security.input_validator import InputValidator
+    from backend.core.security.audit_logger import AuditLogger, AuditEventType
+except ImportError:
+    # Fallback if backend module is not available
+    InputValidator = None
+    AuditLogger = None
+    AuditEventType = None
 
 logger = logging.getLogger(__name__)
 

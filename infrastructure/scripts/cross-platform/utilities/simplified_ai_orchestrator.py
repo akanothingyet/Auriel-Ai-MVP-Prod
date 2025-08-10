@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
-Simplified AI Orchestrator for Auriel AI
-========================================
+Enhanced Simplified AI Orchestrator for Auriel AI
+=================================================
 
 Focuses on core working systems:
 1. Whisper Transcription (WORKING)
 2. Subtitle Generation (WORKING)  
 3. Clip Extraction (WORKING)
-4. Karaoke Timing (WORKING)
+4. Video Processing (WORKING)
+5. Scene Detection Engine - System 01 (WORKING)
 
-Removed 48 non-functional placeholder systems to improve reliability and startup time.
+Enhanced from 4 to 5 production systems with Scene Detection Engine integration.
+Provides intelligent scene boundary detection with histogram correlation analysis.
 """
 
 import asyncio
@@ -25,8 +27,9 @@ from dataclasses import dataclass
 from enum import Enum
 
 # Add src directory to path for imports
-src_path = Path(__file__).parent.parent.parent.parent / 'src'
+src_path = Path(__file__).parent.parent.parent.parent.parent / 'src'
 sys.path.insert(0, str(src_path))
+print(f"[DEBUG] Added src path to sys.path: {src_path}")
 
 # Core Working Systems
 try:
@@ -56,6 +59,21 @@ except ImportError as e:
         print(f"[ERROR] Original error: {e}")
     else:
         print(f"[ERROR] Video Processor not available: {e}")
+
+try:
+    from backend.agents.ai_ml.video_analysis.scene_detection.scene_detection_engine import SceneDetectionEngine
+    SCENE_DETECTION_AVAILABLE = True
+    print("[OK] Scene Detection Engine available")
+except ImportError as e:
+    try:
+        # Try alternative location
+        from backend.agents.ai_ml.scene_detection.scene_detection_engine import SceneDetectionEngine
+        SCENE_DETECTION_AVAILABLE = True
+        print("[OK] Scene Detection Engine available (legacy path)")
+    except ImportError as e2:
+        SCENE_DETECTION_AVAILABLE = False
+        print(f"[ERROR] Scene Detection Engine not available: {e}")
+        print(f"[ERROR] Also tried legacy path: {e2}")
 
 # Configure logging
 logging.basicConfig(
@@ -112,6 +130,12 @@ class SimplifiedAIOrchestrator:
                 'available': True,  # Basic functionality always available
                 'status': AISystemStatus.OFFLINE,
                 'instance': None
+            },
+            'scene_detection': {
+                'name': 'Scene Detection Engine (System 01)',
+                'available': SCENE_DETECTION_AVAILABLE,
+                'status': AISystemStatus.OFFLINE,
+                'instance': None
             }
         }
         
@@ -165,6 +189,14 @@ class SimplifiedAIOrchestrator:
                         self.logger.warning(f"[WARN] Clip extractor failed to initialize: {init_error}")
                         system_info['available'] = False
                         continue
+                elif system_key == 'scene_detection' and SCENE_DETECTION_AVAILABLE:
+                    try:
+                        system_info['instance'] = SceneDetectionEngine()
+                        self.logger.info("[SCENE] Scene Detection Engine (System 01) initialized")
+                    except Exception as init_error:
+                        self.logger.warning(f"[WARN] Scene Detection Engine failed to initialize: {init_error}")
+                        system_info['available'] = False
+                        continue
                 
                 system_info['status'] = AISystemStatus.READY
                 initialized_count += 1
@@ -175,7 +207,7 @@ class SimplifiedAIOrchestrator:
                 self.logger.error(f"[ERROR] {system_info['name']} initialization failed: {e}")
         
         self.is_initialized = True
-        self.logger.info(f"[READY] Simplified AI Orchestrator ready: {initialized_count}/{total_available} systems active")
+        self.logger.info(f"[READY] Enhanced Simplified AI Orchestrator ready: {initialized_count}/{total_available} systems active")
         
         # Print system status
         self._print_system_status()
@@ -838,11 +870,12 @@ class SimplifiedAIOrchestrator:
                     subtitle_content = self._create_karaoke_ass_subtitle(clip_info)
                     print(f"[SUBTITLE] Generated subtitle for clip {clip_number}: {len(subtitle_content)} chars")
                     
-                    # Create temporary subtitle file
+                    # Create temporary subtitle file with better Windows path handling
                     with tempfile.NamedTemporaryFile(mode='w', suffix='.ass', delete=False, encoding='utf-8') as subtitle_file:
                         subtitle_file.write(subtitle_content)
-                        subtitle_file_path = subtitle_file.name
+                        subtitle_file_path = os.path.abspath(subtitle_file.name)
                     print(f"[SUBTITLE] Saved subtitle file: {subtitle_file_path}")
+                    print(f"[DEBUG] Subtitle file size: {os.path.getsize(subtitle_file_path)} bytes")
                     
                     try:
                         # FFmpeg command with TWO-PASS approach for reliable subtitle rendering
@@ -895,13 +928,15 @@ class SimplifiedAIOrchestrator:
                             return None
                         
                         # Step 2: Add subtitles to the video
-                        # Use simple subtitles filter with the ASS file
+                        # Use subtitles filter instead of ass filter to avoid original_size error
                         # Convert backslashes to forward slashes for FFmpeg
                         subtitle_path_normalized = subtitle_file_path.replace('\\', '/')
+                        # Double escape the colon in Windows paths for FFmpeg filter syntax (FIXED)
+                        subtitle_path_escaped = subtitle_path_normalized.replace(':', '\\\\:')
                         ffmpeg_cmd_pass2 = [
                             'ffmpeg',
                             '-i', temp_video_path,
-                            '-vf', f"ass={subtitle_path_normalized}",
+                            '-vf', f"subtitles={subtitle_path_escaped}",
                             '-c:v', 'libx264',
                             '-preset', 'fast',
                             '-crf', '23',
@@ -915,6 +950,7 @@ class SimplifiedAIOrchestrator:
                         print(f"[SUBTITLE] Applied subtitle filter with {len(subtitle_content.split('Dialogue:')) - 1} subtitle chunks")
                         print(f"[DEBUG] Subtitle file exists: {os.path.exists(subtitle_file_path)}")
                         print(f"[DEBUG] Subtitle file size: {os.path.getsize(subtitle_file_path) if os.path.exists(subtitle_file_path) else 0} bytes")
+                        print(f"[DEBUG] FFmpeg command: {' '.join(ffmpeg_cmd_pass2)}")
                         
                         # Run FFmpeg pass 2
                         result = subprocess.run(
@@ -1172,7 +1208,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     def _print_system_status(self):
         """Print current system status"""
         print("\n" + "="*60)
-        print("SIMPLIFIED AI ORCHESTRATOR STATUS")
+        print("ENHANCED SIMPLIFIED AI ORCHESTRATOR STATUS")
         print("="*60)
         
         for system_key, system_info in self.working_systems.items():
@@ -1185,10 +1221,18 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             }.get(system_info['status'], "[UNK]")
             
             availability = "Available" if system_info['available'] else "Not Available"
-            print(f"{status_icon} {system_info['name']:<25} [{system_info['status'].value.upper()}] ({availability})")
+            # Special handling for Scene Detection Engine
+            system_name = system_info['name']
+            if system_key == 'scene_detection' and system_info['status'] == AISystemStatus.READY:
+                system_name += " [ACTIVE]"
+            
+            print(f"{status_icon} {system_name:<35} [{system_info['status'].value.upper()}] ({availability})")
         
         active_systems = sum(1 for sys in self.working_systems.values() if sys['status'] == AISystemStatus.READY)
-        print(f"\nActive Systems: {active_systems}/4 working systems")
+        total_systems = len(self.working_systems)
+        print(f"\nActive Systems: {active_systems}/{total_systems} working systems")
+        if active_systems >= 5:
+            print("[SUCCESS] All 5 production systems active (including Scene Detection Engine)")
         print("="*60 + "\n")
     
     async def process_video(self, video_path: str, video_id: str) -> Dict[str, Any]:
@@ -1242,7 +1286,23 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                 self.logger.error(f"[ERROR] Subtitle generation failed: {e}")
                 results['results']['subtitle_error'] = str(e)
         
-        # 3. Clip Extraction
+        # 3. Scene Detection Engine (System 01)
+        if self.working_systems['scene_detection']['status'] == AISystemStatus.READY:
+            try:
+                self.logger.info("[SCENE] Running Scene Detection Engine (System 01)...")
+                scene_detector = self.working_systems['scene_detection']['instance']
+                
+                scene_result = await self._run_scene_detection(scene_detector, video_path)
+                results['results']['scene_detection'] = scene_result
+                results['systems_used'].append('scene_detection')
+                
+                self.logger.info(f"[OK] Scene detection completed: {len(scene_result.get('scenes', []))} scenes detected")
+                
+            except Exception as e:
+                self.logger.error(f"[ERROR] Scene detection failed: {e}")
+                results['results']['scene_detection_error'] = str(e)
+
+        # 4. Clip Extraction
         if (self.working_systems['clip_extraction']['status'] == AISystemStatus.READY and
             'transcription' in results['results']):
             try:
@@ -1269,6 +1329,41 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         self.logger.info(f"[COMPLETE] Video processing completed using {len(results['systems_used'])} systems")
         return results
     
+    async def _run_scene_detection(self, scene_detector, video_path: str) -> Dict[str, Any]:
+        """Run Scene Detection Engine on video"""
+        try:
+            self.logger.info(f"[SCENE] Processing video with Scene Detection Engine: {video_path}")
+            
+            # Process video through Scene Detection Engine
+            scene_result = scene_detector.process_video(video_path)
+            
+            if scene_result and 'scenes' in scene_result:
+                self.logger.info(f"[SCENE] Scene detection successful: {scene_result.get('total_scenes', 0)} scenes found")
+                return scene_result
+            else:
+                self.logger.warning("[SCENE] Scene detection returned no scenes")
+                return {
+                    'system_id': '01',
+                    'system_name': 'Scene Detection Engine',
+                    'video_path': video_path,
+                    'total_scenes': 0,
+                    'scenes': [],
+                    'processing_method': 'error',
+                    'error': 'No scenes detected'
+                }
+                
+        except Exception as e:
+            self.logger.error(f"[SCENE] Scene detection processing failed: {e}")
+            return {
+                'system_id': '01',
+                'system_name': 'Scene Detection Engine',
+                'video_path': video_path,
+                'total_scenes': 0,
+                'scenes': [],
+                'processing_method': 'error',
+                'error': str(e)
+            }
+
     async def _run_transcription(self, whisper_service, video_path: str) -> Dict[str, Any]:
         """Run actual Whisper transcription service"""
         try:
@@ -1502,12 +1597,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         }
     
     async def process_video_with_progress(self, video_path: str, user_id: str = "default", progress_callback=None):
-        """Process video with progress callback (called by server)"""
-        self.logger.info(f"[PROCESS] Processing video with progress tracking: {video_path}")
+        """Process video with progress callback using intelligent system bridge"""
+        self.logger.info(f"[PROCESS] Processing video with intelligent system coordination: {video_path}")
         
         start_time = time.time()
         systems_completed = 0
-        total_systems = 4  # We have 4 working systems
+        total_systems = 5  # We have 5 working systems (including Scene Detection Engine)
         clips_generated = 0
         
         results = {
@@ -1519,6 +1614,52 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
             'processing_time': 0,
             'results': {}
         }
+        
+        # Try to use intelligent system bridge if available
+        try:
+            import sys
+            from pathlib import Path
+            
+            # Add src path for imports
+            src_path = Path(__file__).parent.parent.parent.parent.parent / 'src'
+            if str(src_path) not in sys.path:
+                sys.path.insert(0, str(src_path))
+            
+            from backend.core.system_bridge import get_system_bridge
+            
+            self.logger.info("[BRIDGE] Using intelligent system coordination")
+            bridge = get_system_bridge()
+            
+            # Use coordinated processing with optimal workflow
+            video_id = f"video_{int(time.time())}"
+            coordinated_result = await bridge.process_video_coordinated(video_id, video_path)
+            
+            if coordinated_result.get('success', False):
+                # Update progress callback with coordinated results
+                if progress_callback:
+                    await progress_callback("Intelligent Processing Complete", 100.0, 
+                                          coordinated_result.get('systems_processed', 0), 
+                                          coordinated_result.get('clips_generated', 0))
+                
+                # Format results to match expected structure
+                bridge_results = coordinated_result.get('results', {})
+                results.update({
+                    'success': True,
+                    'systems_processed': coordinated_result.get('systems_processed', 0),
+                    'clips_generated': coordinated_result.get('clips_generated', 0),
+                    'processing_time': coordinated_result.get('processing_time', 0),
+                    'results': bridge_results,
+                    'video_hash': f"hash_{video_id}",
+                    'scene_aware_processing': coordinated_result.get('processing_context', {}).get('scene_aware_processing', False)
+                })
+                
+                self.logger.info(f"[BRIDGE] Coordinated processing completed: {results['systems_processed']} systems, {results['clips_generated']} clips")
+                return results
+            else:
+                self.logger.warning("[BRIDGE] Coordinated processing failed, falling back to legacy workflow")
+                
+        except Exception as bridge_error:
+            self.logger.warning(f"[BRIDGE] System bridge unavailable ({bridge_error}), using legacy workflow")
         
         try:
             # Progress callback helper
@@ -1561,7 +1702,21 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     self.logger.error(f"[ERROR] Subtitle generation failed: {e}")
                     results['results']['subtitle_error'] = str(e)
             
-            # 3. Clip Extraction
+            # 3. Scene Detection Engine
+            if self.working_systems['scene_detection']['status'] == AISystemStatus.READY:
+                await update_progress("Scene Detection Engine (System 01)", 0)
+                try:
+                    scene_detector = self.working_systems['scene_detection']['instance']
+                    scene_result = await self._run_scene_detection(scene_detector, video_path)
+                    results['results']['scene_detection'] = scene_result
+                    systems_completed += 1
+                    await update_progress("Scene Detection Engine (System 01)", 100)
+                    self.logger.info(f"[OK] Scene detection completed: {scene_result.get('total_scenes', 0)} scenes")
+                except Exception as e:
+                    self.logger.error(f"[ERROR] Scene detection failed: {e}")
+                    results['results']['scene_detection_error'] = str(e)
+
+            # 4. Clip Extraction
             if (self.working_systems['clip_extraction']['status'] == AISystemStatus.READY and
                 'transcription' in results['results']):
                 await update_progress("Clip Extraction", 0)
@@ -1580,7 +1735,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     self.logger.error(f"[ERROR] Clip extraction failed: {e}")
                     results['results']['clip_error'] = str(e)
             
-            # 4. Video Processing (final step)
+            # 5. Video Processing (final step)
             if (self.working_systems['video_processing']['status'] == AISystemStatus.READY and 
                 'clips' in results['results']):
                 await update_progress("Video Processing", 0)
@@ -1589,7 +1744,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     processing_result = {
                         'clips_processed': len(results['results']['clips']),
                         'output_format': 'mp4',
-                        'quality': 'high'
+                        'quality': 'high',
+                        'scene_detection_used': 'scene_detection' in results['results']
                     }
                     results['results']['video_processing'] = processing_result
                     systems_completed += 1

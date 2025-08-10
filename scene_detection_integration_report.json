@@ -1,0 +1,60 @@
+{
+  "summary": {
+    "total_tests": 8,
+    "passed": 2,
+    "failed": 6,
+    "success_rate": 25.0,
+    "execution_time_seconds": 28.613557815551758
+  },
+  "test_results": [
+    {
+      "test": "Server Health Check",
+      "passed": true,
+      "details": "Server responding",
+      "timestamp": 1754806563.1905162
+    },
+    {
+      "test": "AI Systems Endpoint",
+      "passed": true,
+      "details": "0 systems reported",
+      "timestamp": 1754806565.226202
+    },
+    {
+      "test": "Scene Detection Presence",
+      "passed": false,
+      "details": "Scene Detection Engine not found in system list",
+      "timestamp": 1754806567.280229
+    },
+    {
+      "test": "5-System Count",
+      "passed": false,
+      "details": "Only 0/5 systems online",
+      "timestamp": 1754806569.330256
+    },
+    {
+      "test": "Scene Detection Health",
+      "passed": false,
+      "details": "Scene Detection system not found for health check",
+      "timestamp": 1754806571.3625355
+    },
+    {
+      "test": "Endpoint Consistency",
+      "passed": false,
+      "details": "Mismatch: status=0, systems=0",
+      "timestamp": 1754806575.451463
+    },
+    {
+      "test": "Response Time",
+      "passed": false,
+      "details": "Average: 2048.3ms, 5/5 successful",
+      "timestamp": 1754806585.6947773
+    },
+    {
+      "test": "WebSocket Availability",
+      "passed": false,
+      "details": "WebSocket not detected",
+      "timestamp": 1754806587.7348833
+    }
+  ],
+  "timestamp": 1754806587.7358816
+}

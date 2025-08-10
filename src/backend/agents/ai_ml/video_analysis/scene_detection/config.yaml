@@ -1,0 +1,113 @@
+system:
+  id: "01"
+  name: "Scene Detection Engine"
+  version: "1.0.0"
+  requires_gpu: false
+  description: "Advanced scene boundary detection using histogram correlation analysis"
+  
+processing:
+  # Core detection parameters
+  threshold: 0.7  # Correlation threshold for scene change detection
+  min_scene_length: 2.0  # Minimum scene length in seconds
+  histogram_bins: 16  # Number of bins for histogram calculation
+  
+  # Motion detection
+  motion_threshold: 0.3  # Threshold for motion-based scene detection
+  use_motion_detection: true  # Enable optical flow analysis
+  
+  # Advanced features
+  adaptive_threshold: true  # Enable adaptive threshold adjustment
+  use_edge_detection: false  # Enable edge-based detection (slower)
+  use_color_analysis: true  # Enable color variance analysis
+  
+  # Performance optimization
+  batch_size: 10  # Number of frames to process in batch
+  frame_skip: 1  # Process every Nth frame (1 = no skip)
+  multithread: true  # Enable multithreading
+  max_workers: 4  # Maximum number of worker threads
+  
+  # Timeouts and retries
+  timeout: 300  # Maximum processing time in seconds
+  max_retries: 3  # Maximum number of retry attempts
+
+models:
+  primary_model: "histogram_analysis"
+  fallback_model: "time_based_segmentation"
+  
+  # Model parameters
+  histogram_method: "HISTCMP_CORREL"  # OpenCV histogram comparison method
+  motion_algorithm: "farneback"  # Optical flow algorithm
+  
+performance:
+  target_fps: 30  # Target processing frame rate
+  max_memory_mb: 512  # Maximum memory usage in MB
+  target_processing_time: 60  # Target: process 60 seconds of video per minute
+  
+  # Resource limits
+  max_video_resolution: 3840  # Maximum video width/height
+  max_video_duration: 7200  # Maximum video duration in seconds (2 hours)
+  
+monitoring:
+  enable_metrics: true  # Enable Prometheus metrics
+  metrics_port: 8001  # Port for metrics endpoint
+  log_level: "INFO"  # Logging level
+  
+  # Alert thresholds
+  high_processing_time: 120  # Alert if processing takes > 120s per minute of video
+  low_confidence_threshold: 0.3  # Alert if average confidence < 0.3
+  
+api:
+  endpoint: "/api/v1/ai/systems/01/process"
+  health_endpoint: "/api/v1/ai/systems/01/health"
+  config_endpoint: "/api/v1/ai/systems/01/config"
+  
+  # Rate limiting
+  max_concurrent_requests: 10
+  request_timeout: 600  # seconds
+  
+deployment:
+  docker_image: "auriel/scene-detection:latest"
+  replicas: 3
+  cpu_request: "250m"
+  cpu_limit: "500m"
+  memory_request: "512Mi"
+  memory_limit: "1Gi"
+  
+  # Auto-scaling
+  autoscale:
+    enabled: true
+    min_replicas: 2
+    max_replicas: 10
+    target_cpu_percent: 70
+    
+integration:
+  # WebSocket events
+  websocket_events:
+    - "scene_detection_started"
+    - "scene_detection_progress"
+    - "scene_detection_completed"
+    - "scene_detection_failed"
+    
+  # Output formats
+  output_formats:
+    - "json"
+    - "edl"  # Edit Decision List
+    - "csv"
+    - "xml"
+    
+  # Connected systems
+  downstream_systems:
+    - "02-motion-tracking"
+    - "03-object-detection"
+    - "10-clip-generation"
+    
+testing:
+  test_video_path: "test_assets/sample_video.mp4"
+  expected_scenes: 5
+  max_deviation: 0.2  # Allow 20% deviation in scene count
+  
+  # Performance benchmarks
+  benchmarks:
+    processing_speed: 60  # seconds of video per minute
+    accuracy: 0.85  # 85% accuracy in scene detection
+    false_positive_rate: 0.1  # Maximum 10% false positives

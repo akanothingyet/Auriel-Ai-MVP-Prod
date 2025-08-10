@@ -448,9 +448,11 @@ class AdvancedVideoProcessor:
         for filter_spec in options.additional_filters:
             try:
                 if filter_spec.startswith('ass='):
-                    # Handle ASS subtitle filter specially
+                    # Handle ASS subtitle filter specially - use subtitles filter to avoid original_size error
                     ass_file = filter_spec.replace('ass=', '')
-                    video_stream = ffmpeg.filter(video_stream, 'ass', ass_file)
+                    # Double escape Windows paths for FFmpeg filter syntax (FIXED)
+                    ass_file_escaped = ass_file.replace('\\', '/').replace(':', '\\\\:')
+                    video_stream = ffmpeg.filter(video_stream, 'subtitles', ass_file_escaped)
                 elif '=' in filter_spec:
                     # Handle filters with parameters
                     if ':' in filter_spec:

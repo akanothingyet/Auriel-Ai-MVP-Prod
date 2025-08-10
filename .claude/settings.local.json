@@ -25,7 +25,13 @@
       "Bash(rm:*)",
       "Bash(move:*)",
       "Bash(chcp:*)",
-      "Bash(del \"C:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\update_orchestrate_prompts.py\")"
+      "Bash(del \"C:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\update_orchestrate_prompts.py\")",
+      "Bash(mkdir:*)",
+      "Bash(touch:*)",
+      "Bash(ffmpeg:*)",
+      "Bash(redis-cli:*)",
+      "Bash(redis-server:*)",
+      "Bash(jobs)"
     ],
     "deny": []
   }

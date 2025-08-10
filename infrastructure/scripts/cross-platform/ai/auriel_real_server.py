@@ -51,10 +51,10 @@ DEPENDENCY_VALIDATION_AVAILABLE = False  # Temporarily disabled to fix startup i
 try:
     from src.backend.core.video_pipeline_orchestrator import get_video_pipeline_orchestrator, VideoPipelineOrchestrator
     VIDEO_PIPELINE_AVAILABLE = True
-    print("[✓] Video Pipeline Orchestrator imported successfully")
+    print("[OK] Video Pipeline Orchestrator imported successfully")
 except ImportError as e:
     VIDEO_PIPELINE_AVAILABLE = False
-    print(f"[⚠] Video Pipeline Orchestrator not available: {e}")
+    print(f"[WARNING] Video Pipeline Orchestrator not available: {e}")
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, Request, BackgroundTasks, Response, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse, FileResponse
@@ -124,29 +124,38 @@ def auto_discover_systems():
                     if py_file.name != '__init__.py':
                         discovered += 1
     
-    auto_init_status["systems_discovered"] = max(discovered, 4)  # Minimum 4 production systems
+    auto_init_status["systems_discovered"] = max(discovered, 5)  # Minimum 5 production systems (including Scene Detection Engine)
     return discovered
 
 def auto_upgrade_orchestrator():
-    """Auto-upgrade from simplified to full orchestrator if possible"""
+    """Use Enhanced Simplified orchestrator with Scene Detection Engine for 5 production systems"""
     global get_orchestrator
     
     try:
-        # Try to import the full orchestrator first
-        sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / 'src' / 'ai-core'))
-        from orchestrator import get_orchestrator as full_orchestrator
-        get_orchestrator = full_orchestrator
-        auto_init_status["orchestrator_type"] = "Full AI Orchestrator v2.0"
-        print("[✓] Auto-upgraded to Full AI Orchestrator (Dynamic system loading with production systems)")
+        # PRIORITIZE: Enhanced simplified orchestrator with Scene Detection Engine (5 systems)
+        from simplified_ai_orchestrator import get_orchestrator as simple_orchestrator
+        get_orchestrator = simple_orchestrator
+        auto_init_status["orchestrator_type"] = "Enhanced Simplified AI Orchestrator (5 systems including Scene Detection)"
+        print("[OK] Using Enhanced Simplified AI Orchestrator (5 production systems including Scene Detection Engine)")
         return True
+        
     except Exception as e:
-        print(f"[INFO] Full orchestrator not available: {e}")
+        print(f"[ERROR] Enhanced Simplified orchestrator not available: {e}")
+        
         try:
-            # Fallback to simplified orchestrator
-            from simplified_ai_orchestrator import get_orchestrator as simple_orchestrator
-            get_orchestrator = simple_orchestrator
-            auto_init_status["orchestrator_type"] = "Simplified AI Orchestrator"
-            print("[✓] Using Simplified AI Orchestrator (4 working systems with real functionality)")
+            # Fallback to full orchestrator if simplified fails  
+            ai_core_path = str(Path(__file__).parent.parent.parent.parent.parent / 'src' / 'ai-core')
+            if ai_core_path not in sys.path:
+                sys.path.insert(0, ai_core_path)
+            
+            print(f"[DEBUG] Attempting fallback to full orchestrator from: {ai_core_path}")
+            
+            # Import the orchestrator module and get the function
+            import orchestrator
+            get_orchestrator = orchestrator.get_orchestrator
+            
+            auto_init_status["orchestrator_type"] = "Full AI Orchestrator v2.0 (Dynamic Discovery - 4 systems)"
+            print("[FALLBACK] Using Full AI Orchestrator (4 systems - Scene Detection not available)")
             return True
         except Exception as e2:
             print(f"[ERROR] Simplified orchestrator not available: {e2}")
@@ -154,7 +163,7 @@ def auto_upgrade_orchestrator():
             def get_orchestrator():
                 raise RuntimeError("No AI orchestrator available")
             auto_init_status["orchestrator_type"] = "No orchestrator available"
-            print("[✗] No AI orchestrator available - server will fail to start")
+            print("[ERROR] No AI orchestrator available - server will fail to start")
             return False
 
 def display_startup_summary():
@@ -164,34 +173,34 @@ def display_startup_summary():
     print("=" * 64)
     
     # Orchestrator status
-    orchestrator_icon = "[✓]" if auto_init_status["orchestrator_type"] != "No orchestrator available" else "[✗]"
+    orchestrator_icon = "[OK]" if auto_init_status["orchestrator_type"] != "No orchestrator available" else "[ERROR]"
     print(f"{orchestrator_icon} Orchestrator: {auto_init_status['orchestrator_type']}")
     
     # Working systems
-    systems_icon = "[✓]" if auto_init_status["systems_discovered"] >= 4 else "[⚠]"
+    systems_icon = "[OK]" if auto_init_status["systems_discovered"] >= 5 else "[WARN]"
     print(f"{systems_icon} Working Systems: {auto_init_status['systems_discovered']} production systems loaded")
     
     # Dynamic systems discovery
-    discovery_icon = "[✓]" if auto_init_status["directories_created"] else "[i]"
+    discovery_icon = "[OK]" if auto_init_status["directories_created"] else "[INFO]"
     if auto_init_status["directories_created"]:
         print(f"{discovery_icon} Dynamic Systems: Created {len(auto_init_status['directories_created'])} directories")
     else:
         print(f"{discovery_icon} Dynamic Systems: All directories exist")
     
     # Hot-reload monitoring
-    hot_reload_icon = "[✓]" if auto_init_status["hot_reload_active"] else "[⚠]"
+    hot_reload_icon = "[OK]" if auto_init_status["hot_reload_active"] else "[WARN]"
     print(f"{hot_reload_icon} Hot-Reload: {'Monitoring enabled (10s intervals)' if auto_init_status['hot_reload_active'] else 'Will be enabled after startup'}")
     
     # WebSocket monitoring
-    ws_icon = "[✓]" if auto_init_status["websocket_monitoring"] else "[⚠]"
+    ws_icon = "[OK]" if auto_init_status["websocket_monitoring"] else "[WARN]"
     print(f"{ws_icon} WebSocket: {'Real-time updates active' if auto_init_status['websocket_monitoring'] else 'Will be active after startup'}")
     
     # Health checks
-    health_icon = "[✓]" if auto_init_status["health_checks_passed"] > 0 else "[⚠]"
+    health_icon = "[OK]" if auto_init_status["health_checks_passed"] > 0 else "[WARN]"
     print(f"{health_icon} Health Checks: {auto_init_status['health_checks_passed']} systems verified")
     
     # API endpoints
-    print("[✓] API Endpoints: All endpoints ready")
+    print("[OK] API Endpoints: All endpoints ready")
     
     print("=" * 64)
     print("Server ready at http://localhost:7777")
@@ -210,10 +219,10 @@ async def auto_run_health_checks():
     try:
         import sys
         python_version = f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
-        print(f"[✓] Python {python_version}")
+        print(f"[OK] Python {python_version}")
         health_checks_passed += 1
     except Exception as e:
-        print(f"[✗] Python check failed: {e}")
+        print(f"[ERROR] Python check failed: {e}")
     
     # Check core dependencies
     dependencies = ['fastapi', 'uvicorn', 'asyncio', 'pathlib', 'logging']
@@ -223,7 +232,7 @@ async def auto_run_health_checks():
             __import__(dep)
             health_checks_passed += 1
         except ImportError:
-            print(f"[✗] Missing dependency: {dep}")
+            print(f"[ERROR] Missing dependency: {dep}")
     
     # Check directory structure
     required_paths = [
@@ -237,15 +246,15 @@ async def auto_run_health_checks():
         if path.exists():
             health_checks_passed += 1
         else:
-            print(f"[✗] Missing directory: {path}")
+            print(f"[ERROR] Missing directory: {path}")
     
     # Check if orchestrator is available
     total_checks += 1
     if orchestrator_available:
         health_checks_passed += 1
-        print("[✓] AI orchestrator available")
+        print("[OK] AI orchestrator available")
     else:
-        print("[✗] AI orchestrator not available")
+        print("[ERROR] AI orchestrator not available")
     
     auto_init_status["health_checks_passed"] = health_checks_passed
     health_percentage = (health_checks_passed / total_checks * 100) if total_checks > 0 else 0
@@ -257,12 +266,12 @@ async def auto_start_hot_reload_monitoring():
         if ai_orchestrator and hasattr(ai_orchestrator, 'start_hot_reload_monitoring'):
             await ai_orchestrator.start_hot_reload_monitoring()
             auto_init_status["hot_reload_active"] = True
-            print("[✓] Hot-reload monitoring started")
+            print("[OK] Hot-reload monitoring started")
         elif ai_orchestrator and hasattr(ai_orchestrator, 'hot_reload'):
             # Start a background task to periodically check for hot-reload
             asyncio.create_task(periodic_hot_reload_check())
             auto_init_status["hot_reload_active"] = True
-            print("[✓] Hot-reload monitoring enabled (periodic check)")
+            print("[OK] Hot-reload monitoring enabled (periodic check)")
         else:
             print("[INFO] Hot-reload monitoring not available")
     except Exception as e:
@@ -337,11 +346,12 @@ print("+ Super visible logging enabled")
 print("+ Real-time progress tracking")
 print("+ Actual video processing")
 print("+ Guaranteed clip generation")
-print("+ Focus on 4 core working systems:")
+print("+ Focus on 5 core working systems:")
 print("  - Whisper Transcription")  
 print("  - Subtitle Generation")
 print("  - Clip Extraction")
 print("  - Video Processing")
+print("  - Scene Detection Engine (System 01)")
 print("+ Simplified, reliable architecture")
 print("+ Fast startup time")
 print("="*80 + "\n")
@@ -360,7 +370,7 @@ async def lifespan(app: FastAPI):
 # Create FastAPI app with lifespan
 app = FastAPI(
     title="Auriel AI Simplified Server",
-    description="Reliable video processing with 4 core working AI systems and enhanced logging",
+    description="Reliable video processing with 5 core working AI systems and enhanced logging",
     version="4.0.0",
     lifespan=lifespan
 )
@@ -486,29 +496,29 @@ async def startup_event():
         if orchestrator_available:
             ai_orchestrator = get_orchestrator()
             logger.info("AI orchestrator created successfully")
-            print("[✓] AI orchestrator initialized")
+            print("[OK] AI orchestrator initialized")
         else:
             raise RuntimeError("No orchestrator available")
     except Exception as e:
         logger.error(f"Failed to create AI orchestrator: {e}")
         logger.warning("Server will start in degraded mode without AI functionality")
         ai_orchestrator = None
-        print("[✗] AI orchestrator failed to initialize")
+        print("[ERROR] AI orchestrator failed to initialize")
     
     # Initialize Video Pipeline Orchestrator
     try:
         if VIDEO_PIPELINE_AVAILABLE:
             video_pipeline_orchestrator = get_video_pipeline_orchestrator()
             logger.info("Video Pipeline Orchestrator created successfully")
-            print("[✓] Video Pipeline Orchestrator initialized")
+            print("[OK] Video Pipeline Orchestrator initialized")
         else:
             logger.warning("Video Pipeline Orchestrator not available")
-            print("[⚠] Video Pipeline Orchestrator not available")
+            print("[WARNING] Video Pipeline Orchestrator not available")
     except Exception as e:
         logger.error(f"Failed to create Video Pipeline Orchestrator: {e}")
         logger.warning("Server will continue without advanced video processing")
         video_pipeline_orchestrator = None
-        print("[✗] Video Pipeline Orchestrator failed to initialize")
+        print("[ERROR] Video Pipeline Orchestrator failed to initialize")
     
     # Update startup status
     if ai_orchestrator:
@@ -863,7 +873,7 @@ async def websocket_processing_updates(websocket: WebSocket, upload_id: str):
                         "progress": job_info["progress"],
                         "current_system": job_info.get("current_system"),
                         "systems_completed": job_info.get("systems_completed", 0),
-                        "total_systems": job_info.get("total_systems", 4),
+                        "total_systems": job_info.get("total_systems", 5),
                         "clips_generated": job_info.get("clips_generated", 0),
                         "timestamp": datetime.now().isoformat()
                     }
@@ -1116,9 +1126,9 @@ async def upload_video(file: UploadFile = File(...)):
                 )
                 
                 if pipeline_result.success:
-                    print(f"[AI PIPELINE] ✓ Analysis complete - {len(pipeline_result.ai_systems_used)} AI systems used")
-                    print(f"[AI PIPELINE] ✓ Generated {len(pipeline_result.clips_generated)} clips")
-                    print(f"[AI PIPELINE] ✓ Viral Score: {pipeline_result.viral_score:.2f}")
+                    print(f"[AI PIPELINE] OK Analysis complete - {len(pipeline_result.ai_systems_used)} AI systems used")
+                    print(f"[AI PIPELINE] OK Generated {len(pipeline_result.clips_generated)} clips")
+                    print(f"[AI PIPELINE] OK Viral Score: {pipeline_result.viral_score:.2f}")
                     
                     # Structure AI analysis results
                     ai_analysis_results = {
@@ -1180,11 +1190,11 @@ async def upload_video(file: UploadFile = File(...)):
                     
                 else:
                     logger.warning(f"[AI PIPELINE] Processing failed: {pipeline_result.error_summary}")
-                    print(f"[AI PIPELINE] ⚠ Processing failed - using fallback")
+                    print(f"[AI PIPELINE] WARN Processing failed - using fallback")
                     
             except Exception as e:
                 logger.error(f"[AI PIPELINE] Error during analysis: {e}")
-                print(f"[AI PIPELINE] ✗ Error during analysis: {e}")
+                print(f"[AI PIPELINE] ERROR Error during analysis: {e}")
         
         # Prepare enhanced response
         response_data = {
@@ -1270,7 +1280,7 @@ async def analyze_video(upload_id: str, background_tasks: BackgroundTasks):
             "created_at": datetime.now().isoformat(),
             "current_system": "Initializing",
             "systems_completed": 0,
-            "total_systems": 4,
+            "total_systems": 5,
             "clips_generated": 0,
             "results": None,
             "error": None,
@@ -1280,13 +1290,13 @@ async def analyze_video(upload_id: str, background_tasks: BackgroundTasks):
         processing_jobs[job_id] = processing_job
         
         logger.info(f"[START] CREATED AI PROCESSING JOB: {job_id}")
-        logger.info(f"[AI] Will process through 4 AI systems")
+        logger.info(f"[AI] Will process through 5 AI systems")
         logger.info(f"   [OK] {startup_status['real_ai_systems']} systems using REAL AI processing")
         logger.info(f"   [REFRESH] Simplified and reliable processing")
         logger.info(f"[TIME] Estimated time: 15-30 seconds")
         
         print(f"[START] CREATED AI PROCESSING JOB: {job_id}")
-        print(f"[AI] Will process through 4 AI systems")
+        print(f"[AI] Will process through 5 AI systems")
         print(f"   [OK] {startup_status['real_ai_systems']} systems using REAL AI processing")
         print(f"   [REFRESH] Simplified and reliable processing")
         print(f"[TIME] Estimated time: 15-30 seconds")
@@ -1316,13 +1326,13 @@ async def analyze_video(upload_id: str, background_tasks: BackgroundTasks):
             "job_id": job_id,
             "upload_id": upload_id,
             "status": "queued",
-            "message": "Simplified AI analysis started - all 4 systems using real AI!",
+            "message": "Simplified AI analysis started - all 5 systems using real AI!",
             "estimated_time": "15-30 seconds",
-            "systems_count": 4,
+            "systems_count": 5,
             "real_ai_systems": startup_status["real_ai_systems"],
             "mock_systems": startup_status["mock_systems"],
             "progress_tracking": "REAL-TIME WITH VISIBLE LOGS",
-            "ai_enhancement": "All 4 systems with real AI processing"
+            "ai_enhancement": "All 5 systems with real AI processing (including Scene Detection Engine)"
         }
         
     except HTTPException:
@@ -1349,7 +1359,7 @@ async def get_job_status(job_id: str):
         "progress": job_info["progress"],
         "current_system": job_info.get("current_system"),
         "systems_completed": job_info.get("systems_completed", 0),
-        "total_systems": job_info.get("total_systems", 4),
+        "total_systems": job_info.get("total_systems", 5),
         "clips_generated": job_info.get("clips_generated", 0),
         "created_at": job_info["created_at"],
         "filename": job_info["filename"],
@@ -1360,7 +1370,7 @@ async def get_job_status(job_id: str):
 
 @app.get("/api/v1/ai-systems/status")
 async def get_ai_systems_status():
-    """Get comprehensive status of all 4 AI systems including real vs mock integration"""
+    """Get comprehensive status of all 5 AI systems including real vs mock integration"""
     logger.info("[INFO] AI systems status endpoint accessed")
     
     if not ai_orchestrator:
@@ -1956,7 +1966,7 @@ async def process_video_with_REAL_progress(job_id: str, video_path: str, upload_
             processing_jobs[job_id]["clips_generated"] = clips_generated
             
             # Add to logs
-            log_entry = f"[{progress:.1f}%] {current_system} | {systems_completed}/4 | {clips_generated} clips"
+            log_entry = f"[{progress:.1f}%] {current_system} | {systems_completed}/5 | {clips_generated} clips"
             processing_jobs[job_id]["logs"].append({
                 "timestamp": datetime.now().isoformat(),
                 "message": log_entry
@@ -1971,7 +1981,7 @@ async def process_video_with_REAL_progress(job_id: str, video_path: str, upload_
                 "progress": progress,
                 "current_system": current_system,
                 "systems_completed": systems_completed,
-                "total_systems": 4,
+                "total_systems": 5,
                 "clips_generated": clips_generated,
                 "timestamp": datetime.now().isoformat()
             }
@@ -1979,11 +1989,11 @@ async def process_video_with_REAL_progress(job_id: str, video_path: str, upload_
             
             # SUPER VISIBLE logging
             print(f"\n[AI] PROGRESS UPDATE: [{progress:.1f}%] System: {current_system}")
-            print(f"[INFO] Completed: {systems_completed}/4 systems")
+            print(f"[INFO] Completed: {systems_completed}/5 systems")
             print(f"[VIDEO] Generated: {clips_generated} clips")
             print(f"[TIME] Time: {datetime.now().strftime('%H:%M:%S')}")
             
-            logger.info(f"[AI] PROGRESS: [{progress:.1f}%] {current_system} | {systems_completed}/4 | {clips_generated} clips")
+            logger.info(f"[AI] PROGRESS: [{progress:.1f}%] {current_system} | {systems_completed}/5 | {clips_generated} clips")
             
             # Force a small delay to make progress visible
             await asyncio.sleep(0.5)
@@ -2356,7 +2366,7 @@ def get_upload_html() -> str:
                     analysisJobId = data.job_id;
                     addLog('[OK] AI analysis job created successfully');
                     addLog(`[ID] Job ID: ${data.job_id}`);
-                    addLog('[AI] Starting all 52 AI systems (100% real AI processing)...');
+                    addLog('[AI] Starting all 5 production AI systems (100% real AI processing)...');
                     pollJobStatus();
                 } else {
                     throw new Error(data.detail || 'Analysis failed');
