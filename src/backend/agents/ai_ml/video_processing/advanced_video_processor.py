@@ -977,6 +977,175 @@ class AdvancedVideoProcessor:
                 
         return processed_results
         
+    def extract_clip(self, input_path: str, output_path: str, 
+                    start_time: float, duration: float, 
+                    subtitle_file: Optional[str] = None,
+                    vertical_format: bool = True) -> ProcessingResult:
+        """
+        Extract a clip with TikTok/Instagram style formatting and optional subtitles.
+        
+        Args:
+            input_path: Source video path
+            output_path: Output clip path
+            start_time: Start time in seconds
+            duration: Duration in seconds
+            subtitle_file: Optional ASS subtitle file path
+            vertical_format: Create 1080x1920 vertical format (True) or original (False)
+            
+        Returns:
+            ProcessingResult with clip details
+        """
+        start_processing_time = time.time()
+        
+        try:
+            logger.info(f"Extracting clip: {start_time}s-{start_time+duration}s from {input_path}")
+            
+            # Use a two-step approach to avoid complex filter chain issues on Windows
+            # Step 1: Extract the clip segment first
+            temp_clip_path = str(output_path).replace('.mp4', '_temp.mp4')
+            
+            # Extract segment with simple copy (fast)
+            input_stream = ffmpeg.input(str(input_path), ss=start_time, t=duration)
+            temp_out = ffmpeg.output(input_stream, temp_clip_path, c='copy', y=None)
+            ffmpeg.run(temp_out, capture_stdout=True, capture_stderr=True)
+            
+            # Step 2: Process the extracted clip
+            final_input = ffmpeg.input(temp_clip_path)
+            video_stream = final_input.video
+            audio_stream = final_input.audio
+            
+            # Create processing options for TikTok-style vertical format
+            if vertical_format:
+                # Create blurred background + centered video overlay
+                # Step 1: Create background (scaled and blurred)
+                bg_stream = ffmpeg.filter(
+                    video_stream, 'scale', 1080, 1920, 
+                    force_original_aspect_ratio='increase'
+                )
+                bg_stream = ffmpeg.filter(bg_stream, 'crop', 1080, 1920)
+                bg_stream = ffmpeg.filter(bg_stream, 'gblur', sigma=20)
+                
+                # Step 2: Create foreground (fitted within frame)
+                fg_stream = ffmpeg.filter(
+                    video_stream, 'scale', 1080, 1920,
+                    force_original_aspect_ratio='decrease'
+                )
+                
+                # Step 3: Overlay foreground on background
+                video_stream = ffmpeg.filter(
+                    [bg_stream, fg_stream], 'overlay', 
+                    x='(W-w)/2', y='(H-h)/2'
+                )
+            
+            # Add subtitles if provided - use a simpler approach for Windows
+            if subtitle_file and Path(subtitle_file).exists():
+                logger.info(f"Adding subtitles from: {subtitle_file}")
+                # Copy subtitle file to a simple path to avoid Windows escaping issues
+                import tempfile
+                import shutil
+                temp_subtitle = tempfile.NamedTemporaryFile(suffix='.ass', delete=False, dir=Path(output_path).parent)
+                temp_subtitle.close()
+                
+                shutil.copy2(subtitle_file, temp_subtitle.name)
+                
+                # Use simple path without drive letters for FFmpeg filter
+                subtitle_path = temp_subtitle.name.replace('\\', '/')
+                video_stream = ffmpeg.filter(video_stream, 'subtitles', subtitle_path)
+            
+            # Output arguments optimized for social media
+            output_args = {
+                'vcodec': 'libx264',
+                'acodec': 'aac',
+                'preset': 'fast',
+                'crf': 23,
+                'pix_fmt': 'yuv420p',
+                'movflags': '+faststart',
+                'audio_bitrate': '128k',
+                'y': None  # Overwrite existing files
+            }
+            
+            # Add GPU acceleration if available
+            if self.gpu_available:
+                if self.gpu_type == "nvidia":
+                    output_args['vcodec'] = 'h264_nvenc'
+                    output_args['preset'] = 'p4'  # NVENC preset
+                    output_args['rc'] = 'vbr'
+                elif self.gpu_type == "vaapi":
+                    output_args['vcodec'] = 'h264_vaapi'
+                    output_args['vaapi_device'] = '/dev/dri/renderD128'
+                elif self.gpu_type == "qsv":
+                    output_args['vcodec'] = 'h264_qsv'
+            
+            # Create and run final output
+            out = ffmpeg.output(video_stream, audio_stream, str(output_path), **output_args)
+            
+            logger.info(f"Running FFmpeg for clip processing...")
+            ffmpeg.run(out, capture_stdout=True, capture_stderr=True, overwrite_output=True)
+            
+            # Cleanup temporary files
+            try:
+                if Path(temp_clip_path).exists():
+                    Path(temp_clip_path).unlink()
+                if 'temp_subtitle' in locals() and Path(temp_subtitle.name).exists():
+                    Path(temp_subtitle.name).unlink()
+            except Exception as e:
+                logger.warning(f"Failed to cleanup temporary files: {e}")
+            
+            # Validate output file
+            output_file = Path(output_path)
+            if not output_file.exists() or output_file.stat().st_size < 1000:
+                raise Exception(f"Output file not created or too small: {output_path}")
+            
+            # Get file size and validate with probe
+            file_size = output_file.stat().st_size
+            try:
+                output_info = self.get_video_info(str(output_path))
+                actual_duration = output_info.get('duration', duration)
+                video_info = output_info.get('video', {})
+                width = video_info.get('width', 0)
+                height = video_info.get('height', 0)
+            except:
+                # Fallback if probe fails
+                actual_duration = duration
+                width, height = (1080, 1920) if vertical_format else (0, 0)
+            
+            processing_time = time.time() - start_processing_time
+            
+            logger.info(f"Clip extracted successfully: {output_path} ({file_size:,} bytes, {actual_duration:.1f}s)")
+            
+            return ProcessingResult(
+                success=True,
+                output_path=str(output_path),
+                processing_time=processing_time,
+                compressed_size=file_size,
+                metadata={
+                    'start_time': start_time,
+                    'duration': duration,
+                    'actual_duration': actual_duration,
+                    'vertical_format': vertical_format,
+                    'subtitle_file': subtitle_file,
+                    'resolution': f"{width}x{height}",
+                    'gpu_accelerated': self.gpu_available
+                }
+            )
+            
+        except ffmpeg.Error as e:
+            error_msg = f"FFmpeg error during clip extraction: {e.stderr.decode() if e.stderr else str(e)}"
+            logger.error(error_msg)
+            return ProcessingResult(
+                success=False,
+                error_message=error_msg,
+                processing_time=time.time() - start_processing_time
+            )
+        except Exception as e:
+            error_msg = f"Clip extraction failed: {str(e)}"
+            logger.error(error_msg)
+            return ProcessingResult(
+                success=False,
+                error_message=error_msg,
+                processing_time=time.time() - start_processing_time
+            )
+
     def __del__(self):
         """Cleanup resources."""
         if hasattr(self, 'thread_pool'):

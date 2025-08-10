@@ -31,7 +31,9 @@
       "Bash(ffmpeg:*)",
       "Bash(redis-cli:*)",
       "Bash(redis-server:*)",
-      "Bash(jobs)"
+      "Bash(jobs)",
+      "Bash(sed:*)",
+      "Bash(ffprobe:*)"
     ],
     "deny": []
   }
