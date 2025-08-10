@@ -22,7 +22,10 @@
       "Bash(start \"C:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\test_clips.html\")",
       "Bash(start http://localhost:7777/clips)",
       "Bash(del update_orchestrate_prompts.py)",
-      "Bash(rm:*)"
+      "Bash(rm:*)",
+      "Bash(move:*)",
+      "Bash(chcp:*)",
+      "Bash(del \"C:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\update_orchestrate_prompts.py\")"
     ],
     "deny": []
   }

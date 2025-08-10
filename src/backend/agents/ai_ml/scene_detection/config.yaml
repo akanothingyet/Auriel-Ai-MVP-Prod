@@ -1,0 +1,200 @@
+# Scene Detection Engine Configuration
+# =====================================
+# Configuration parameters for the Scene Detection Engine AI system
+
+# Engine Metadata
+engine:
+  name: "SceneDetectionEngine"
+  version: "1.0.0"
+  description: "Advanced scene detection system for optimal video cutting points"
+  author: "Auriel AI"
+  
+# Model Configuration
+model:
+  name: "scene_detection_engine"
+  version: "1.0.0"
+  device: "auto"  # auto, cuda, cpu
+  mixed_precision: true
+  force_cpu: false
+  gpu_memory_limit: null  # MB, null for auto
+  
+# Scene Detection Parameters
+scene_detection:
+  # Threshold settings
+  default_threshold: 0.3
+  adaptive_threshold: true
+  min_scene_length: 1.0  # seconds
+  max_scene_length: 30.0  # seconds
+  
+  # Content analysis
+  content_aware: true
+  motion_analysis: true
+  audio_sync_analysis: false
+  
+  # Algorithms
+  detectors:
+    - type: "content"
+      threshold: 0.3
+      enabled: true
+    - type: "adaptive" 
+      threshold: 0.3
+      enabled: true
+    - type: "threshold"
+      threshold: 0.5
+      enabled: false
+      
+# Viral Hook Detection
+viral_hooks:
+  enabled: true
+  hook_length_range: [3.0, 7.0]  # seconds
+  engagement_threshold: 0.6
+  hook_types:
+    - "action"
+    - "reaction" 
+    - "reveal"
+    - "cliffhanger"
+    - "peak_moment"
+  
+  # Scoring weights
+  scoring:
+    content_weight: 0.4
+    motion_weight: 0.3
+    attention_weight: 0.2
+    technical_weight: 0.1
+
+# Optimal Cut Detection
+optimal_cuts:
+  enabled: true
+  quality_threshold: 0.7
+  max_cuts_per_minute: 10
+  cut_types:
+    - "scene_boundary"
+    - "action_peak"
+    - "dialogue_pause"
+    - "music_beat"
+  
+  # Scoring factors
+  scoring:
+    content_score_weight: 0.6
+    confidence_weight: 0.4
+    motion_weight: 0.3
+    timing_weight: 0.2
+
+# Performance Settings
+performance:
+  batch_size: 32
+  chunk_size: 1024  # frames
+  max_parallel_jobs: 4
+  memory_optimization: true
+  gpu_acceleration: true
+  
+  # Processing limits
+  max_video_duration: 3600  # seconds (1 hour)
+  max_resolution: [1920, 1080]
+  supported_formats: ["mp4", "avi", "mov", "mkv", "webm"]
+
+# Export Settings
+export:
+  default_format: "json"  # json, csv, both
+  include_metadata: true
+  include_performance_metrics: true
+  
+  # Output structure
+  json_format:
+    pretty_print: true
+    include_timestamps: true
+    include_frame_numbers: true
+    
+  csv_format:
+    include_headers: true
+    delimiter: ","
+    
+# Integration Settings
+integration:
+  ffmpeg:
+    enabled: true
+    path: null  # auto-detect
+    split_videos: false
+    output_format: "mp4"
+    
+  pyscenedetect:
+    enabled: true
+    backend: "opencv"  # opencv, pyav
+    
+  other_engines:
+    audio_analysis: true
+    object_detection: false
+    sentiment_analysis: false
+
+# Learning and Adaptation
+learning:
+  enabled: false
+  learning_rate: 0.001
+  adaptation_rate: 0.1
+  online_learning: false
+  
+  # Feedback processing
+  feedback:
+    user_corrections: true
+    performance_metrics: true
+    accuracy_tracking: true
+
+# Logging and Monitoring
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  log_file: null  # null for console only
+  include_performance: true
+  
+  # Metrics to track
+  metrics:
+    - "processing_time"
+    - "scenes_detected"
+    - "viral_hooks_found"
+    - "optimal_cuts_identified"
+    - "gpu_utilization"
+    - "memory_usage"
+
+# Security Settings
+security:
+  input_validation: true
+  file_size_limit: 1073741824  # 1GB in bytes
+  allowed_extensions: [".mp4", ".avi", ".mov", ".mkv", ".webm"]
+  sanitize_paths: true
+  
+# Error Handling
+error_handling:
+  retry_attempts: 3
+  retry_delay: 1.0  # seconds
+  fallback_to_cpu: true
+  graceful_degradation: true
+  
+  # Fallback settings
+  fallback:
+    use_simple_detector: true
+    disable_gpu: false
+    reduce_quality: false
+
+# Caching
+caching:
+  enabled: true
+  cache_size: 1024  # MB
+  ttl: 3600  # seconds (1 hour)
+  cache_location: null  # auto
+  
+  # Cache strategies
+  strategies:
+    scene_boundaries: true
+    video_metadata: true
+    processing_results: false
+
+# Development and Testing
+development:
+  debug_mode: false
+  save_intermediate_results: false
+  benchmark_mode: false
+  
+  # Testing parameters
+  testing:
+    mock_gpu: false
+    synthetic_data: false
+    performance_profiling: false

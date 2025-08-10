@@ -126,9 +126,9 @@ class SceneDetectionResult:
 class ContentAwareDetector:
     """Advanced content-aware scene detection algorithm."""
     
-    def __init__(self, gpu_manager: GPUManager):
+    def __init__(self, gpu_manager: Optional[GPUManager]):
         self.gpu_manager = gpu_manager
-        self.device = gpu_manager.get_device()
+        self.device = gpu_manager.get_device() if gpu_manager else torch.device('cpu')
         
     def detect_scenes(self, video_path: str, threshold: float = 0.3) -> List[SceneBoundary]:
         """Detect scenes using content-aware algorithms."""
@@ -197,9 +197,9 @@ class ContentAwareDetector:
 class ViralHookDetector:
     """Detects viral hook segments in video content."""
     
-    def __init__(self, gpu_manager: GPUManager):
+    def __init__(self, gpu_manager: Optional[GPUManager]):
         self.gpu_manager = gpu_manager
-        self.device = gpu_manager.get_device()
+        self.device = gpu_manager.get_device() if gpu_manager else torch.device('cpu')
         
     def detect_viral_hooks(self, video_path: str, scene_boundaries: List[SceneBoundary],
                           hook_range: Tuple[float, float] = (3.0, 7.0)) -> List[ViralHook]:
@@ -328,7 +328,7 @@ class SceneDetectionEngine(BaseIntelligentModel, InferenceInterface):
                 optimal_cuts=optimal_cuts,
                 viral_hooks=viral_hooks,
                 processing_time=processing_time,
-                gpu_accelerated=request.gpu_acceleration and self.gpu_manager.is_available,
+                gpu_accelerated=request.gpu_acceleration and (self.gpu_manager.is_available if self.gpu_manager else False),
                 performance_metrics=performance_metrics,
                 metadata=metadata
             )
@@ -505,7 +505,7 @@ class SceneDetectionEngine(BaseIntelligentModel, InferenceInterface):
     
     def _get_gpu_utilization(self) -> float:
         """Get current GPU utilization."""
-        if self.gpu_manager.is_available:
+        if self.gpu_manager and self.gpu_manager.is_available:
             try:
                 gpu_info = self.gpu_manager.get_gpu_info(0)
                 return gpu_info.allocated_memory / gpu_info.total_memory if gpu_info.total_memory > 0 else 0.0
@@ -576,6 +576,185 @@ class SceneDetectionEngine(BaseIntelligentModel, InferenceInterface):
     def get_processing_stats(self) -> Dict[str, Any]:
         """Get processing statistics."""
         return self.processing_stats.copy()
+
+
+class SceneDetectionSystemWrapper:
+    """
+    Orchestrator-compatible wrapper for SceneDetectionEngine.
+    
+    This wrapper bridges the SceneDetectionEngine with the orchestrator's BaseAISystem interface.
+    """
+    
+    def __init__(self):
+        self.system_id = "scene_detection"
+        self.engine = None
+        self.is_initialized = False
+        self._processing_lock = None
+        self.info = None
+        
+    async def initialize(self) -> bool:
+        """Initialize the scene detection engine."""
+        try:
+            import asyncio
+            self._processing_lock = asyncio.Lock()
+            
+            # Create the actual scene detection engine
+            config = {
+                'name': 'SceneDetectionEngine',
+                'version': '1.0.0',
+                'device': 'auto',
+                'mixed_precision': True
+            }
+            
+            self.engine = await create_scene_detection_engine(config)
+            
+            # Create system info - define inline to avoid import issues
+            from dataclasses import dataclass, field
+            from datetime import datetime
+            from enum import Enum
+            from typing import List
+            
+            class SystemTier(Enum):
+                PRODUCTION = "production"
+                TIER_1 = "tier-1"
+                TIER_2 = "tier-2"
+                TIER_3 = "tier-3"
+                
+            class AISystemStatus(Enum):
+                OFFLINE = "offline"
+                INITIALIZING = "initializing"
+                READY = "ready"
+                PROCESSING = "processing"
+                ERROR = "error"
+            
+            @dataclass
+            class SystemInfo:
+                name: str
+                description: str
+                version: str
+                tier: SystemTier
+                status: AISystemStatus
+                capabilities: List[str] = field(default_factory=list)
+                dependencies: List[str] = field(default_factory=list)
+                last_health_check: datetime = field(default_factory=datetime.now)
+                error_count: int = 0
+                processing_time_avg: float = 0.0
+                success_rate: float = 1.0
+                metadata: Dict[str, Any] = field(default_factory=dict)
+            
+            self.info = SystemInfo(
+                name="Scene Detection Engine",
+                description="Advanced scene detection with viral hook identification",
+                version="1.0.0",
+                tier=SystemTier.TIER_1,
+                status=AISystemStatus.READY,
+                capabilities=[
+                    'scene_detection', 
+                    'viral_hook_detection', 
+                    'optimal_cut_detection',
+                    'content_aware_detection',
+                    'gpu_acceleration'
+                ]
+            )
+            
+            self.is_initialized = True
+            logger.info("Scene Detection System initialized successfully")
+            return True
+            
+        except Exception as e:
+            logger.error(f"Scene Detection System initialization failed: {e}")
+            return False
+    
+    def get_info(self):
+        """Get system information."""
+        return self.info
+    
+    async def process(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
+        """Process input data through scene detection."""
+        if not self.is_initialized or not self.engine:
+            raise RuntimeError("Scene Detection System not initialized")
+        
+        try:
+            video_path = input_data.get('video_path')
+            if not video_path:
+                raise ValueError("video_path required for scene detection")
+            
+            # Create scene detection request
+            request = SceneDetectionRequest(
+                request_id=f"scene_{int(time.time())}",
+                video_file_path=video_path,
+                detection_threshold=input_data.get('threshold', 0.3),
+                viral_hook_detection=input_data.get('viral_hooks', True),
+                gpu_acceleration=input_data.get('gpu_acceleration', True)
+            )
+            
+            # Process with the engine
+            result = await self.engine.detect_scenes_comprehensive(request)
+            
+            # Format output for orchestrator
+            return {
+                'request_id': result.request_id,
+                'scene_boundaries': [
+                    {
+                        'start_time': b.start_time,
+                        'end_time': b.end_time,
+                        'confidence': b.confidence,
+                        'scene_type': b.scene_type,
+                        'content_score': b.content_score
+                    }
+                    for b in result.scene_boundaries
+                ],
+                'optimal_cuts': [
+                    {
+                        'timestamp': c.timestamp,
+                        'quality': c.cut_quality,
+                        'viral_potential': c.viral_potential,
+                        'context': c.context
+                    }
+                    for c in result.optimal_cuts
+                ],
+                'viral_hooks': [
+                    {
+                        'start_time': h.start_time,
+                        'end_time': h.end_time,
+                        'duration': h.duration,
+                        'hook_type': h.hook_type,
+                        'engagement_score': h.engagement_score
+                    }
+                    for h in result.viral_hooks
+                ],
+                'processing_time': result.processing_time,
+                'total_scenes': result.total_scenes,
+                'gpu_accelerated': result.gpu_accelerated
+            }
+            
+        except Exception as e:
+            logger.error(f"Scene detection processing failed: {e}")
+            raise
+    
+    def health_check(self) -> Dict[str, Any]:
+        """Perform health check."""
+        if not self.is_initialized or not self.engine:
+            return {
+                'healthy': False,
+                'message': 'Scene Detection Engine not initialized',
+                'last_check': time.time()
+            }
+        
+        return {
+            'healthy': True,
+            'message': 'Scene Detection Engine operational',
+            'last_check': time.time(),
+            'gpu_available': hasattr(self.engine, 'gpu_manager') and self.engine.gpu_manager.is_available if self.engine.gpu_manager else False
+        }
+    
+    async def shutdown(self):
+        """Shutdown the system."""
+        self.is_initialized = False
+        if self.engine:
+            # Clean up engine resources if needed
+            pass
+        logger.info("Scene Detection System shutdown")
 
 
 async def create_scene_detection_engine(config: Optional[Dict[str, Any]] = None) -> SceneDetectionEngine:

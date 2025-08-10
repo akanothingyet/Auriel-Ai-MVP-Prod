@@ -634,7 +634,7 @@ Examples:
     return tester.print_summary()
 
 if __name__ == "__main__":
-    print("🤖 Auriel AI System Testing Script")
+    print("[AI] Auriel AI System Testing Script")
     print("==================================")
     
     try:

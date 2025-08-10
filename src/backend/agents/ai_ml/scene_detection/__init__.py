@@ -28,11 +28,13 @@ from .scene_detection_engine import (
     SceneBoundary,
     OptimalCut,
     ViralHook,
+    SceneDetectionSystemWrapper,
     create_scene_detection_engine
 )
 
 __all__ = [
     'SceneDetectionEngine',
+    'SceneDetectionSystemWrapper',
     'SceneDetectionRequest', 
     'SceneDetectionResult',
     'SceneBoundary',
