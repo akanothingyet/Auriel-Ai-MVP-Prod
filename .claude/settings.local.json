@@ -33,7 +33,13 @@
       "Bash(redis-server:*)",
       "Bash(jobs)",
       "Bash(sed:*)",
-      "Bash(ffprobe:*)"
+      "Bash(ffprobe:*)",
+      "Bash(wmic:*)",
+      "Bash(fsutil volume diskfree:*)",
+      "Bash(del test_path_escaping.py)",
+      "Bash(del test_subtitle_path.py)",
+      "Bash(del test_object_detection_integration.py)",
+      "Bash(find:*)"
     ],
     "deny": []
   }

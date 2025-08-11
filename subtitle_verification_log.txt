@@ -1,0 +1,65 @@
+2025-08-10 18:09:10,969 - __main__ - INFO - Starting Subtitle Burning Verification
+2025-08-10 18:09:10,970 - __main__ - INFO - === Checking Prerequisites ===
+2025-08-10 18:09:11,008 - __main__ - INFO - === Checking Existing Clips ===
+2025-08-10 18:09:11,009 - __main__ - INFO - Found 30 existing clips
+2025-08-10 18:09:11,195 - __main__ - INFO - Checked 5 clips, 1 have correct resolution
+2025-08-10 18:09:11,724 - __main__ - INFO - === Testing AdvancedVideoProcessor ===
+2025-08-10 18:09:15,295 - torio._extension.utils - DEBUG - Loading FFmpeg6
+2025-08-10 18:09:15,297 - torio._extension.utils - DEBUG - Failed to load FFmpeg6 extension.
+Traceback (most recent call last):
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 116, in _find_ffmpeg_extension
+    ext = _find_versionsed_ffmpeg_extension(ffmpeg_ver)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 108, in _find_versionsed_ffmpeg_extension
+    _load_lib(lib)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 94, in _load_lib
+    torch.ops.load_library(path)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torch\_ops.py", line 1350, in load_library
+    ctypes.CDLL(path)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\ctypes\__init__.py", line 374, in __init__
+    self._handle = _dlopen(self._name, mode)
+FileNotFoundError: Could not find module 'C:\Users\Tony\AppData\Local\Programs\Python\Python310\Lib\site-packages\torio\lib\libtorio_ffmpeg6.pyd' (or one of its dependencies). Try using the full path with constructor syntax.
+2025-08-10 18:09:15,335 - torio._extension.utils - DEBUG - Loading FFmpeg5
+2025-08-10 18:09:15,336 - torio._extension.utils - DEBUG - Failed to load FFmpeg5 extension.
+Traceback (most recent call last):
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 116, in _find_ffmpeg_extension
+    ext = _find_versionsed_ffmpeg_extension(ffmpeg_ver)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 108, in _find_versionsed_ffmpeg_extension
+    _load_lib(lib)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 94, in _load_lib
+    torch.ops.load_library(path)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torch\_ops.py", line 1350, in load_library
+    ctypes.CDLL(path)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\ctypes\__init__.py", line 374, in __init__
+    self._handle = _dlopen(self._name, mode)
+FileNotFoundError: Could not find module 'C:\Users\Tony\AppData\Local\Programs\Python\Python310\Lib\site-packages\torio\lib\libtorio_ffmpeg5.pyd' (or one of its dependencies). Try using the full path with constructor syntax.
+2025-08-10 18:09:15,337 - torio._extension.utils - DEBUG - Loading FFmpeg4
+2025-08-10 18:09:15,338 - torio._extension.utils - DEBUG - Failed to load FFmpeg4 extension.
+Traceback (most recent call last):
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 116, in _find_ffmpeg_extension
+    ext = _find_versionsed_ffmpeg_extension(ffmpeg_ver)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 108, in _find_versionsed_ffmpeg_extension
+    _load_lib(lib)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 94, in _load_lib
+    torch.ops.load_library(path)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torch\_ops.py", line 1350, in load_library
+    ctypes.CDLL(path)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\ctypes\__init__.py", line 374, in __init__
+    self._handle = _dlopen(self._name, mode)
+FileNotFoundError: Could not find module 'C:\Users\Tony\AppData\Local\Programs\Python\Python310\Lib\site-packages\torio\lib\libtorio_ffmpeg4.pyd' (or one of its dependencies). Try using the full path with constructor syntax.
+2025-08-10 18:09:15,338 - torio._extension.utils - DEBUG - Loading FFmpeg
+2025-08-10 18:09:15,339 - torio._extension.utils - DEBUG - Failed to load FFmpeg extension.
+Traceback (most recent call last):
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 116, in _find_ffmpeg_extension
+    ext = _find_versionsed_ffmpeg_extension(ffmpeg_ver)
+  File "C:\Users\Tony\AppData\Local\Programs\Python\Python310\lib\site-packages\torio\_extension\utils.py", line 106, in _find_versionsed_ffmpeg_extension
+    raise RuntimeError(f"FFmpeg{version} extension is not available.")
+RuntimeError: FFmpeg extension is not available.
+2025-08-10 18:09:15,453 - faiss.loader - DEBUG - Environment variable FAISS_OPT_LEVEL is not set, so let's pick the instruction set according to the current CPU
+2025-08-10 18:09:15,454 - faiss.loader - INFO - Loading faiss with AVX2 support.
+2025-08-10 18:09:15,470 - faiss.loader - INFO - Successfully loaded faiss with AVX2 support.
+2025-08-10 18:09:15,475 - faiss - INFO - Failed to load GPU Faiss: name 'GpuIndexIVFFlat' is not defined. Will not load constructor refs for GPU indexes. This is only an error if you're trying to use GPU Faiss.
+2025-08-10 18:09:15,494 - h5py._conv - DEBUG - Creating converter from 7 to 5
+2025-08-10 18:09:15,494 - h5py._conv - DEBUG - Creating converter from 5 to 7
+2025-08-10 18:09:15,495 - h5py._conv - DEBUG - Creating converter from 7 to 5
+2025-08-10 18:09:15,495 - h5py._conv - DEBUG - Creating converter from 5 to 7
+2025-08-10 18:09:16,392 - __main__ - INFO - === Checking Log Messages ===

@@ -726,8 +726,11 @@ class VideoProcessor:
             
             # Add ASS subtitle burning with fixed filter configuration
             if subtitle_path and subtitle_path.exists():
-                # Add ASS subtitle filter to burn subtitles into video using subtitles filter
+                # CRITICAL FIX: Use forward slashes to prevent excessive backslash escaping
+                # ffmpeg-python excessively escapes backslashes but handles forward slashes correctly
                 subtitle_path_str = str(subtitle_path).replace('\\', '/')
+                
+                # Use forward slashes - ffmpeg-python will properly escape colons if needed
                 ass_filter = f"ass={subtitle_path_str}"
                 clip_options.additional_filters.insert(0, ass_filter)
             
@@ -990,14 +993,14 @@ class VideoProcessor:
     
     def get_status(self, video_id: str) -> Dict[str, Any]:
         """Get processing status for a video"""
-        # Check progress first
+        # Check completed videos first - they have the full result with clips
+        if video_id in self.processed_videos:
+            return self.processed_videos[video_id]
+        
+        # Check progress for in-progress videos
         with self.progress_lock:
             if video_id in self.processing_progress:
                 return self.processing_progress[video_id].to_dict()
-        
-        # Check completed videos
-        if video_id in self.processed_videos:
-            return self.processed_videos[video_id]
         
         return {
             'id': video_id,

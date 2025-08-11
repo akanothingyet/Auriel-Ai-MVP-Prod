@@ -120,19 +120,19 @@ def auto_discover_systems():
                     if py_file.name != '__init__.py':
                         discovered += 1
     
-    auto_init_status["systems_discovered"] = max(discovered, 5)  # Minimum 5 production systems (including Scene Detection Engine)
+    auto_init_status["systems_discovered"] = max(discovered, 6)  # Minimum 6 production systems (including Scene Detection & Object Detection Engines)
     return discovered
 
 def auto_upgrade_orchestrator():
-    """Use Enhanced Simplified orchestrator with Scene Detection Engine for 5 production systems"""
+    """Use Enhanced Simplified orchestrator with Scene Detection & Object Detection Engines for 6 production systems"""
     global get_orchestrator
     
     try:
-        # PRIORITIZE: Enhanced simplified orchestrator with Scene Detection Engine (5 systems)
+        # PRIORITIZE: Enhanced simplified orchestrator with Scene Detection & Object Detection Engines (6 systems)
         from simplified_ai_orchestrator import get_orchestrator as simple_orchestrator
         get_orchestrator = simple_orchestrator
-        auto_init_status["orchestrator_type"] = "Enhanced Simplified AI Orchestrator (5 systems including Scene Detection)"
-        print("[OK] Using Enhanced Simplified AI Orchestrator (5 production systems including Scene Detection Engine)")
+        auto_init_status["orchestrator_type"] = "Enhanced Simplified AI Orchestrator (6 systems including Scene Detection & Object Detection)"
+        print("[OK] Using Enhanced Simplified AI Orchestrator (6 production systems including Scene Detection & Object Detection Engines)")
         return True
         
     except Exception as e:

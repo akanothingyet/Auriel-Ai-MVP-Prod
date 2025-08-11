@@ -448,11 +448,12 @@ class AdvancedVideoProcessor:
         for filter_spec in options.additional_filters:
             try:
                 if filter_spec.startswith('ass='):
-                    # Handle ASS subtitle filter specially - use subtitles filter to avoid original_size error
+                    # Handle ASS subtitle filter specially - use ass filter for better ASS support
                     ass_file = filter_spec.replace('ass=', '')
-                    # Double escape Windows paths for FFmpeg filter syntax (FIXED)
-                    ass_file_escaped = ass_file.replace('\\', '/').replace(':', '\\\\:')
-                    video_stream = ffmpeg.filter(video_stream, 'subtitles', ass_file_escaped)
+                    # CRITICAL FIX: Use forward slashes to prevent excessive backslash escaping
+                    # ffmpeg-python excessively escapes backslashes but handles forward slashes correctly
+                    ass_file_normalized = ass_file.replace('\\', '/')
+                    video_stream = ffmpeg.filter(video_stream, 'ass', ass_file_normalized)
                 elif '=' in filter_spec:
                     # Handle filters with parameters
                     if ':' in filter_spec:
@@ -998,16 +999,75 @@ class AdvancedVideoProcessor:
         start_processing_time = time.time()
         
         try:
+            # Convert input and output paths to absolute paths to fix FFmpeg path issues
+            input_path = str(Path(input_path).resolve())
+            output_path = str(Path(output_path).resolve())
+            
             logger.info(f"Extracting clip: {start_time}s-{start_time+duration}s from {input_path}")
+            logger.info(f"Output will be written to: {output_path}")
             
             # Use a two-step approach to avoid complex filter chain issues on Windows
             # Step 1: Extract the clip segment first
-            temp_clip_path = str(output_path).replace('.mp4', '_temp.mp4')
+            temp_clip_path = str(Path(str(output_path).replace('.mp4', '_temp.mp4')).resolve())
             
-            # Extract segment with simple copy (fast)
+            # Detect input codec to handle VP9/WebM properly
+            input_info = self.get_video_info(str(input_path))
+            video_codec = input_info.get('video', {}).get('codec', '').lower() if input_info else ''
+            audio_codec = input_info.get('audio', {}).get('codec', '').lower() if input_info else ''
+            
+            logger.info(f"Input video codec: {video_codec}, audio codec: {audio_codec}")
+            
+            # Extract segment with proper transcoding for VP9/WebM
             input_stream = ffmpeg.input(str(input_path), ss=start_time, t=duration)
-            temp_out = ffmpeg.output(input_stream, temp_clip_path, c='copy', y=None)
-            ffmpeg.run(temp_out, capture_stdout=True, capture_stderr=True)
+            
+            # VP9 codec requires transcoding instead of copy to avoid corruption
+            if video_codec in ['vp9', 'vp8'] or audio_codec in ['opus', 'vorbis']:
+                logger.info("VP9/WebM detected - using transcoding instead of codec copy")
+                temp_out = ffmpeg.output(
+                    input_stream, 
+                    temp_clip_path,
+                    vcodec='libx264',  # Transcode VP9 to H264
+                    acodec='aac',      # Transcode Opus to AAC
+                    preset='fast',     # Fast encoding preset
+                    crf=23,            # Good quality setting
+                    y=None
+                )
+            else:
+                # Use copy for other formats (faster)
+                temp_out = ffmpeg.output(input_stream, temp_clip_path, c='copy', y=None)
+            
+            # Add timeout protection for this step too
+            import subprocess
+            temp_cmd = ffmpeg.compile(temp_out, overwrite_output=True)
+            logger.debug(f"Segment extraction command: {' '.join(temp_cmd)}")
+            
+            try:
+                temp_result = subprocess.run(
+                    temp_cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=30,  # 30 second timeout for segment extraction
+                    cwd=str(Path(output_path).parent)
+                )
+                
+                if temp_result.returncode != 0:
+                    logger.error(f"Segment extraction failed: {temp_result.stderr}")
+                    # For VP9 videos, provide more specific error context
+                    if video_codec in ['vp9', 'vp8']:
+                        logger.error("VP9 video transcoding failed - this may be a codec support issue")
+                    raise subprocess.CalledProcessError(temp_result.returncode, temp_cmd, temp_result.stderr)
+                    
+                logger.info(f"Segment extracted successfully to: {temp_clip_path}")
+                # Verify temp file was created and has content
+                temp_file_size = Path(temp_clip_path).stat().st_size if Path(temp_clip_path).exists() else 0
+                logger.info(f"Temp clip file size: {temp_file_size:,} bytes")
+                
+            except subprocess.TimeoutExpired:
+                logger.error("Segment extraction timed out - this indicates a serious FFmpeg issue")
+                raise Exception("FFmpeg segment extraction timed out after 30 seconds")
+            except subprocess.CalledProcessError as e:
+                logger.error(f"Segment extraction failed: {e}")
+                raise Exception(f"FFmpeg segment extraction failed: {e}")
             
             # Step 2: Process the extracted clip
             final_input = ffmpeg.input(temp_clip_path)
@@ -1037,20 +1097,39 @@ class AdvancedVideoProcessor:
                     x='(W-w)/2', y='(H-h)/2'
                 )
             
-            # Add subtitles if provided - use a simpler approach for Windows
-            if subtitle_file and Path(subtitle_file).exists():
+            # Add subtitles if provided - AFTER vertical format processing
+            # CRITICAL FIX: Manual FFmpeg command building to avoid ffmpeg-python escaping bugs
+            use_subtitles = subtitle_file and Path(subtitle_file).exists()
+            temp_subtitle_path = None
+            
+            if use_subtitles:
                 logger.info(f"Adding subtitles from: {subtitle_file}")
-                # Copy subtitle file to a simple path to avoid Windows escaping issues
-                import tempfile
-                import shutil
-                temp_subtitle = tempfile.NamedTemporaryFile(suffix='.ass', delete=False, dir=Path(output_path).parent)
-                temp_subtitle.close()
-                
-                shutil.copy2(subtitle_file, temp_subtitle.name)
-                
-                # Use simple path without drive letters for FFmpeg filter
-                subtitle_path = temp_subtitle.name.replace('\\', '/')
-                video_stream = ffmpeg.filter(video_stream, 'subtitles', subtitle_path)
+                try:
+                    # Copy subtitle file to a simple path to avoid Windows escaping issues
+                    import tempfile
+                    import shutil
+                    import uuid
+                    
+                    # Create temp subtitle in clips directory (same as output directory)
+                    clips_dir = Path(output_path).parent
+                    temp_subtitle_name = f"subtitle_{uuid.uuid4().hex[:8]}.ass"
+                    temp_subtitle_path = clips_dir / temp_subtitle_name
+                    
+                    # Copy original subtitle to clips directory with simple name
+                    shutil.copy2(subtitle_file, temp_subtitle_path)
+                    logger.info(f"Copied subtitle from {subtitle_file} to {temp_subtitle_path}")
+                    
+                    # Verify the temp file was created and has content
+                    if not temp_subtitle_path.exists() or temp_subtitle_path.stat().st_size == 0:
+                        use_subtitles = False
+                        logger.warning("Temp subtitle file not created properly, skipping subtitles")
+                    else:
+                        logger.info("Subtitle file prepared successfully for manual FFmpeg command")
+                        
+                except Exception as subtitle_error:
+                    logger.error(f"Failed to prepare subtitles: {subtitle_error}")
+                    use_subtitles = False
+                    logger.warning("Continuing clip processing without subtitles")
             
             # Output arguments optimized for social media
             output_args = {
@@ -1064,6 +1143,14 @@ class AdvancedVideoProcessor:
                 'y': None  # Overwrite existing files
             }
             
+            # Additional VP9-specific optimization settings
+            if video_codec in ['vp9', 'vp8'] or audio_codec in ['opus', 'vorbis']:
+                logger.info("Applying VP9/WebM specific optimization settings")
+                output_args['profile:v'] = 'main'  # Use main profile for better compatibility
+                output_args['level'] = '4.0'       # H.264 level for wide compatibility
+                output_args['maxrate'] = '5M'      # Constrain bitrate for vertical videos
+                output_args['bufsize'] = '10M'     # Buffer size for rate control
+            
             # Add GPU acceleration if available
             if self.gpu_available:
                 if self.gpu_type == "nvidia":
@@ -1076,20 +1163,133 @@ class AdvancedVideoProcessor:
                 elif self.gpu_type == "qsv":
                     output_args['vcodec'] = 'h264_qsv'
             
-            # Create and run final output
-            out = ffmpeg.output(video_stream, audio_stream, str(output_path), **output_args)
+            # CRITICAL FIX: Build FFmpeg command manually to avoid ffmpeg-python escaping bugs
+            logger.info(f"Building manual FFmpeg command for clip processing...")
             
-            logger.info(f"Running FFmpeg for clip processing...")
-            ffmpeg.run(out, capture_stdout=True, capture_stderr=True, overwrite_output=True)
+            # Build the filter_complex manually to avoid path escaping issues
+            filter_parts = [
+                "[0:v]scale=1080:1920:force_original_aspect_ratio=increase[s0]",
+                "[s0]crop=1080:1920[s1]",
+                "[s1]gblur=sigma=20[s2]",
+                "[0:v]scale=1080:1920:force_original_aspect_ratio=decrease[s3]",
+                "[s2][s3]overlay=x=(W-w)/2:y=(H-h)/2[s4]"
+            ]
+            
+            # Add subtitle filter manually with proper escaping for Windows
+            if use_subtitles and temp_subtitle_path:
+                # Use the simple filename since we copied to current directory
+                simple_subtitle_name = temp_subtitle_path.name
+                filter_parts.append(f"[s4]ass={simple_subtitle_name}[s5]")
+                final_output_label = "[s5]"
+            else:
+                final_output_label = "[s4]"
+            
+            filter_complex = ";".join(filter_parts)
+            
+            # Build manual FFmpeg command
+            cmd = [
+                'ffmpeg',
+                '-i', str(temp_clip_path),
+                '-filter_complex', filter_complex,
+                '-map', final_output_label,
+                '-map', '0:a',
+                '-vcodec', output_args.get('vcodec', 'libx264'),
+                '-acodec', output_args.get('acodec', 'aac'),
+                '-preset', output_args.get('preset', 'fast'),
+                '-crf', str(output_args.get('crf', 23)),
+                '-pix_fmt', output_args.get('pix_fmt', 'yuv420p'),
+                '-movflags', output_args.get('movflags', '+faststart'),
+                '-b:a', output_args.get('audio_bitrate', '128k'),
+                '-y',
+                str(output_path)
+            ]
+            
+            # Add additional args if present
+            for key, value in output_args.items():
+                if key not in ['vcodec', 'acodec', 'preset', 'crf', 'pix_fmt', 'movflags', 'audio_bitrate'] and key != 'y':
+                    if value is not None:
+                        cmd.extend([f'-{key}', str(value)])
+            
+            logger.info(f"Manual FFmpeg command: {' '.join(cmd)}")
+            logger.info(f"Filter complex: {filter_complex}")
+            
+            # Add timeout protection to prevent hanging
+            import subprocess
+            
+            try:
+                # Run with 60 second timeout
+                result = subprocess.run(
+                    cmd,
+                    capture_output=True,
+                    text=True,
+                    timeout=60,  # 60 second timeout to prevent hanging
+                    cwd=str(Path(output_path).parent)
+                )
+                
+                if result.returncode != 0:
+                    logger.error(f"Manual FFmpeg command failed with return code {result.returncode}")
+                    logger.error(f"FFmpeg stderr: {result.stderr}")
+                    logger.error(f"FFmpeg stdout: {result.stdout}")
+                    raise subprocess.CalledProcessError(result.returncode, cmd, result.stderr)
+                    
+                logger.info("Manual FFmpeg processing completed successfully")
+                
+            except subprocess.TimeoutExpired:
+                logger.error("FFmpeg processing timed out after 60 seconds - using simple fallback")
+                # Simple fallback without complex filtering
+                fallback_cmd = [
+                    'ffmpeg',
+                    '-i', str(temp_clip_path),
+                    '-vf', 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black',
+                    '-vcodec', 'libx264',
+                    '-acodec', 'aac',
+                    '-preset', 'ultrafast',
+                    '-crf', '28',
+                    '-pix_fmt', 'yuv420p',
+                    '-y',
+                    str(output_path)
+                ]
+                try:
+                    subprocess.run(fallback_cmd, capture_output=True, timeout=30, check=True)
+                    logger.info("Simple fallback FFmpeg processing completed")
+                except Exception as fallback_error:
+                    logger.error(f"Fallback FFmpeg also failed: {fallback_error}")
+                    raise Exception(f"FFmpeg processing failed: timeout after 60s, fallback also failed: {fallback_error}")
+                    
+            except subprocess.CalledProcessError as e:
+                logger.error(f"Manual FFmpeg subprocess failed: {e}")
+                # Try simple fallback for any codec issues
+                logger.warning("Main processing failed - attempting simple transcoding")
+                try:
+                    simple_fallback_cmd = [
+                        'ffmpeg',
+                        '-i', str(temp_clip_path),
+                        '-vf', 'scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black',
+                        '-vcodec', 'libx264',
+                        '-acodec', 'aac',
+                        '-preset', 'ultrafast',
+                        '-crf', '28',
+                        '-pix_fmt', 'yuv420p',
+                        '-y',
+                        str(output_path)
+                    ]
+                    subprocess.run(simple_fallback_cmd, capture_output=True, timeout=30, check=True)
+                    logger.info("Simple fallback processing completed successfully")
+                except Exception as simple_fallback_error:
+                    logger.error(f"Simple fallback also failed: {simple_fallback_error}")
+                    raise Exception(f"All FFmpeg processing attempts failed: {e}")
             
             # Cleanup temporary files
             try:
                 if Path(temp_clip_path).exists():
                     Path(temp_clip_path).unlink()
-                if 'temp_subtitle' in locals() and Path(temp_subtitle.name).exists():
-                    Path(temp_subtitle.name).unlink()
+                    logger.debug(f"Cleaned up temp clip file: {temp_clip_path}")
+                if 'temp_subtitle_path' in locals() and temp_subtitle_path.exists():
+                    temp_subtitle_path.unlink()
+                    logger.debug(f"Cleaned up temp subtitle file: {temp_subtitle_path}")
             except Exception as e:
                 logger.warning(f"Failed to cleanup temporary files: {e}")
+                # Don't fail the entire operation due to cleanup issues
             
             # Validate output file
             output_file = Path(output_path)

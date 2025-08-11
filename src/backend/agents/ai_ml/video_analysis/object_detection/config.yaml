@@ -1,0 +1,22 @@
+system:
+  id: "02"
+  name: "Object Detection and Recognition"
+  version: "1.0.0"
+  requires_gpu: true
+  
+processing:
+  confidence_threshold: 0.25
+  iou_threshold: 0.45
+  max_detections: 300
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+
+models:
+  primary_model: "yolov8n.pt"  # Downloads automatically
+  fallback_model: "opencv_cascade"
+  
+performance:
+  target_fps: 15
+  max_memory_mb: 2048
+  target_processing_time: 120  # seconds per minute of video

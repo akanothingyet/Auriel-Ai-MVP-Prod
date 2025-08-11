@@ -130,68 +130,143 @@ class ContentAwareDetector:
         self.gpu_manager = gpu_manager
         self.device = gpu_manager.get_device() if gpu_manager else torch.device('cpu')
         
-    def detect_scenes(self, video_path: str, threshold: float = 0.3) -> List[SceneBoundary]:
-        """Detect scenes using content-aware algorithms."""
+    def detect_scenes(self, video_path: str, threshold: float = 0.3, timeout: int = 120) -> List[SceneBoundary]:
+        """Detect scenes using content-aware algorithms with timeout protection."""
+        import time
+        import signal
+        
         boundaries = []
+        start_time = time.time()
+        
+        logger.debug(f"[SCENE] Starting scene detection for: {video_path}")
         
         cap = cv2.VideoCapture(video_path)
         if not cap.isOpened():
             raise ValueError(f"Cannot open video: {video_path}")
-            
-        fps = cap.get(cv2.CAP_PROP_FPS)
-        frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
         
-        prev_frame = None
-        frame_idx = 0
-        scene_start = 0
-        
-        while True:
-            ret, frame = cap.read()
-            if not ret:
-                break
-                
-            # Convert to grayscale for content analysis
-            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+        try:
+            fps = cap.get(cv2.CAP_PROP_FPS)
+            frame_count = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
             
-            if prev_frame is not None:
-                # Calculate frame difference
-                diff = cv2.absdiff(gray, prev_frame)
-                content_score = np.mean(diff) / 255.0
+            logger.debug(f"[SCENE] Video info: {frame_count} frames at {fps} fps")
+            
+            if fps <= 0:
+                fps = 30.0  # Default fallback
+                logger.warning(f"[SCENE] Invalid FPS detected, using fallback: {fps}")
                 
-                # Detect scene boundary
-                if content_score > threshold:
-                    end_time = frame_idx / fps
-                    start_time = scene_start / fps
+            prev_frame = None
+            frame_idx = 0
+            scene_start = 0
+            max_frames = min(frame_count, 10000)  # Limit processing to prevent infinite loops
+            
+            logger.debug(f"[SCENE] Processing up to {max_frames} frames")
+            
+            while frame_idx < max_frames:
+                # Timeout check
+                if time.time() - start_time > timeout:
+                    logger.warning(f"[SCENE] Scene detection timeout after {timeout}s, stopping at frame {frame_idx}")
+                    break
+                
+                # Progress logging every 100 frames
+                if frame_idx % 100 == 0 and frame_idx > 0:
+                    progress = (frame_idx / max_frames) * 100
+                    logger.debug(f"[SCENE] Progress: {progress:.1f}% ({frame_idx}/{max_frames} frames)")
+                
+                ret, frame = cap.read()
+                if not ret:
+                    logger.debug(f"[SCENE] End of video reached at frame {frame_idx}")
+                    break
+                
+                if frame is None:
+                    logger.warning(f"[SCENE] Null frame at index {frame_idx}, skipping")
+                    frame_idx += 1
+                    continue
                     
-                    boundary = SceneBoundary(
-                        start_time=start_time,
-                        end_time=end_time,
-                        start_frame=scene_start,
-                        end_frame=frame_idx,
-                        confidence=content_score,
-                        scene_type='cut',
-                        content_score=content_score,
-                        motion_intensity=self._calculate_motion_intensity(prev_frame, gray)
-                    )
-                    boundaries.append(boundary)
-                    scene_start = frame_idx
-            
-            prev_frame = gray
-            frame_idx += 1
-            
-        cap.release()
+                # Convert to grayscale for content analysis
+                try:
+                    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+                except Exception as e:
+                    logger.warning(f"[SCENE] Frame conversion error at {frame_idx}: {e}")
+                    frame_idx += 1
+                    continue
+                
+                if prev_frame is not None:
+                    try:
+                        # Calculate frame difference
+                        diff = cv2.absdiff(gray, prev_frame)
+                        content_score = np.mean(diff) / 255.0
+                        
+                        # Detect scene boundary
+                        if content_score > threshold:
+                            end_time = frame_idx / fps
+                            start_time_sec = scene_start / fps
+                            
+                            # Only add boundary if duration is reasonable
+                            if end_time - start_time_sec > 0.5:  # At least 0.5 second scenes
+                                boundary = SceneBoundary(
+                                    start_time=start_time_sec,
+                                    end_time=end_time,
+                                    start_frame=scene_start,
+                                    end_frame=frame_idx,
+                                    confidence=content_score,
+                                    scene_type='cut',
+                                    content_score=content_score,
+                                    motion_intensity=self._calculate_motion_intensity(prev_frame, gray)
+                                )
+                                boundaries.append(boundary)
+                                logger.debug(f"[SCENE] Scene boundary detected: {start_time_sec:.2f}s - {end_time:.2f}s (score: {content_score:.3f})")
+                                scene_start = frame_idx
+                    
+                    except Exception as e:
+                        logger.warning(f"[SCENE] Error processing frame {frame_idx}: {e}")
+                
+                prev_frame = gray
+                frame_idx += 1
+        
+        except Exception as e:
+            logger.error(f"[SCENE] Scene detection failed: {e}")
+            raise
+        finally:
+            cap.release()
+            logger.debug(f"[SCENE] Video capture released")
+        
+        processing_time = time.time() - start_time
+        logger.info(f"[SCENE] Scene detection completed: {len(boundaries)} scenes in {processing_time:.2f}s")
+        
+        # Add final scene if needed
+        if boundaries and frame_idx > boundaries[-1].end_frame:
+            final_boundary = SceneBoundary(
+                start_time=boundaries[-1].end_time,
+                end_time=frame_idx / fps,
+                start_frame=boundaries[-1].end_frame,
+                end_frame=frame_idx,
+                confidence=0.5,
+                scene_type='final',
+                content_score=0.3,
+                motion_intensity=0.2
+            )
+            boundaries.append(final_boundary)
+        
         return boundaries
     
     def _calculate_motion_intensity(self, prev_frame: np.ndarray, curr_frame: np.ndarray) -> float:
-        """Calculate motion intensity between frames."""
-        # Simple optical flow-based motion calculation
-        flow = cv2.calcOpticalFlowPyrLK(prev_frame, curr_frame, 
-                                      corners=cv2.goodFeaturesToTrack(prev_frame, maxCorners=100, 
-                                                                     qualityLevel=0.01, minDistance=10),
-                                      nextPts=None)[0]
-        if flow is not None:
-            return np.mean(np.linalg.norm(flow, axis=2))
-        return 0.0
+        """Calculate motion intensity between frames with timeout protection."""
+        try:
+            # Use simpler frame difference instead of optical flow to prevent hanging
+            if prev_frame.shape != curr_frame.shape:
+                logger.warning("[SCENE] Frame shape mismatch in motion calculation")
+                return 0.0
+            
+            # Simple frame difference calculation
+            diff = cv2.absdiff(prev_frame, curr_frame)
+            motion_intensity = np.mean(diff) / 255.0
+            
+            # Clamp to reasonable range
+            return min(max(motion_intensity, 0.0), 1.0)
+            
+        except Exception as e:
+            logger.warning(f"[SCENE] Motion calculation error: {e}")
+            return 0.0
 
 
 class ViralHookDetector:
@@ -273,6 +348,93 @@ class SceneDetectionEngine(BaseIntelligentModel, InferenceInterface):
         
         logger.info("Scene Detection Engine initialized")
     
+    def process_video(self, video_path: str) -> Dict[str, Any]:
+        """
+        Synchronous video processing method for orchestrator compatibility.
+        
+        Args:
+            video_path: Path to video file
+            
+        Returns:
+            Dict containing scene detection results
+        """
+        try:
+            logger.info(f"[SCENE] Processing video: {video_path}")
+            
+            # Create a basic scene detection request
+            import time
+            request = SceneDetectionRequest(
+                request_id=f"scene_{int(time.time())}",
+                video_file_path=video_path,
+                detection_threshold=0.3,
+                viral_hook_detection=True,
+                gpu_acceleration=False,  # Disable GPU to prevent hangs
+                export_format="json"
+            )
+            
+            # Use asyncio to run the async method
+            import asyncio
+            try:
+                loop = asyncio.get_event_loop()
+                if loop.is_running():
+                    # If we're in an async context, create a new thread
+                    import concurrent.futures
+                    with concurrent.futures.ThreadPoolExecutor() as executor:
+                        future = executor.submit(
+                            lambda: asyncio.run(self.detect_scenes_comprehensive(request))
+                        )
+                        result = future.result(timeout=180)  # 3 minute timeout
+                else:
+                    result = loop.run_until_complete(self.detect_scenes_comprehensive(request))
+            except RuntimeError:
+                # No event loop, create one
+                result = asyncio.run(self.detect_scenes_comprehensive(request))
+            
+            # Convert to orchestrator format
+            return {
+                'system_id': '01',
+                'system_name': 'Scene Detection Engine',
+                'video_path': video_path,
+                'total_scenes': result.total_scenes,
+                'scenes': [
+                    {
+                        'start_time': b.start_time,
+                        'end_time': b.end_time,
+                        'confidence': b.confidence,
+                        'scene_type': b.scene_type,
+                        'content_score': b.content_score,
+                        'motion_intensity': b.motion_intensity
+                    }
+                    for b in result.scene_boundaries
+                ],
+                'viral_hooks': [
+                    {
+                        'start_time': h.start_time,
+                        'end_time': h.end_time,
+                        'duration': h.duration,
+                        'hook_type': h.hook_type,
+                        'engagement_score': h.engagement_score
+                    }
+                    for h in result.viral_hooks
+                ],
+                'processing_time': result.processing_time,
+                'processing_method': 'content_aware_with_timeout'
+            }
+            
+        except Exception as e:
+            logger.error(f"[SCENE] Video processing failed: {e}")
+            return {
+                'system_id': '01',
+                'system_name': 'Scene Detection Engine',
+                'video_path': video_path,
+                'total_scenes': 0,
+                'scenes': [],
+                'viral_hooks': [],
+                'processing_time': 0.0,
+                'processing_method': 'error',
+                'error': str(e)
+            }
+    
     async def detect_scenes_comprehensive(self, request: SceneDetectionRequest) -> SceneDetectionResult:
         """
         Perform comprehensive scene detection analysis.
@@ -351,21 +513,52 @@ class SceneDetectionEngine(BaseIntelligentModel, InferenceInterface):
             raise
     
     async def _detect_scenes_pyscenedetect(self, request: SceneDetectionRequest) -> List[SceneBoundary]:
-        """Use PySceneDetect for scene detection."""
-        video_manager = VideoManager([request.video_file_path])
-        scene_manager = SceneManager()
+        """Use PySceneDetect for scene detection with timeout protection."""
+        import asyncio
+        import concurrent.futures
         
-        # Add detectors based on request
-        if request.adaptive_threshold:
-            scene_manager.add_detector(AdaptiveDetector(adaptive_threshold=request.detection_threshold))
-        else:
-            scene_manager.add_detector(ContentDetector(threshold=request.detection_threshold))
-            
-        # Detect scenes
-        video_manager.start()
-        scene_manager.detect_scenes(video_manager)
-        scene_list = scene_manager.get_scene_list()
-        video_manager.release()
+        def run_pyscenedetect():
+            try:
+                logger.debug(f"[SCENE] Starting PySceneDetect on: {request.video_file_path}")
+                
+                video_manager = VideoManager([request.video_file_path])
+                scene_manager = SceneManager()
+                
+                # Add detectors based on request
+                if request.adaptive_threshold:
+                    scene_manager.add_detector(AdaptiveDetector(adaptive_threshold=request.detection_threshold))
+                else:
+                    scene_manager.add_detector(ContentDetector(threshold=request.detection_threshold))
+                    
+                # Detect scenes with timeout protection
+                video_manager.start()
+                scene_manager.detect_scenes(video_manager)
+                scene_list = scene_manager.get_scene_list()
+                video_manager.release()
+                
+                logger.debug(f"[SCENE] PySceneDetect found {len(scene_list)} scenes")
+                return scene_list
+                
+            except Exception as e:
+                logger.error(f"[SCENE] PySceneDetect failed: {e}")
+                return []
+        
+        try:
+            # Run PySceneDetect in a separate thread with timeout
+            loop = asyncio.get_event_loop()
+            with concurrent.futures.ThreadPoolExecutor() as executor:
+                future = executor.submit(run_pyscenedetect)
+                scene_list = await asyncio.wait_for(
+                    loop.run_in_executor(None, future.result),
+                    timeout=120  # 2 minute timeout
+                )
+        
+        except asyncio.TimeoutError:
+            logger.warning("[SCENE] PySceneDetect timed out, falling back to content-aware detection")
+            return await self._detect_scenes_content_aware(request)
+        except Exception as e:
+            logger.error(f"[SCENE] PySceneDetect execution failed: {e}")
+            return await self._detect_scenes_content_aware(request)
         
         # Convert to our format
         boundaries = []
@@ -382,11 +575,33 @@ class SceneDetectionEngine(BaseIntelligentModel, InferenceInterface):
             )
             boundaries.append(boundary)
             
+        logger.info(f"[SCENE] PySceneDetect completed: {len(boundaries)} boundaries")
         return boundaries
     
     async def _detect_scenes_content_aware(self, request: SceneDetectionRequest) -> List[SceneBoundary]:
-        """Use content-aware detection algorithm."""
-        return self.content_detector.detect_scenes(request.video_file_path, request.detection_threshold)
+        """Use content-aware detection algorithm with timeout."""
+        try:
+            logger.debug(f"[SCENE] Using content-aware detection for: {request.video_file_path}")
+            return self.content_detector.detect_scenes(
+                request.video_file_path, 
+                request.detection_threshold,
+                timeout=120  # 2 minute timeout
+            )
+        except Exception as e:
+            logger.error(f"[SCENE] Content-aware detection failed: {e}")
+            # Return minimal fallback scenes
+            return [
+                SceneBoundary(
+                    start_time=0.0,
+                    end_time=30.0,
+                    start_frame=0,
+                    end_frame=900,  # Assume 30 fps
+                    confidence=0.5,
+                    scene_type='fallback',
+                    content_score=0.3,
+                    motion_intensity=0.2
+                )
+            ]
     
     async def _find_optimal_cuts(self, boundaries: List[SceneBoundary], video_path: str) -> List[OptimalCut]:
         """Find optimal cutting points from scene boundaries."""
