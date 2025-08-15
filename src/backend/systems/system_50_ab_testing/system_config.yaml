@@ -1,0 +1,121 @@
+# System Configuration for A/B Testing Framework Engine (System 50)
+system_id: '50'
+name: 'A/B Testing Framework Engine'
+version: '1.0.0'
+description: 'Creates and manages A/B tests for video variations to optimize engagement and performance'
+
+# System classification
+system_type: 'optimization'
+priority: 3  # Medium priority
+
+# Module information
+module_path: 'backend.systems.system_50_ab_testing.main_engine'
+class_name: 'ABTestingEngine'
+
+# System requirements
+requires_gpu: false
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "50"
+  name: "A/B Testing Framework Engine"
+  version: "1.0.0"
+  requires_gpu: false
+  description: "Creates and manages A/B tests for video variations to optimize engagement and performance"
+  
+testing:
+  default_duration_days: 7
+  minimum_sample_size: 1000
+  significance_level: 0.05
+  statistical_power: 0.8
+  early_stopping_enabled: true
+  max_concurrent_tests: 50
+  ramp_up_enabled: true
+  
+variations:
+  supported_test_types:
+    - "thumbnail"
+    - "title" 
+    - "timing"
+    - "audio"
+    - "description"
+    - "tags"
+  default_test_types:
+    - "thumbnail"
+    - "title"
+    - "timing"
+  traffic_allocation_method: "weighted_random"
+  control_group_percentage: 0.2
+  
+metrics:
+  primary_metrics:
+    - "click_through_rate"
+    - "engagement_rate" 
+    - "watch_time_seconds"
+  secondary_metrics:
+    - "conversion_rate"
+    - "share_rate"
+    - "comment_rate"
+    - "like_rate"
+    - "subscribe_rate"
+  guardrail_metrics:
+    - "bounce_rate"
+    - "negative_feedback_rate"
+    - "unsubscribe_rate"
+    - "report_rate"
+  
+analysis:
+  statistical_method: "frequentist"
+  multiple_comparison_correction: "benjamini_hochberg" 
+  confidence_level: 0.95
+  effect_size_calculation: true
+  confidence_intervals: true
+  power_analysis: true
+  
+monitoring:
+  real_time_tracking: true
+  automated_alerts: true
+  daily_reports: true
+  stakeholder_notifications: true
+  sample_ratio_mismatch_detection: true
+  novelty_effect_detection: true
+  
+randomization:
+  method: "hash_based"
+  sticky_assignment: true
+  cohort_stability: true
+  geographic_splits: true
+  device_splits: true
+  
+reporting:
+  auto_generate_reports: true
+  report_interval_hours: 24
+  include_confidence_intervals: true
+  include_effect_sizes: true
+  export_formats:
+    - json
+    - csv
+    - html
+    - pdf
+  
+processing:
+  batch_size: 1
+  timeout: 120
+  max_retries: 3
+  parallel_processing: false
+  
+models:
+  primary_model: "comprehensive_ab_testing"
+  fallback_model: "basic_testing"
+  
+optimization:
+  auto_optimize_allocation: true
+  adaptive_stopping: true
+  bayesian_optimization: false
+  
+output:
+  include_raw_data: true
+  include_statistical_tests: true
+  include_recommendations: true
+  visualization_enabled: false  # Can be enabled when matplotlib is configured

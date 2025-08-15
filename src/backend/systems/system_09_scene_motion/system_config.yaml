@@ -1,0 +1,203 @@
+# System 09: Scene Motion Intelligence Engine Configuration
+# =======================================================
+
+# System identification
+system_id: "09"
+name: "Scene Motion Intelligence Engine"
+version: "1.0.0"
+description: "Advanced scene motion analysis using optical flow for camera movement detection and engagement scoring"
+system_type: "video_analysis"
+priority: 2
+module_path: "backend.systems.system_09_scene_motion.main_engine"
+class_name: "SceneMotionEngine"
+
+# Optical Flow Configuration
+optical_flow:
+  # Lucas-Kanade feature detection
+  max_features: 100
+  quality_level: 0.3  # Corner detection quality (0.01 to 1.0)
+  min_distance: 7     # Minimum distance between detected features
+  block_size: 7       # Size of averaging block for corner detection
+  
+  # Lucas-Kanade tracking parameters
+  window_size: 15     # Search window size
+  max_pyramid_level: 2 # Pyramid levels for tracking
+  max_iterations: 10  # Maximum iteration count for convergence
+  convergence_epsilon: 0.03  # Termination criteria for convergence
+  
+  # Feature refresh settings
+  refresh_threshold: 20  # Minimum features before refreshing
+  track_history_length: 100  # Maximum tracking history length
+
+# Camera Motion Detection
+camera_motion:
+  # Movement detection thresholds
+  pan_threshold: 2.0      # Horizontal movement threshold (pixels)
+  tilt_threshold: 2.0     # Vertical movement threshold (pixels)
+  zoom_threshold: 0.1     # Zoom factor threshold (scale change)
+  rotation_threshold: 1.0 # Rotation angle threshold (degrees)
+  
+  # Homography parameters
+  ransac_threshold: 5.0   # RANSAC outlier threshold
+  min_inliers: 8         # Minimum inliers for valid homography
+  
+  # Movement classification
+  movement_types:
+    static: "No significant movement"
+    pan: "Horizontal camera movement"
+    tilt: "Vertical camera movement"
+    zoom: "Camera zoom in/out"
+    complex: "Multiple movement types"
+
+# Motion Density Analysis
+motion_density:
+  # Grid configuration
+  grid_size: 8                    # Divide frame into NxN grid
+  min_motion_threshold: 1.0       # Minimum motion to consider active
+  
+  # Density calculation
+  velocity_normalization: 10.0    # Max velocity for normalization
+  region_overlap: false           # Whether regions can overlap
+  
+  # Heat map settings
+  smoothing_enabled: true         # Apply gaussian smoothing to heat map
+  smoothing_kernel_size: 3        # Kernel size for smoothing
+
+# Pattern Recognition
+pattern_recognition:
+  # Motion spike detection
+  spike_threshold: 0.7            # Motion score threshold for spikes
+  spike_min_prominence: 0.2       # Minimum prominence for spike detection
+  
+  # Sustained motion detection
+  sustained_duration: 2.0         # Minimum duration for sustained motion (seconds)
+  sustained_threshold: 0.4        # Motion score threshold for sustained motion
+  
+  # Oscillation detection
+  oscillation_frequency: 0.5      # Minimum frequency for oscillation detection (Hz)
+  oscillation_amplitude: 0.3      # Minimum amplitude for oscillation
+  
+  # Directional pattern detection
+  direction_consistency: 0.7      # Threshold for consistent direction
+  direction_bin_size: 45          # Angle bins for direction analysis (degrees)
+  
+  # Pattern validation
+  min_pattern_duration: 1.0       # Minimum duration for valid pattern
+  confidence_threshold: 0.6       # Minimum confidence for pattern detection
+
+# Performance Optimization
+performance:
+  # Frame sampling
+  sample_rate: 5          # Process every Nth frame
+  max_frames: 600         # Maximum frames to process
+  target_fps: 3.0         # Target processing speed (FPS)
+  
+  # Memory management
+  batch_size: 32          # Frames to process in batch
+  garbage_collection_interval: 50  # Frames between GC calls
+  
+  # Processing limits
+  max_processing_time: 300  # Maximum processing time (seconds)
+  timeout_enabled: true     # Enable processing timeout
+
+# Engagement Scoring
+engagement_scoring:
+  # Score weights (must sum to 1.0)
+  motion_weight: 0.4              # Weight for overall motion activity
+  camera_movement_weight: 0.3     # Weight for camera movement
+  density_weight: 0.2             # Weight for motion density distribution
+  pattern_weight: 0.1             # Weight for detected patterns
+  
+  # Motion scoring
+  velocity_scaling: 20.0          # Scale factor for velocity normalization
+  point_count_scaling: 50.0       # Scale factor for point count normalization
+  
+  # Camera movement scoring
+  pan_tilt_scaling: 10.0          # Scale factor for pan/tilt velocity
+  zoom_scaling: 2.0               # Scale factor for zoom factor
+  
+  # Engagement thresholds
+  high_engagement_threshold: 0.6  # Threshold for high engagement
+  low_engagement_threshold: 0.3   # Threshold for low engagement
+  
+  # Temporal smoothing
+  smoothing_window: 5             # Frames for engagement score smoothing
+  smoothing_enabled: true         # Enable temporal smoothing
+
+# Quality and Fallback Settings
+quality:
+  # Feature quality thresholds
+  min_feature_quality: 0.01       # Minimum feature quality
+  max_feature_loss_rate: 0.8      # Maximum acceptable feature loss rate
+  
+  # Tracking quality
+  min_tracking_confidence: 0.3    # Minimum tracking confidence
+  max_tracking_error: 50.0        # Maximum acceptable tracking error
+  
+  # Fallback settings
+  fallback_enabled: true          # Enable fallback processing
+  fallback_method: "frame_diff"   # Fallback method: "frame_diff" or "background_sub"
+  
+  # Error handling
+  retry_attempts: 3               # Number of retry attempts for failed frames
+  skip_on_failure: true           # Skip frame on processing failure
+
+# Output Configuration
+output:
+  # Data export options
+  include_motion_vectors: true    # Include detailed motion vectors
+  include_density_maps: true      # Include motion density maps
+  include_patterns: true          # Include detected patterns
+  include_timeline: true          # Include motion timeline
+  
+  # Precision settings
+  coordinate_precision: 2         # Decimal places for coordinates
+  score_precision: 3              # Decimal places for scores
+  angle_precision: 2              # Decimal places for angles
+  
+  # Data limits
+  max_motion_points: 50           # Maximum motion points in output
+  max_patterns: 20                # Maximum patterns in output
+  max_timeline_points: 100        # Maximum timeline points
+  
+  # Compression
+  compress_output: false          # Compress output data
+  compression_level: 6            # Compression level (1-9)
+
+# Logging and Debug
+logging:
+  level: "INFO"                   # Log level: DEBUG, INFO, WARNING, ERROR
+  log_performance: true           # Log performance metrics
+  log_patterns: true              # Log detected patterns
+  log_failures: true              # Log processing failures
+  
+  # Debug settings
+  debug_enabled: false            # Enable debug mode
+  save_debug_frames: false        # Save debug visualization frames
+  debug_output_dir: "./debug"     # Directory for debug output
+
+# System Integration
+integration:
+  # Auto-registration
+  auto_register: true             # Auto-register with system registry
+  priority: 50                    # System priority (higher = more important)
+  
+  # Dependencies
+  required_systems: []            # Required systems for operation
+  optional_systems: ["system_02_object_detection"]  # Optional complementary systems
+  
+  # Resource management
+  max_memory_usage: "1GB"         # Maximum memory usage
+  max_cpu_usage: 80               # Maximum CPU usage percentage
+  gpu_acceleration: false         # Enable GPU acceleration if available
+
+# Version and Compatibility
+compatibility:
+  min_opencv_version: "4.5.0"     # Minimum OpenCV version
+  min_numpy_version: "1.19.0"     # Minimum NumPy version
+  python_version: ">=3.8"         # Minimum Python version
+  
+  # Feature compatibility
+  supports_gpu: false             # GPU acceleration support
+  supports_realtime: true         # Real-time processing support
+  supports_batch: true            # Batch processing support

@@ -1,0 +1,47 @@
+system_id: "41"
+name: "Hashtag Intelligence Engine"
+version: "1.0.0"
+description: "Intelligent hashtag generation and optimization for social media"
+system_type: "analytics"
+priority: 3
+module_path: "backend.systems.system_41_hashtag_intelligence.main_engine"
+class_name: "HashtagIntelligenceEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+  max_hashtags: 30
+  
+hashtag_analysis:
+  trending_weight: 0.4
+  relevance_weight: 0.3
+  engagement_weight: 0.2
+  competition_weight: 0.1
+  
+platforms:
+  instagram:
+    max_hashtags: 30
+    character_limit: 2200
+  twitter:
+    max_hashtags: 10
+    character_limit: 280
+  tiktok:
+    max_hashtags: 20
+    character_limit: 150
+    
+performance:
+  target_response_time: 5.0
+  max_memory_mb: 512
+  
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300
+
+tags:
+  - hashtag_generation
+  - social_media
+  - analytics
+  - engagement_optimization

@@ -1,0 +1,79 @@
+# Configuration for System 38: Content Creation Assistant
+
+system_id: "38"
+name: "Content Creation Assistant"
+version: "1.0.0"
+description: "AI-powered content creation and generation assistant"
+system_type: "content_creation"
+priority: 3
+module_path: "backend.systems.system_38_content_creation.main_engine"
+class_name: "ContentCreationEngine"
+enabled: true
+requires_gpu: false
+
+# Content generation settings
+generation:
+  max_suggestions: 10
+  confidence_threshold: 0.6
+  
+  # Platforms to generate content for
+  platforms:
+    - youtube
+    - instagram
+    - tiktok
+    - twitter
+  
+  # Default language
+  language: "en"
+
+# Platform-specific settings
+platforms:
+  youtube:
+    title_max_length: 100
+    description_max_length: 5000
+    hashtag_count: 15
+    optimal_video_length: 600  # 10 minutes in seconds
+  
+  instagram:
+    title_max_length: 60
+    description_max_length: 2200
+    hashtag_count: 30
+    optimal_reel_length: 30  # seconds
+  
+  tiktok:
+    title_max_length: 100
+    description_max_length: 2200
+    hashtag_count: 100
+    optimal_video_length: 30  # seconds
+  
+  twitter:
+    title_max_length: 280
+    description_max_length: 280
+    hashtag_count: 5
+
+# Content optimization
+optimization:
+  use_trending_hashtags: true
+  include_call_to_action: true
+  optimize_for_seo: true
+  generate_thumbnails_suggestions: false
+  
+# Analytics integration
+analytics:
+  track_performance: true
+  suggest_improvements: true
+  
+# API settings (if using external services)
+api:
+  enable_external_apis: false
+  openai_enabled: false
+  
+# Caching
+cache:
+  enabled: true
+  ttl: 3600  # 1 hour in seconds
+  
+# Logging
+logging:
+  level: "INFO"
+  file: "system_38_content_creation.log"

@@ -1,0 +1,36 @@
+# System 10: Pattern Recognition Database - Dependencies
+
+# Core computer vision and image processing
+opencv-python>=4.5.0
+numpy>=1.20.0
+
+# FAISS for efficient similarity search
+faiss-cpu>=1.7.0
+# Alternative GPU version (uncomment if GPU acceleration needed):
+# faiss-gpu>=1.7.0
+
+# Data processing and serialization
+pickle5>=0.0.11; python_version < '3.8'
+
+# Configuration and logging
+PyYAML>=5.4.0
+
+# Mathematical operations
+scipy>=1.7.0
+
+# Optional: Enhanced SIFT features (if using OpenCV contrib)
+# opencv-contrib-python>=4.5.0
+
+# Development and testing dependencies (optional)
+pytest>=6.0.0
+pytest-asyncio>=0.15.0
+pytest-cov>=2.12.0
+
+# Performance monitoring (optional)
+psutil>=5.8.0
+memory-profiler>=0.60.0
+
+# Future enhancements (commented out for now)
+# scikit-learn>=1.0.0  # For advanced pattern clustering
+# matplotlib>=3.3.0   # For pattern visualizations
+# seaborn>=0.11.0     # For similarity matrix visualizations

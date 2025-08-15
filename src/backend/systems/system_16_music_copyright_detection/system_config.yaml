@@ -1,0 +1,43 @@
+system_id: "16"
+name: "Music Copyright Detection"
+version: "1.0.0"
+description: "Detects copyrighted music content using audio fingerprinting"
+system_type: "audio_processing"
+priority: 3
+module_path: "backend.systems.system_16_music_copyright_detection.main_engine"
+class_name: "MusicCopyrightDetectionEngine"
+requires_gpu: false
+  
+processing:
+  sample_rate: 22050
+  chunk_duration: 10.0  # seconds
+  hop_length: 512
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+
+matching:
+  threshold: 0.75       # Minimum similarity for match
+  min_duration: 5.0     # Minimum duration for valid match
+  max_results: 50       # Maximum matches to return
+  
+database:
+  path: "database/copyright.db"
+  backup_interval: 86400  # 24 hours in seconds
+  
+external_apis:
+  acrcloud:
+    enabled: false
+    api_key: ""
+    secret_key: ""
+    timeout: 30
+  
+  gracenote:
+    enabled: false
+    client_id: ""
+    user_id: ""
+    timeout: 30
+
+models:
+  primary_model: "fingerprint_matching"
+  fallback_model: "hash_matching"

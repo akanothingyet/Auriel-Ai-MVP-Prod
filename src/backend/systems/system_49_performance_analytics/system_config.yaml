@@ -1,0 +1,80 @@
+# System Configuration for Performance Analytics Engine (System 49)
+system_id: '49'
+name: 'Performance Analytics Engine'
+version: '1.0.0'
+description: 'Analyzes system performance metrics and generates comprehensive analytics reports'
+
+# System classification
+system_type: 'analytics'
+priority: 3  # Medium priority
+
+# Module information
+module_path: 'backend.systems.system_49_performance_analytics.main_engine'
+class_name: 'PerformanceAnalyticsEngine'
+
+# System requirements
+requires_gpu: false
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "49"
+  name: "Performance Analytics Engine"
+  version: "1.0.0"
+  requires_gpu: false
+  description: "Analyzes system performance metrics and generates comprehensive analytics reports"
+  
+analytics:
+  metrics_retention_hours: 24
+  alert_thresholds:
+    cpu_usage: 90
+    memory_usage: 85
+    disk_usage: 90
+    gpu_usage: 95
+  performance_thresholds:
+    optimal: 0.8
+    good: 0.6
+    warning: 0.4
+    critical: 0.2
+  
+reporting:
+  auto_generate_reports: true
+  report_interval_minutes: 60
+  trend_analysis_window: 100
+  export_formats:
+    - json
+    - csv
+    - html
+  
+monitoring:
+  sample_interval_seconds: 30
+  buffer_size: 1000
+  rolling_window_size: 100
+  track_systems:
+    - "01"  # Scene Detection
+    - "02"  # Object Detection
+    - "03"  # Face Recognition
+    - "04"  # Emotion Detection
+    - "05"  # Speech Analysis
+    # Add more as they become available
+  
+processing:
+  batch_size: 1
+  timeout: 60
+  max_retries: 3
+  parallel_processing: false
+  
+models:
+  primary_model: "comprehensive_analytics"
+  fallback_model: "basic_metrics"
+  
+optimization:
+  auto_optimize: true
+  suggestions_enabled: true
+  resource_balancing: true
+  
+output:
+  include_raw_metrics: true
+  include_trends: true
+  include_recommendations: true
+  visualization_enabled: false  # Can be enabled when matplotlib is configured

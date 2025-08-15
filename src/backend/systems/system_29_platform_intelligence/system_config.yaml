@@ -1,0 +1,52 @@
+# Platform Intelligence Engine Configuration
+# System 29 - Platform-specific optimization
+
+system_id: "29"
+name: "Platform Intelligence Engine"
+version: "1.0.0"
+system_type: "analytics"
+priority: 2
+module_path: "backend.systems.system_29_platform_intelligence.main_engine"
+class_name: "PlatformIntelligenceEngine"
+requires_gpu: false
+
+platforms:
+  tiktok:
+    enabled: true
+    weight: 0.35
+    api_endpoint: null
+  youtube:
+    enabled: true
+    weight: 0.30
+    api_endpoint: null
+  instagram:
+    enabled: true
+    weight: 0.25
+    api_endpoint: null
+  twitter:
+    enabled: true
+    weight: 0.10
+    api_endpoint: null
+
+optimization:
+  min_engagement_score: 60
+  trending_weight: 0.3
+  historical_weight: 0.7
+  cache_duration: 3600
+
+analysis:
+  hashtag_analysis: true
+  competitor_analysis: true
+  trend_prediction: true
+  cross_platform_strategy: true
+
+processing:
+  batch_size: 10
+  timeout: 60
+  max_retries: 3
+
+engagement_factors:
+  content_quality: 0.3
+  timing: 0.2
+  hashtags: 0.2
+  trending: 0.3

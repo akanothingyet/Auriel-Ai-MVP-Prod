@@ -1,0 +1,79 @@
+# System Configuration for Trend Analysis System (System 24)
+system_id: '24'
+name: 'Trend Analysis System'
+version: '1.0.0'
+description: 'Analyzes content trends and patterns to inform optimization strategies'
+
+# System classification
+system_type: 'analytics'
+priority: 2  # High priority
+
+# Module information
+module_path: 'backend.systems.system_24_trend_analysis.main_engine'
+class_name: 'TrendAnalysisEngine'
+
+# System requirements
+requires_gpu: false
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "24"
+  name: "Trend Analysis System"
+  version: "1.0.0"
+  requires_gpu: false
+  
+audio:
+  sample_rate: 22050
+  
+processing:
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+
+analysis:
+  trend_window_days: 7
+  min_samples_for_trend: 10
+  max_similar_results: 10
+  trend_categories:
+    hot: 80
+    rising: 60
+    moderate: 40
+    emerging: 0
+
+similarity:
+  audio_threshold: 0.7
+  content_threshold: 0.6
+
+clustering:
+  n_clusters: 10
+  pca_components: 5
+
+storage:
+  max_entries: 1000
+  retention_days: 30
+
+patterns:
+  tempo_ranges:
+    dance: [120, 140]
+    chill: [60, 90]
+    upbeat: [140, 180]
+  
+  duration_categories:
+    short: [5, 15]
+    optimal: [15, 30]
+    medium: [30, 60]
+    long: [60, 300]
+
+engagement_factors:
+  platform_weights:
+    tiktok: 1.0
+    instagram: 0.8
+    youtube: 0.6
+    other: 0.4
+  
+  timing_weights:
+    peak_hours: 1.0
+    good_hours: 0.8
+    moderate_hours: 0.6
+    off_hours: 0.4

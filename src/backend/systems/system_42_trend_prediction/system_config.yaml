@@ -1,0 +1,101 @@
+system_id: "42"
+name: "Trend Prediction Engine"
+version: "1.0.0"
+system_type: "analytics"
+priority: 2
+module_path: "backend.systems.system_42_trend_prediction.main_engine"
+class_name: "TrendPredictionEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 120  # seconds
+  max_retries: 3
+  enable_caching: true
+  cache_duration: 3600  # 1 hour
+
+models:
+  viral_prediction:
+    type: "RandomForestRegressor"
+    n_estimators: 100
+    max_depth: 10
+    random_state: 42
+    
+  engagement_prediction:
+    type: "RandomForestRegressor"
+    n_estimators: 50
+    max_depth: 8
+    random_state: 42
+    
+  timing_optimization:
+    type: "RandomForestRegressor"
+    n_estimators: 30
+    max_depth: 6
+    random_state: 42
+
+features:
+  weights:
+    engagement_rate: 0.25
+    velocity: 0.20
+    platform_alignment: 0.15
+    timing_score: 0.15
+    content_novelty: 0.10
+    hashtag_momentum: 0.10
+    audience_overlap: 0.05
+    
+  extraction:
+    enable_video_analysis: true
+    enable_metadata_analysis: true
+    enable_hashtag_analysis: true
+    enable_platform_analysis: true
+
+trend_monitoring:
+  update_interval: 1800  # 30 minutes
+  hashtag_limit: 50
+  platform_coverage: ["tiktok", "instagram", "youtube", "twitter"]
+  viral_threshold: 0.8
+  
+prediction:
+  confidence_threshold: 0.6
+  viral_score_range: [0.0, 1.0]
+  engagement_multipliers:
+    tiktok: 1.0
+    instagram: 0.85
+    youtube: 0.70
+    twitter: 0.60
+
+timing:
+  timezone_support: true
+  platform_hours:
+    tiktok: [19, 20, 21]
+    instagram: [18, 19, 20]
+    youtube: [20, 21, 22]
+    twitter: [12, 18, 21]
+  worst_hours: [3, 4, 5, 6]
+  best_days: ["tuesday", "wednesday", "thursday"]
+
+insights:
+  max_hashtag_recommendations: 10
+  max_content_modifications: 5
+  max_trending_opportunities: 5
+  enable_competitive_analysis: true
+  enable_market_timing: true
+
+api:
+  rate_limit: 100  # requests per minute
+  max_video_size: 100  # MB
+  supported_formats: ["mp4", "avi", "mov", "mkv", "webm"]
+  response_format: "json"
+
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300  # 5 minutes
+  performance_tracking: true
+  
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "system_42_trend_prediction.log"
+  max_size: "10MB"
+  backup_count: 5

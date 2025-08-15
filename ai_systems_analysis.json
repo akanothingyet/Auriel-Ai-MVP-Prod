@@ -1,0 +1,366 @@
+{
+  "01": {
+    "system_id": "01",
+    "name": "Scene Detection",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": true
+  },
+  "02": {
+    "system_id": "02",
+    "name": "Object Detection",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": true
+  },
+  "03": {
+    "system_id": "03",
+    "name": "System 03",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "04": {
+    "system_id": "04",
+    "name": "System 04",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "05": {
+    "system_id": "05",
+    "name": "System 05",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "06": {
+    "system_id": "06",
+    "name": "System 06",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "07": {
+    "system_id": "07",
+    "name": "System 07",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "08": {
+    "system_id": "08",
+    "name": "System 08",
+    "status": "NOT_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "09": {
+    "system_id": "09",
+    "name": "System 09",
+    "status": "NOT_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "10": {
+    "system_id": "10",
+    "name": "System 10",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "11": {
+    "system_id": "11",
+    "name": "System 11",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "12": {
+    "system_id": "12",
+    "name": "System 12",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "13": {
+    "system_id": "13",
+    "name": "Audio Analysis",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": true
+  },
+  "14": {
+    "system_id": "14",
+    "name": "System 14",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "15": {
+    "system_id": "15",
+    "name": "System 15",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "16": {
+    "system_id": "16",
+    "name": "System 16",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "17": {
+    "system_id": "17",
+    "name": "System 17",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "18": {
+    "system_id": "18",
+    "name": "System 18",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "19": {
+    "system_id": "19",
+    "name": "System 19",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "20": {
+    "system_id": "20",
+    "name": "System 20",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "21": {
+    "system_id": "21",
+    "name": "System 21",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "22": {
+    "system_id": "22",
+    "name": "System 22",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "23": {
+    "system_id": "23",
+    "name": "Viral Prediction",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": true
+  },
+  "24": {
+    "system_id": "24",
+    "name": "Trend Analysis",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": true
+  },
+  "25": {
+    "system_id": "25",
+    "name": "System 25",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "26": {
+    "system_id": "26",
+    "name": "System 26",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "27": {
+    "system_id": "27",
+    "name": "System 27",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "28": {
+    "system_id": "28",
+    "name": "System 28",
+    "status": "NOT_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "29": {
+    "system_id": "29",
+    "name": "System 29",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "30": {
+    "system_id": "30",
+    "name": "Duration Intelligence",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": true
+  },
+  "31": {
+    "system_id": "31",
+    "name": "System 31",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "32": {
+    "system_id": "32",
+    "name": "Multimodal CLIP",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": true
+  },
+  "33": {
+    "system_id": "33",
+    "name": "Caption Hook",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": true
+  },
+  "34": {
+    "system_id": "34",
+    "name": "System 34",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "35": {
+    "system_id": "35",
+    "name": "System 35",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "36": {
+    "system_id": "36",
+    "name": "System 36",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "37": {
+    "system_id": "37",
+    "name": "System 37",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": false
+  },
+  "38": {
+    "system_id": "38",
+    "name": "System 38",
+    "status": "NOT_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "39": {
+    "system_id": "39",
+    "name": "Video Processing",
+    "status": "FULLY_WORKING",
+    "has_real_implementation": true,
+    "is_critical": true
+  },
+  "40": {
+    "system_id": "40",
+    "name": "System 40",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "41": {
+    "system_id": "41",
+    "name": "System 41",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "42": {
+    "system_id": "42",
+    "name": "System 42",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "43": {
+    "system_id": "43",
+    "name": "System 43",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "44": {
+    "system_id": "44",
+    "name": "System 44",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "45": {
+    "system_id": "45",
+    "name": "System 45",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "46": {
+    "system_id": "46",
+    "name": "System 46",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "47": {
+    "system_id": "47",
+    "name": "System 47",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "48": {
+    "system_id": "48",
+    "name": "System 48",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "49": {
+    "system_id": "49",
+    "name": "System 49",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "50": {
+    "system_id": "50",
+    "name": "System 50",
+    "status": "PARTIALLY_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "51": {
+    "system_id": "51",
+    "name": "System 51",
+    "status": "NOT_WORKING",
+    "has_real_implementation": false,
+    "is_critical": false
+  },
+  "52": {
+    "system_id": "52",
+    "name": "System 52",
+    "status": "MOCK_ONLY",
+    "has_real_implementation": false,
+    "is_critical": false
+  }
+}

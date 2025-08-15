@@ -1,0 +1,187 @@
+# System Configuration for Motion Tracking Intelligence (System 03)
+system_id: '03'
+name: 'Motion Tracking Intelligence'
+version: '1.0.0'
+description: 'Advanced motion tracking using background subtraction and trajectory analysis'
+
+# System classification
+system_type: 'video_analysis'
+priority: 2  # High priority (1=critical, 2=high, 3=medium, 4=low, 5=experimental)
+
+# Module information
+module_path: 'backend.systems.system_03_motion_tracking.main_engine'
+class_name: 'MotionTrackingEngine'
+
+# System requirements
+requires_gpu: false  # CPU-based but can benefit from GPU for video processing
+dependencies: ['opencv-python', 'numpy']
+python_version: '>=3.8'
+
+# Resource requirements
+resources:
+  min_memory_gb: 1
+  recommended_memory_gb: 2
+  cpu_cores: 2
+  max_concurrent_requests: 4
+
+# Motion tracking configuration
+motion:
+  # Background subtractor settings
+  background_subtractor: 'MOG2'  # 'MOG2', 'KNN'
+  motion_threshold: 0.1
+  min_contour_area: 500
+  max_objects: 50
+  
+  # Tracking parameters
+  track_max_age: 10
+  track_min_hits: 3
+  iou_threshold: 0.3
+  
+  # Advanced features
+  enable_trajectory_smoothing: true
+  enable_kalman_filtering: false
+  fallback_method: 'frame_diff'
+  
+  # MOG2 specific settings
+  mog2:
+    var_threshold: 16
+    history: 500
+    detect_shadows: true
+  
+  # KNN specific settings
+  knn:
+    dist2_threshold: 400.0
+    history: 500
+    detect_shadows: true
+
+# Processing configuration
+processing:
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+  enable_preprocessing: true
+
+# Output configuration
+output:
+  formats: ['json', 'trajectory_csv']
+  include_motion_intensity: true
+  include_trajectories: true
+  include_motion_areas: true
+  include_speed_analysis: true
+  save_visualizations: false
+
+# Performance tuning - Optimized for motion analysis
+performance:
+  target_fps: 5                    # Process 5 frames per second for motion
+  max_frames_to_process: 300       # Limit frames for long videos
+  batch_size: 1                    # Process frames individually
+  
+  # Video processing optimization
+  input_resolution_limit: 800      # Limit input resolution for speed
+  enable_frame_skipping: true      # Skip frames for efficiency
+  
+  # Memory management
+  max_memory_usage_mb: 1024        # 1GB memory limit
+  clear_cache_interval: 50         # Clear cache every 50 requests
+  
+  # Motion detection optimization
+  morphology_kernel_size: 3        # Kernel size for noise removal
+  contour_approximation: 'simple'  # Contour approximation method
+  
+  # Timeout settings
+  frame_processing_timeout_seconds: 10  # Timeout for single frame
+  video_processing_timeout_minutes: 8   # Max time for video processing
+
+# Monitoring and logging
+monitoring:
+  enable_metrics: true
+  log_level: 'INFO'
+  enable_performance_tracking: true
+  health_check_interval: 60
+  track_motion_statistics: true
+
+# Feature flags
+features:
+  enable_background_subtraction: true
+  enable_multi_object_tracking: true
+  enable_trajectory_analysis: true
+  enable_motion_intensity: true
+  enable_speed_calculations: true
+  enable_direction_analysis: true
+  enable_fallback_processing: true
+  enable_motion_visualization: false
+
+# Algorithm parameters
+algorithms:
+  # Background subtraction
+  background_learning_rate: -1     # Automatic learning rate
+  shadow_detection: true
+  shadow_threshold: 0.5
+  
+  # Motion detection
+  motion_blur_kernel_size: 5
+  motion_threshold_adaptive: true
+  contour_min_area: 500
+  contour_max_area: 50000
+  
+  # Tracking
+  tracking_method: 'iou'           # 'iou', 'centroid', 'kalman'
+  track_initialization_frames: 3
+  track_deletion_frames: 10
+  max_track_age: 30
+  
+  # Trajectory smoothing
+  smoothing_window: 5
+  smoothing_method: 'gaussian'     # 'gaussian', 'moving_average'
+
+# Quality settings
+quality:
+  min_track_length: 5              # Minimum trajectory points
+  min_motion_confidence: 0.3       # Minimum confidence for motion
+  trajectory_smoothness_threshold: 0.8
+  noise_reduction_level: 'medium'  # 'low', 'medium', 'high'
+
+# Tags for discovery and organization
+tags:
+  - 'computer_vision'
+  - 'motion_detection'
+  - 'object_tracking'
+  - 'trajectory_analysis'
+  - 'background_subtraction'
+  - 'video_analysis'
+  - 'real_time'
+
+# Integration settings
+integration:
+  compatible_systems: ['01', '02', '04', '05']  # Compatible with scene/object detection
+  data_flow: ['video_input', 'motion_output']
+  requires_preprocessing: false
+  provides_preprocessing: false
+
+# Error handling
+error_handling:
+  fallback_on_failure: true
+  fallback_method: 'frame_differencing'
+  max_consecutive_failures: 5
+  retry_delay_seconds: 1
+  enable_graceful_degradation: true
+
+# Output schema
+output_schema:
+  motion_data:
+    frame_index: 'integer'
+    timestamp: 'float'
+    motion_intensity: 'float'
+    motion_areas: 'array'
+    tracked_objects: 'array'
+  
+  trajectories:
+    track_id: 'integer'
+    points: 'array'
+    statistics: 'object'
+  
+  motion_summary:
+    average_intensity: 'float'
+    max_intensity: 'float'
+    total_tracks: 'integer'
+    motion_percentage: 'float'

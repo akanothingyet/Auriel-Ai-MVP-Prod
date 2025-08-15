@@ -1,0 +1,35 @@
+system_id: "39"
+name: "Video Processing Engine"
+version: "1.0.0"
+description: "Core video processing and manipulation engine"
+system_type: "video_analysis"
+priority: 2
+module_path: "backend.systems.system_39_video_processing.main_engine"
+class_name: "VideoProcessingEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+  supported_formats: ['mp4', 'mov', 'avi', 'mkv', 'webm']
+  
+video:
+  max_resolution: "1920x1080"
+  frame_rate_limit: 60
+  codec_preference: "h264"
+  
+performance:
+  target_fps: 30
+  max_memory_mb: 2048
+  enable_gpu_acceleration: false
+  
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 60
+
+tags:
+  - video_processing
+  - core_engine
+  - production_ready

@@ -1,0 +1,86 @@
+system_id: "31"
+name: "Competitive Intelligence Engine"
+version: "1.0.0"
+description: "Competitive analysis and market intelligence for content strategy"
+system_type: "analytics"
+priority: 3
+module_path: "backend.systems.system_31_competitive_intelligence.main_engine"
+class_name: "CompetitiveIntelligenceEngine"
+requires_gpu: false
+
+analysis:
+  competitor_tracking:
+    platforms: ["tiktok", "instagram", "youtube", "twitter"]
+    metrics: ["engagement_rate", "growth_rate", "content_frequency", "viral_score"]
+    analysis_window: 30  # days
+    min_followers: 10000
+  
+  content_analysis:
+    max_videos_per_competitor: 50
+    analyze_captions: true
+    analyze_hashtags: true
+    analyze_timing: true
+    analyze_thumbnails: true
+    
+  benchmarking:
+    performance_metrics: ["views", "likes", "shares", "comments", "save_rate"]
+    comparison_periods: ["7d", "30d", "90d"]
+    percentile_ranks: [25, 50, 75, 90, 95]
+    
+  trend_analysis:
+    trending_hashtags: true
+    trending_sounds: true
+    trending_effects: true
+    seasonal_patterns: true
+    viral_prediction: true
+
+processing:
+  batch_size: 10
+  timeout: 300
+  max_retries: 3
+  rate_limit: 60  # requests per minute
+  cache_duration: 3600  # seconds
+  
+data_sources:
+  social_apis:
+    enabled: true
+    rate_limits:
+      tiktok: 100  # per hour
+      instagram: 200
+      youtube: 10000
+      twitter: 300
+      
+  web_scraping:
+    enabled: true
+    user_agents: ["Mozilla/5.0", "Chrome/91.0"]
+    request_delay: 2  # seconds between requests
+    max_pages: 100
+    
+  public_databases:
+    enabled: true
+    sources: ["social_blade", "influencer_marketing_hub"]
+
+models:
+  primary_model: "multi_platform_analyzer"
+  fallback_model: "basic_scraper"
+  
+intelligence:
+  gap_analysis:
+    content_gaps: true
+    timing_gaps: true
+    audience_gaps: true
+    platform_gaps: true
+    
+  opportunity_detection:
+    viral_patterns: true
+    underperformed_niches: true
+    content_saturation: true
+    emerging_trends: true
+    
+  competitive_scoring:
+    weights:
+      content_quality: 0.25
+      engagement: 0.30
+      growth: 0.20
+      consistency: 0.15
+      innovation: 0.10

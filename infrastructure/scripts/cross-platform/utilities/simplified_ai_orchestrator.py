@@ -10,9 +10,10 @@ Focuses on core working systems:
 4. Video Processing (WORKING)
 5. Scene Detection Engine - System 01 (WORKING)
 6. Object Detection Engine - System 02 (WORKING)
+7. Color Grading Engine - System 37 (WORKING)
 
-Enhanced from 5 to 6 production systems with Object Detection Engine integration.
-Provides intelligent scene boundary detection and real-time object recognition.
+Enhanced from 6 to 7 production systems with Color Grading Engine integration.
+Provides intelligent scene boundary detection, real-time object recognition, and cinematic color grading.
 """
 
 import asyncio
@@ -84,6 +85,14 @@ except ImportError as e:
     OBJECT_DETECTION_AVAILABLE = False
     print(f"[ERROR] Object Detection Engine not available: {e}")
 
+try:
+    from backend.systems.system_37_color_grading.main_engine import ColorGradingEngine
+    COLOR_GRADING_AVAILABLE = True
+    print("[OK] Color Grading Engine available")
+except ImportError as e:
+    COLOR_GRADING_AVAILABLE = False
+    print(f"[ERROR] Color Grading Engine not available: {e}")
+
 # Configure logging
 logging.basicConfig(
     level=logging.INFO,
@@ -149,6 +158,12 @@ class SimplifiedAIOrchestrator:
             'object_detection': {
                 'name': 'Object Detection Engine (System 02)',
                 'available': OBJECT_DETECTION_AVAILABLE,
+                'status': AISystemStatus.OFFLINE,
+                'instance': None
+            },
+            'color_grading': {
+                'name': 'Color Grading Engine (System 37)',
+                'available': COLOR_GRADING_AVAILABLE,
                 'status': AISystemStatus.OFFLINE,
                 'instance': None
             }
@@ -218,6 +233,14 @@ class SimplifiedAIOrchestrator:
                         self.logger.info("[OBJECT] Object Detection Engine (System 02) initialized")
                     except Exception as init_error:
                         self.logger.warning(f"[WARN] Object Detection Engine failed to initialize: {init_error}")
+                        system_info['available'] = False
+                        continue
+                elif system_key == 'color_grading' and COLOR_GRADING_AVAILABLE:
+                    try:
+                        system_info['instance'] = ColorGradingEngine()
+                        self.logger.info("[COLOR] Color Grading Engine (System 37) initialized")
+                    except Exception as init_error:
+                        self.logger.warning(f"[WARN] Color Grading Engine failed to initialize: {init_error}")
                         system_info['available'] = False
                         continue
                 
@@ -1636,6 +1659,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                         except Exception as e:
                             self.logger.warning(f"[ERROR] {system_info['name']} initialization failed: {e}")
                     
+                    elif system_key == 'color_grading' and COLOR_GRADING_AVAILABLE:
+                        try:
+                            loop = asyncio.get_event_loop()
+                            system_info['instance'] = await asyncio.wait_for(
+                                loop.run_in_executor(None, ColorGradingEngine),
+                                timeout=15.0
+                            )
+                            init_success = True
+                        except asyncio.TimeoutError:
+                            self.logger.warning(f"[TIMEOUT] {system_info['name']} initialization timed out")
+                        except Exception as e:
+                            self.logger.warning(f"[ERROR] {system_info['name']} initialization failed: {e}")
+                    
                     if init_success:
                         system_info['status'] = AISystemStatus.READY
                         self.logger.info(f"[OK] {system_info['name']} retry successful")
@@ -1680,7 +1716,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
                     "video_processing": 1 if self.working_systems['video_processing']['status'] == AISystemStatus.READY else 0,
                     "clip_extraction": 1 if self.working_systems['clip_extraction']['status'] == AISystemStatus.READY else 0,
                     "scene_detection": 1 if self.working_systems['scene_detection']['status'] == AISystemStatus.READY else 0,
-                    "object_detection": 1 if self.working_systems['object_detection']['status'] == AISystemStatus.READY else 0
+                    "object_detection": 1 if self.working_systems['object_detection']['status'] == AISystemStatus.READY else 0,
+                    "color_grading": 1 if self.working_systems['color_grading']['status'] == AISystemStatus.READY else 0
                 }
             },
             "timestamp": datetime.now().isoformat()

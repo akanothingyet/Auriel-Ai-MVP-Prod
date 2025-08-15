@@ -1,0 +1,70 @@
+# System Configuration for Viral Prediction Engine (System 23)
+system_id: '23'
+name: 'Viral Prediction Engine'
+version: '1.0.0'
+description: 'Predicts viral potential of content using ML models and trend analysis'
+
+# System classification
+system_type: 'analytics'
+priority: 2  # High priority
+
+# Module information
+module_path: 'backend.systems.system_23_viral_prediction.main_engine'
+class_name: 'ViralPredictionEngine'
+
+# System requirements
+requires_gpu: false
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "23"
+  name: "Viral Prediction Engine"
+  version: "1.0.0"
+  requires_gpu: false
+  
+audio:
+  sample_rate: 22050
+  
+processing:
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+
+prediction:
+  viral_threshold: 70.0
+  feature_weights:
+    audio_features: 0.4
+    content_features: 0.3
+    metadata_features: 0.2
+    platform_features: 0.1
+
+models:
+  random_forest:
+    n_estimators: 100
+    max_depth: 10
+    random_state: 42
+  
+  xgboost:
+    n_estimators: 100
+    learning_rate: 0.1
+    max_depth: 6
+    random_state: 42
+
+categories:
+  high_viral: 80
+  medium_viral: 60
+  low_medium_viral: 40
+  low_viral: 20
+
+content_categories:
+  music: 1
+  dance: 2
+  comedy: 3
+  education: 4
+  lifestyle: 5
+  food: 6
+  travel: 7
+  gaming: 8
+  sports: 9
+  other: 0

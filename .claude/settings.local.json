@@ -39,7 +39,23 @@
       "Bash(del test_path_escaping.py)",
       "Bash(del test_subtitle_path.py)",
       "Bash(del test_object_detection_integration.py)",
-      "Bash(find:*)"
+      "Bash(find:*)",
+      "Bash(if [ -f \"test_windows_fix.py\" ])",
+      "Bash(then rm test_windows_fix.py)",
+      "Bash(fi)",
+      "Bash(mv:*)",
+      "Bash(set PYTHONIOENCODING=utf-8)",
+      "Bash(del test_system_14_music_recognition.py)",
+      "Bash(del:*)",
+      "Bash(ren:*)",
+      "Bash(mv:*)",
+      "Bash(del test_system_38.py)",
+      "Bash(del test_system_16_music_copyright.py)",
+      "Bash(del test_system_39.py)",
+      "Bash(del test_system_17.py test_system_17_simple.py)",
+      "Bash(del test_system_41.py test_system_discovery.py)",
+      "Bash(del test_system_18.py)",
+      "Bash(del:*)"
     ],
     "deny": []
   }

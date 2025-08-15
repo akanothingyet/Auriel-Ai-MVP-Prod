@@ -1,0 +1,26 @@
+{
+  "system_id": "11",
+  "system_name": "Synchronized Pattern Recognition",
+  "video_path": "test_sync_video.mp4",
+  "audio_features": {
+    "has_audio": false
+  },
+  "visual_motion_stats": {
+    "total_frames": 0
+  },
+  "beat_analysis": {
+    "tempo": 0.0,
+    "beat_times": [],
+    "beat_intervals": [],
+    "onset_times": [],
+    "rhythm_consistency": 0.0,
+    "beats_per_minute": 0.0,
+    "total_beats": 0
+  },
+  "synchronization_analysis": {
+    "sync_score": 0.0
+  },
+  "pattern_correlations": {},
+  "engagement_score": 0.5,
+  "status": "no_data"
+}

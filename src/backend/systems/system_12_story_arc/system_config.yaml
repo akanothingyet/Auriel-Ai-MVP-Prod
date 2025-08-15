@@ -1,0 +1,44 @@
+system_id: "12"
+name: "Story Arc Detection"
+version: "1.0.0"
+description: "Analyzes narrative structure, story beats, and dramatic arcs in video content"
+system_type: "analytics"
+priority: 3
+module_path: "backend.systems.system_12_story_arc.main_engine"
+class_name: "StoryArcEngine"
+  
+processing:
+  segment_duration: 5.0  # Duration of each analysis segment in seconds
+  min_arc_length: 3  # Minimum number of segments for arc detection
+  narrative_threshold: 0.3  # Minimum threshold for narrative elements
+  max_beats: 20  # Maximum story beats to return
+  sample_rate: 10  # Sample every Nth frame for efficiency
+  
+models:
+  text_model: "distilbert-base-uncased-finetuned-sst-2-english"
+  sentiment_model: "distilbert-base-uncased-finetuned-sst-2-english"
+  use_gpu: true
+  
+performance:
+  max_memory_mb: 2048
+  batch_size: 8
+  gpu_memory_fraction: 0.3
+  frame_sample_rate: 10  # Process every 10th frame
+  
+story_templates:
+  - three_act
+  - heros_journey
+  - freytags_pyramid
+  - viral_content
+  - documentary
+  
+engagement_weights:
+  narrative_flow: 0.3
+  pacing: 0.2
+  story_beats: 0.3
+  template_match: 0.2
+  
+monitoring:
+  log_level: "INFO"
+  metrics_enabled: true
+  health_check_interval: 30

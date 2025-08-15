@@ -1,0 +1,72 @@
+system_id: "07"
+name: "Text Extraction Engine"
+version: "1.0.0"
+description: "OCR-based text extraction from video frames using EasyOCR"
+system_type: "text_processing"
+priority: 3
+module_path: "backend.systems.system_07_text_extraction.main_engine"
+class_name: "TextExtractionEngine"
+port: 8007
+  
+processing:
+  # Supported languages for OCR
+  languages: 
+    - 'en'  # English
+    - 'es'  # Spanish  
+    - 'fr'  # French
+    - 'de'  # German
+    - 'pt'  # Portuguese
+  
+  # Minimum confidence score for text detection (0.0 - 1.0)
+  confidence_threshold: 0.5
+  
+  # Minimum text area in pixels to consider
+  min_text_size: 100
+  
+  # Process every Nth frame (30 = 1 frame per second at 30fps)
+  frame_sample_rate: 30
+  
+  # Enable GPU acceleration if available
+  gpu_enabled: true
+  
+performance:
+  # Maximum memory allocation in MB
+  max_memory_mb: 2048
+  
+  # Batch size for processing multiple frames
+  batch_size: 1
+  
+  # GPU memory fraction to use (0.0 - 1.0)
+  gpu_memory_fraction: 0.3
+  
+  # Processing timeout in seconds
+  timeout_seconds: 300
+  
+monitoring:
+  # Logging level (DEBUG, INFO, WARNING, ERROR)
+  log_level: "INFO"
+  
+  # Enable performance metrics collection
+  metrics_enabled: true
+  
+  # Health check interval in seconds
+  health_check_interval: 30
+  
+  # Enable progress reporting
+  progress_reporting: true
+  
+output:
+  # Include bounding boxes in results
+  include_bbox: true
+  
+  # Include confidence scores
+  include_confidence: true
+  
+  # Include timestamp information
+  include_timestamps: true
+  
+  # Group similar text detections
+  group_similar: true
+  
+  # Similarity threshold for grouping (0.0 - 1.0)
+  similarity_threshold: 0.8

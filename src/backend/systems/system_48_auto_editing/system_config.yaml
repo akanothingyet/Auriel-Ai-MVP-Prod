@@ -1,0 +1,47 @@
+system_id: "48"
+name: "Auto Editing Engine"
+version: "1.0.0"
+description: "Automated video editing and post-production"
+system_type: "content_creation"
+priority: 3
+module_path: "backend.systems.system_48_auto_editing.main_engine"
+class_name: "AutoEditingEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+  
+editing:
+  features:
+    - auto_cut_detection
+    - transition_insertion
+    - music_sync
+    - color_correction
+    - audio_leveling
+  templates:
+    - viral_short
+    - storytelling
+    - educational
+    - entertainment
+    
+quality:
+  target_resolution: "1920x1080"
+  frame_rate: 30
+  bitrate: 5000
+  
+performance:
+  target_processing_time: 300  # 5 minutes
+  max_memory_mb: 2048
+  
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300
+
+tags:
+  - auto_editing
+  - post_production
+  - content_creation
+  - auto-generated

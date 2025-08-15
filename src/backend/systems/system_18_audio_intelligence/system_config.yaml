@@ -1,0 +1,67 @@
+system_id: "18"
+name: "Audio Intelligence System"
+version: "1.0.0"
+description: "Comprehensive audio analysis and intelligence system"
+system_type: "audio_processing"
+priority: 3
+module_path: "backend.systems.system_18_audio_intelligence.main_engine"
+class_name: "AudioIntelligenceEngine"
+requires_gpu: false
+  
+processing:
+  sample_rate: 22050
+  hop_length: 512
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+
+features:
+  n_mfcc: 13
+  n_chroma: 12
+  n_spectral_contrast: 7
+  
+ml:
+  pca_components: 20
+  n_clusters: 8
+  
+classification:
+  scene_categories:
+    - indoor
+    - outdoor
+    - music
+    - speech
+    - nature
+    - urban
+    
+  emotion_categories:
+    - happy
+    - sad
+    - energetic
+    - calm
+    - tense
+    - neutral
+    
+segmentation:
+  n_segments: 10
+  min_segment_duration: 1.0
+  
+engagement:
+  energy_weight: 0.25
+  variation_weight: 0.20
+  emotion_weight: 0.25
+  dynamics_weight: 0.15
+  rhythm_weight: 0.15
+
+models:
+  primary_model: "comprehensive_analysis"
+  fallback_model: "basic_features"
+  
+thresholds:
+  min_audio_duration: 0.5  # seconds
+  max_audio_duration: 3600  # seconds (1 hour)
+  min_confidence: 0.3
+  
+output:
+  include_raw_features: false
+  max_segments: 50
+  decimation_factor: 10  # For reducing data size in responses

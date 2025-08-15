@@ -15,7 +15,7 @@ try:
     REDIS_AVAILABLE = True
 except ImportError:
     REDIS_AVAILABLE = False
-    logger.warning("Redis not available, falling back to in-memory rate limiting")
+    logger.info("Redis not available, falling back to in-memory rate limiting")
 
 from .rate_limiter import RateLimiter
 

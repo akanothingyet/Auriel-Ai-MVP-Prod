@@ -1,0 +1,99 @@
+# System Configuration for Viral Intelligence Engine (System 27)
+system_id: '27'
+name: 'Viral Intelligence Engine'
+version: '1.0.0'
+description: 'Analyzes videos for viral potential using multiple factors including emotional impact, shareability, and trend alignment'
+
+# System classification
+system_type: 'analytics'
+priority: 3  # Medium priority (1=critical, 2=high, 3=medium, 4=low, 5=experimental)
+
+# Module information
+module_path: 'src.backend.systems.system_27_viral_intelligence.main_engine'
+class_name: 'ViralIntelligenceEngine'
+
+# System requirements
+requires_gpu: true
+dependencies: []
+python_version: '>=3.8'
+
+# Resource requirements
+resources:
+  min_memory_gb: 2
+  recommended_memory_gb: 4
+  min_gpu_memory_gb: 1
+  cpu_cores: 2
+
+processing:
+  enable_gpu: true
+  batch_size: 8
+  max_text_length: 512
+  min_confidence: 0.5
+
+viral_analysis:
+  # Viral score thresholds
+  viral_threshold: 0.7
+  high_viral_threshold: 0.8
+  
+  # Factor weights (must sum to 1.0)
+  factor_weights:
+    emotional_impact: 0.25
+    uniqueness: 0.20
+    shareability: 0.20
+    timing_relevance: 0.15
+    visual_appeal: 0.10
+    trend_alignment: 0.10
+
+models:
+  sentiment_model: "cardiffnlp/twitter-roberta-base-sentiment-latest"
+  use_cache: true
+  model_cache_dir: "./models/cache"
+
+trending_topics:
+  # These would be dynamically updated in production
+  current_trends:
+    - "ai"
+    - "viral"
+    - "challenge"
+    - "reaction"
+    - "tutorial"
+    - "review"
+    - "unboxing"
+    - "life hack"
+    - "diy"
+    - "shorts"
+    - "reels"
+    - "tiktok"
+
+shareable_keywords:
+  positive:
+    - "amazing"
+    - "incredible"
+    - "must watch"
+    - "viral"
+    - "trending"
+    - "shocking"
+    - "unbelievable"
+    - "wow"
+    - "epic"
+    - "insane"
+  
+  call_to_action:
+    - "share"
+    - "subscribe"
+    - "like"
+    - "comment"
+    - "tag"
+    - "follow"
+    - "repost"
+
+quality_thresholds:
+  min_resolution: 720
+  preferred_resolution: 1080
+  optimal_resolution: 2160
+
+output:
+  include_recommendations: true
+  include_viral_moments: true
+  max_recommendations: 5
+  confidence_threshold: 0.3

@@ -109,6 +109,9 @@ class BaseAIEngine(ABC):
         self.last_health_check = None
         self.initialization_time = time.time()
         
+        # Setup logger for this engine
+        self.logger = logging.getLogger(f"{__name__}.{engine_name}")
+        
         # Initialize metrics if enabled
         if self.enable_metrics:
             self._setup_metrics()
@@ -178,7 +181,12 @@ class BaseAIEngine(ABC):
                 self.fallback_model = self.model
             
             # Run initialization health check
-            health_ok = await self.health_check()
+            # Handle both async and sync health_check methods
+            health_result = self.health_check()
+            if asyncio.iscoroutine(health_result):
+                health_ok = await health_result
+            else:
+                health_ok = health_result
             
             if health_ok:
                 self.status = SystemStatus.HEALTHY

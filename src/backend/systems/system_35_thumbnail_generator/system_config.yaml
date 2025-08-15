@@ -1,0 +1,47 @@
+system_id: "35"
+name: "Thumbnail Generator Engine"
+version: "1.0.0"
+description: "Automatic thumbnail generation and selection"
+system_type: "visual_intelligence"
+priority: 3
+module_path: "backend.systems.system_35_thumbnail_generator.main_engine"
+class_name: "ThumbnailGeneratorEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+  thumbnails_per_video: 10
+  
+thumbnail_generation:
+  target_resolution: "1280x720"
+  quality: 85
+  formats: ["jpg", "png", "webp"]
+  selection_criteria:
+    - visual_appeal
+    - face_detection
+    - action_moments
+    - color_vibrancy
+    
+analysis:
+  face_detection_weight: 0.3
+  action_weight: 0.2
+  color_weight: 0.2
+  composition_weight: 0.2
+  uniqueness_weight: 0.1
+    
+performance:
+  target_generation_time: 30  # seconds
+  max_memory_mb: 512
+  
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300
+
+tags:
+  - thumbnail_generation
+  - visual_intelligence
+  - content_creation
+  - auto-generated

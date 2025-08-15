@@ -1,0 +1,62 @@
+system_id: "04"
+name: "Action Recognition Engine"
+version: "1.0.0"
+description: "Real-time action recognition using pose estimation for viral content detection"
+system_type: "video_analysis"
+priority: 3
+module_path: "backend.systems.system_04_action_recognition.main_engine"
+class_name: "ActionRecognitionEngine"
+requires_gpu: false
+  
+processing:
+  confidence_threshold: 0.5
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+  sample_rate: 3  # Process every 3rd frame for efficiency
+
+actions:
+  viral_actions:
+    - dancing
+    - jumping  
+    - waving
+    - clapping
+    - celebration
+    - exercise
+  detection_window: 30  # frames
+  smoothing_factor: 0.7
+  viral_threshold: 0.7  # Minimum score for viral content
+  
+performance:
+  target_fps: 10  # Process 10 frames per second
+  max_memory_mb: 1024
+  target_processing_time: 60  # seconds per minute of video
+  
+models:
+  primary_model: "mediapipe_pose"
+  model_complexity: 1  # 0=lite, 1=full, 2=heavy
+  enable_segmentation: false
+  fallback_model: "motion_analysis"
+  
+output:
+  max_actions_per_response: 100
+  include_landmarks: false  # Set to true for detailed pose data
+  include_visualization: false
+  
+viral_scoring:
+  weights:
+    dancing: 0.9
+    jumping: 0.8
+    exercise: 0.8
+    celebration: 0.9
+    waving: 0.7
+    clapping: 0.6
+    pointing: 0.7
+    gesture: 0.6
+    running: 0.5
+    walking: 0.4
+    sitting: 0.3
+    standing: 0.3
+    other: 0.5

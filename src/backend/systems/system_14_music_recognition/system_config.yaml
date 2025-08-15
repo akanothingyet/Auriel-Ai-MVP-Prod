@@ -1,0 +1,123 @@
+system_id: "14"
+name: "Music Recognition System"
+version: "1.0.0"
+description: "Audio fingerprinting and music identification system for Auriel AI"
+system_type: "audio_processing"
+priority: 3
+module_path: "backend.systems.system_14_music_recognition.main_engine"
+class_name: "MusicRecognitionEngine"
+requires_gpu: false
+  
+processing:
+  sample_rate: 22050
+  chunk_duration: 10.0  # seconds
+  hop_length: 512
+  n_chroma: 12
+  n_mfcc: 13
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+  parallel_workers: 2
+
+audio_extraction:
+  format: "wav"
+  channels: 1  # mono
+  normalize: true
+  remove_silence: false
+
+fingerprinting:
+  method: "chroma_spectral"
+  chroma_features:
+    enabled: true
+    n_chroma: 12
+    hop_length: 512
+  spectral_features:
+    enabled: true
+    include_centroid: true
+    include_rolloff: true
+    include_bandwidth: true
+  rhythm_features:
+    enabled: true
+    detect_tempo: true
+    detect_beats: true
+  timbre_features:
+    enabled: true
+    n_mfcc: 13
+
+matching:
+  threshold: 0.7      # Minimum similarity for match
+  max_results: 10     # Maximum number of matches to return
+  confidence_threshold: 0.8
+  similarity_weights:
+    chroma: 0.5
+    spectral: 0.3
+    rhythm: 0.2
+
+genre_detection:
+  enabled: true
+  genres:
+    - electronic
+    - rock
+    - pop
+    - classical
+    - jazz
+    - hip_hop
+    - ambient
+  confidence_threshold: 0.5
+
+mood_detection:
+  enabled: true
+  moods:
+    - happy
+    - sad
+    - energetic
+    - calm
+    - dramatic
+    - aggressive
+    - melancholic
+    - uplifting
+  confidence_threshold: 0.5
+
+viral_moment_detection:
+  enabled: true
+  types:
+    - beat_drop
+    - chorus
+    - intro
+    - outro
+    - bridge
+  energy_threshold_factor: 1.5
+  min_chorus_duration: 5.0  # seconds
+  max_moments: 10
+
+models:
+  primary_model: "fingerprint_matching"
+  fallback_model: "basic_analysis"
+  use_ml_models: false  # Set to true when ML models are available
+  
+database:
+  fingerprint_db_path: "fingerprint_db.yaml"
+  update_interval: 3600  # seconds
+  cache_size: 1000
+  persist_cache: true
+
+performance:
+  use_gpu: false
+  max_memory_mb: 512
+  enable_caching: true
+  cache_ttl: 3600  # seconds
+
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "music_recognition.log"
+  max_file_size_mb: 100
+  backup_count: 5
+
+api:
+  endpoint: "/api/v1/ai/systems/14/process"
+  max_request_size_mb: 500
+  timeout_seconds: 300
+  rate_limit:
+    enabled: false
+    requests_per_minute: 60

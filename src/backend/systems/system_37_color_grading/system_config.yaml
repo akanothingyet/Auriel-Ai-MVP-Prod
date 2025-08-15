@@ -1,0 +1,28 @@
+system_id: "37"
+name: "Color Grading Engine"
+version: "1.0.0"
+description: "Advanced color grading and enhancement for video content"
+system_type: "visual_intelligence"
+priority: 3
+module_path: "backend.systems.system_37_color_grading.main_engine"
+class_name: "ColorGradingEngine"
+requires_gpu: false
+  
+grading:
+  auto_select: true
+  preserve_skin_tones: true
+  enhancement_strength: 0.7
+  
+processing:
+  sample_frames_for_analysis: 10
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+
+models:
+  primary_model: "adaptive_grading"
+  fallback_model: "basic_adjustments"
+  
+presets:
+  available: ["cinematic", "vibrant", "vintage", "dramatic", "natural"]
+  default: "natural"

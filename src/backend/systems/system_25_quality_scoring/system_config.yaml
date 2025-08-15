@@ -1,0 +1,30 @@
+system_id: "25"
+name: "Quality Scoring Engine"
+version: "1.0.0"
+description: "Comprehensive quality scoring for video content"
+system_type: "analytics"
+priority: 3
+module_path: "backend.systems.system_25_quality_scoring.main_engine"
+class_name: "QualityScoringEngine"
+requires_gpu: false
+  
+scoring:
+  weights:
+    technical: 0.4
+    visual: 0.3
+    clarity: 0.3
+  thresholds:
+    excellent: 0.8
+    good: 0.6
+    poor: 0.4
+
+processing:
+  sample_frames: 30
+  max_analysis_time: 120
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+
+models:
+  primary_model: "composite_scoring"
+  fallback_model: "basic_metrics"

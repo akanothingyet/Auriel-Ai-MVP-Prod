@@ -1,0 +1,30 @@
+{
+  "start_time": "2025-08-13T19:27:00.081956",
+  "video_path": "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\I Tried to Hit a Hole-in-One at an Iowa Bar [K1XUzFpTByc].mp4",
+  "target_dir": "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with",
+  "systems_tested": [],
+  "systems_successful": [
+    "video_metadata_extractor",
+    "scene_detection",
+    "audio_analysis",
+    "motion_detector",
+    "object_detection"
+  ],
+  "systems_failed": [
+    "clip_generator"
+  ],
+  "clips_generated": [
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_1_opening_segment.mp4",
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_2_middle_segment.mp4",
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_3_ending_segment.mp4"
+  ],
+  "errors": [],
+  "success": false,
+  "success_criteria": [
+    "\u274c AI Systems: 5/0 successful (target: 40+)",
+    "\u2705 Clips: 3 generated (target: 1+)",
+    "\u2705 Target Directory: 3 clips saved to target location"
+  ],
+  "end_time": "2025-08-13T19:27:10.413073",
+  "duration": 10.331117
+}

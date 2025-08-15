@@ -1,0 +1,57 @@
+system_id: "26"
+name: "Edit Suggestion Engine"
+version: "1.0.0"
+description: "AI-powered video editing suggestions for pacing, transitions, and composition"
+system_type: "content_creation"
+priority: 3
+module_path: "backend.systems.system_26_edit_suggestion.main_engine"
+class_name: "EditSuggestionEngine"
+requires_gpu: false
+
+processing:
+  motion_threshold: 0.3  # Threshold for detecting low motion (relative to average)
+  scene_change_threshold: 0.7  # Correlation threshold for scene detection
+  min_segment_duration: 2.0  # Minimum duration for a suggested edit segment
+  batch_size: 1  # Number of videos to process simultaneously
+  timeout: 300  # Processing timeout in seconds
+  max_retries: 3  # Maximum retry attempts on failure
+
+analysis:
+  pacing:
+    enabled: true
+    sample_rate: 1.0  # Sample every N seconds for motion analysis
+    low_motion_factor: 0.3  # Factor below average to consider "low motion"
+    high_motion_std: 2.0  # Standard deviations above average for "high motion"
+  
+  transitions:
+    enabled: true
+    sample_rate: 0.25  # Sample 4 times per second for scene changes
+    histogram_bins: 8  # Number of bins per color channel for histogram
+    min_scene_duration: 1.0  # Minimum seconds between scene changes
+  
+  composition:
+    enabled: true
+    sample_rate: 5.0  # Sample every 5 seconds for composition analysis
+    brightness_low: 50  # Threshold for "too dark"
+    brightness_high: 200  # Threshold for "too bright"
+    
+  structure:
+    enabled: true
+    short_video_threshold: 30  # Seconds - videos shorter than this don't need intro/outro
+    long_video_threshold: 120  # Seconds - videos longer need chapter markers
+    intro_duration: 3.0  # Recommended intro duration
+    outro_duration: 5.0  # Recommended outro duration
+
+suggestions:
+  confidence_levels:
+    high: 0.8  # High confidence threshold
+    medium: 0.6  # Medium confidence threshold
+    low: 0.4  # Low confidence threshold
+  
+  max_suggestions_per_type: 10  # Maximum suggestions per category
+  priority_count: 3  # Number of priority actions to highlight
+
+output:
+  include_metrics: true  # Include detailed metrics in suggestions
+  include_summary: true  # Generate summary of all suggestions
+  format: "json"  # Output format (json, yaml, text)

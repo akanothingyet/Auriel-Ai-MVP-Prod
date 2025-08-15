@@ -1,0 +1,32 @@
+# System 40: Export Optimization Configuration
+system_id: "40"
+name: "Export Optimization Engine"
+version: "1.0.0"
+system_type: "optimization"
+priority: 3  # MEDIUM priority
+module_path: "backend.systems.system_40_export_optimization.main_engine"
+class_name: "ExportOptimizationEngine"
+description: "Optimizes video exports for different platforms and quality levels with advanced compression"
+dependencies: []
+requires_gpu: false
+tags:
+  - "export"
+  - "optimization"
+  - "compression"
+  - "platform-specific"
+  - "batch-processing"
+config_schema:
+  mode:
+    type: "string"
+    enum: ["analyze", "optimize_platform", "optimize_size", "batch", "progressive", "thumbnail"]
+    default: "analyze"
+  platform:
+    type: "string"
+    enum: ["youtube", "instagram", "tiktok", "twitter", "facebook", "web_optimized", "high_quality", "low_bandwidth"]
+  target_size_mb:
+    type: "number"
+    minimum: 1
+  quality_level:
+    type: "string"
+    enum: ["ultra", "high", "medium", "low", "draft"]
+    default: "medium"

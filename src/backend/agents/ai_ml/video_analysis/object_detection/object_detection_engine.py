@@ -423,15 +423,17 @@ class ObjectDetectionEngine:
         
         return summary
     
-    def health_check(self) -> Dict[str, Any]:
+    async def health_check(self) -> Dict[str, Any]:
         """Health check for object detection system."""
         gpu_available = torch.cuda.is_available()
         model_loaded = self.model is not None
         
-        status = 'ready' if (model_loaded and self.is_initialized) else 'degraded'
+        is_healthy = model_loaded and self.is_initialized
+        status = 'healthy' if is_healthy else 'degraded'
         
         return {
-            'status': status,
+            'health_status': status,
+            'is_healthy': is_healthy,
             'system_id': self.system_id,
             'system_name': self.system_name,
             'version': self.version,

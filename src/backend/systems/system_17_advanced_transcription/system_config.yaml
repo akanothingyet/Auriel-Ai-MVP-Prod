@@ -1,0 +1,70 @@
+system_id: "17"
+name: "Advanced Transcription (Whisper)"
+version: "2.0.0"
+description: "Advanced speech-to-text transcription using OpenAI Whisper"
+system_type: "audio_processing"
+priority: 3
+module_path: "backend.systems.system_17_advanced_transcription.main_engine"
+class_name: "AdvancedTranscriptionEngine"
+requires_gpu: true
+  
+processing:
+  sample_rate: 16000
+  chunk_duration: 30.0  # seconds for processing chunks
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+  parallel_workers: 2
+
+whisper:
+  model_size: "base"     # Options: tiny, base, small, medium, large
+  language: "auto"       # auto-detect or specific language code (en, es, fr, etc.)
+  temperature_scheduling: true
+  word_timestamps: true
+  initial_prompt: ""
+  beam_size: 5
+  best_of: 5
+  
+quality:
+  min_confidence_threshold: 0.6
+  max_no_speech_prob: 0.8
+  min_segment_duration: 0.1
+  
+postprocessing:
+  clean_text: true
+  capitalize_sentences: true
+  remove_filler_words: false
+  merge_short_segments: true
+  punctuation_restoration: true
+  
+performance:
+  use_gpu: true
+  gpu_memory_fraction: 0.5
+  enable_fp16: true
+  cache_models: true
+  
+models:
+  primary:
+    name: "whisper"
+    size: "base"
+    download_root: "./models/whisper"
+  fallback:
+    name: "whisper" 
+    size: "tiny"
+    
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  track_performance: true
+  alert_thresholds:
+    processing_time_seconds: 120
+    error_rate: 0.1
+    confidence_threshold: 0.5
+
+output:
+  include_word_timestamps: true
+  include_segments: true
+  include_confidence_scores: true
+  include_language_detection: true
+  include_insights: true
+  format: "json"

@@ -1,0 +1,14 @@
+{
+  "timestamp": "2025-08-13T19:26:37.624188",
+  "source_video": "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\I Tried to Hit a Hole-in-One at an Iowa Bar [K1XUzFpTByc].mp4",
+  "output_directory": "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with",
+  "clips_generated": 5,
+  "generated_clips": [
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_01_opening_setup.mp4",
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_02_approach_shot.mp4",
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_03_the_shot.mp4",
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_clip_04_reaction.mp4",
+    "c:\\Users\\Tony\\Documents\\GitHub\\Auriel AI - Repositories\\auriel-ai-mvp\\Video to test with\\iowa_bar_best_moments.mp4"
+  ],
+  "total_size_bytes": 26263875
+}

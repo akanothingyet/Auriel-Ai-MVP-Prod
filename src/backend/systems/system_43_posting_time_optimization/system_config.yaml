@@ -1,0 +1,193 @@
+system_id: "43"
+name: "Posting Time Optimization Engine"
+version: "1.0.0"
+system_type: "optimization"
+priority: 2
+module_path: "backend.systems.system_43_posting_time_optimization.main_engine"
+class_name: "PostingTimeOptimizationEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 180  # seconds
+  max_retries: 3
+  enable_caching: true
+  cache_duration: 1800  # 30 minutes
+
+models:
+  timing_optimizer:
+    type: "GradientBoostingRegressor"
+    n_estimators: 150
+    learning_rate: 0.1
+    max_depth: 6
+    random_state: 42
+    
+  engagement_predictor:
+    type: "RandomForestRegressor"
+    n_estimators: 100
+    max_depth: 8
+    random_state: 42
+    n_jobs: -1
+    
+  audience_clustering:
+    type: "KMeans"
+    n_clusters: 5
+    random_state: 42
+    n_init: 10
+    
+  platform_adaptation:
+    type: "RandomForestRegressor"
+    n_estimators: 80
+    max_depth: 6
+    random_state: 42
+
+features:
+  optimization_factors:
+    - hour_of_day
+    - day_of_week
+    - platform_type
+    - audience_segment
+    - content_type
+    - timezone_offset
+    - historical_performance
+    - seasonality
+    
+  time_analysis:
+    prediction_window_hours: 24
+    schedule_length_days: 7
+    confidence_threshold: 0.6
+    peak_detection_threshold: 0.7
+
+platforms:
+  supported:
+    - instagram
+    - tiktok
+    - youtube
+    - twitter
+    - facebook
+    - linkedin
+    
+  baseline_data:
+    instagram:
+      peak_hours: [11, 13, 17, 19]
+      peak_days: ["tuesday", "wednesday", "thursday"]
+      engagement_multiplier: 1.0
+      time_sensitivity: 0.8
+      avoid_hours: [2, 3, 4, 5, 6]
+      
+    tiktok:
+      peak_hours: [6, 10, 19, 20, 21]
+      peak_days: ["tuesday", "wednesday", "thursday", "friday"]
+      engagement_multiplier: 1.2
+      time_sensitivity: 0.9
+      avoid_hours: [3, 4, 5]
+      
+    youtube:
+      peak_hours: [14, 15, 20, 21]
+      peak_days: ["wednesday", "thursday", "friday", "saturday"]
+      engagement_multiplier: 0.8
+      time_sensitivity: 0.6
+      avoid_hours: [1, 2, 3, 4, 5, 6]
+      
+    twitter:
+      peak_hours: [9, 12, 15, 18]
+      peak_days: ["tuesday", "wednesday", "thursday"]
+      engagement_multiplier: 0.7
+      time_sensitivity: 0.7
+      avoid_hours: [2, 3, 4, 5]
+
+audience:
+  segments:
+    early_birds:
+      peak_hours: [6, 7, 8, 9]
+      size_percentage: 0.20
+      
+    lunch_browsers:
+      peak_hours: [11, 12, 13, 14]
+      size_percentage: 0.25
+      
+    evening_scrollers:
+      peak_hours: [18, 19, 20, 21, 22]
+      size_percentage: 0.30
+      
+    night_owls:
+      peak_hours: [22, 23, 0, 1]
+      size_percentage: 0.15
+      
+    global_audience:
+      peak_hours: [12, 15, 18, 21]
+      size_percentage: 0.10
+
+timezones:
+  supported:
+    - "America/New_York"
+    - "America/Los_Angeles"
+    - "America/Chicago"
+    - "America/Denver"
+    - "Europe/London"
+    - "Europe/Paris"
+    - "Europe/Berlin"
+    - "Asia/Tokyo"
+    - "Asia/Shanghai"
+    - "Asia/Mumbai"
+    - "Australia/Sydney"
+    - "UTC"
+    
+  optimization:
+    enable_multi_timezone: true
+    coordination_windows: true
+    rollout_strategy: "follow_the_sun"
+    stagger_delay_hours: 1
+
+scheduling:
+  recommendations:
+    lookahead_days: 7
+    min_gap_hours: 4
+    max_posts_per_day: 3
+    optimal_frequency:
+      instagram: 1  # posts per day
+      tiktok: 1.5
+      youtube: 0.3  # ~2 per week
+      twitter: 3
+      facebook: 0.5
+      linkedin: 0.4  # ~3 per week
+      
+  constraints:
+    min_confidence_score: 0.5
+    avoid_weekend_business: true
+    respect_platform_limits: true
+    consider_content_type: true
+
+analysis:
+  engagement_prediction:
+    confidence_interval: 0.8
+    baseline_comparison: true
+    improvement_tracking: true
+    a_b_testing_support: true
+    
+  pattern_recognition:
+    seasonal_adjustment: true
+    trend_detection: true
+    anomaly_detection: true
+    performance_learning: true
+
+api:
+  rate_limit: 120  # requests per minute
+  max_content_size: 50  # MB
+  supported_formats: ["mp4", "avi", "mov", "mkv", "webm", "jpg", "png"]
+  response_format: "json"
+  enable_webhooks: true
+
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300  # 5 minutes
+  performance_tracking: true
+  prediction_accuracy_tracking: true
+  
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "system_43_posting_time_optimization.log"
+  max_size: "15MB"
+  backup_count: 7

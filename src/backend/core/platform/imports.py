@@ -55,8 +55,13 @@ class ImportManager:
             try:
                 importlib.import_module(module_name)
                 self._available_modules[name] = True
-            except ImportError:
+            except (ImportError, AttributeError) as e:
+                # Handle both ImportError and AttributeError (like ml_dtypes compatibility issues)
                 self._available_modules[name] = False
+                if "float8_e3m4" in str(e):
+                    # Specific handling for ml_dtypes compatibility issue
+                    print(f"Warning: TensorFlow/JAX ml_dtypes compatibility issue detected: {e}")
+                    # Try to continue without the problematic module
     
     def import_platform_module(self, module_type: str, fallback: Optional[Any] = None) -> Any:
         """Import a platform-specific module."""

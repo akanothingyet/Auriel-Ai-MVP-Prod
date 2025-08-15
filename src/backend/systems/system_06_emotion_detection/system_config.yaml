@@ -1,0 +1,176 @@
+# System Configuration for Emotion Detection Engine (System 06)
+system_id: '06'
+name: 'Emotion Detection Engine'
+version: '1.0.0'
+description: 'Advanced emotion detection using DeepFace with facial expression analysis'
+
+# System classification
+system_type: 'visual_intelligence'
+priority: 2  # High priority (1=critical, 2=high, 3=medium, 4=low, 5=experimental)
+
+# Module information
+module_path: 'backend.systems.system_06_emotion_detection.main_engine'
+class_name: 'EmotionDetectionEngine'
+
+# System requirements
+requires_gpu: false  # Can run on CPU, GPU optional for performance
+dependencies: ['deepface', 'opencv-python', 'tensorflow', 'numpy']
+python_version: '>=3.8'
+
+# Resource requirements
+resources:
+  min_memory_gb: 1
+  recommended_memory_gb: 2
+  min_gpu_memory_gb: 1  # Optional
+  cpu_cores: 2
+
+# Processing configuration
+processing:
+  confidence_threshold: 0.5
+  frame_skip: 5  # Process every 5th frame for efficiency
+  max_faces_per_frame: 10
+  batch_size: 1
+  timeout: 300  # 5 minutes
+  max_retries: 3
+
+# Emotion detection configuration
+emotions:
+  # Standard emotion categories (DeepFace default)
+  categories: ['angry', 'disgust', 'fear', 'happy', 'sad', 'surprise', 'neutral']
+  
+  # Emotion scoring weights for viral content analysis
+  viral_weights:
+    happy: 0.8
+    surprise: 0.9
+    fear: 0.6
+    angry: 0.7
+    sad: 0.3
+    disgust: 0.5
+    neutral: 0.1
+  
+  # Minimum confidence threshold for emotion detection
+  min_confidence: 0.3
+  
+  # Face detection parameters
+  face_detection:
+    backends: ['opencv', 'ssd', 'mtcnn']  # Fallback order
+    detector_backend: 'opencv'  # Primary detector
+    enforce_detection: false  # Continue even if no face detected
+    align: true  # Face alignment for better accuracy
+
+# Model configuration
+models:
+  primary:
+    name: 'DeepFace'
+    framework: 'tensorflow'
+    model_name: 'VGG-Face'  # DeepFace default
+    download_if_missing: true
+    cache_models: true
+  
+  fallback:
+    name: 'OpenCV_Cascade'
+    type: 'haar_cascade'
+    model_path: 'haarcascade_frontalface_default.xml'
+
+# Output configuration
+output:
+  formats: ['json', 'csv', 'video_overlay']
+  include_confidence: true
+  include_face_coordinates: true
+  include_emotion_probabilities: true
+  include_viral_score: true
+  create_summary: true
+  save_annotated_frames: false
+
+# Performance tuning
+performance:
+  enable_gpu: false  # Set to true if GPU available and desired
+  max_concurrent_requests: 4
+  
+  # Video processing optimization
+  target_fps: 2  # Process 2 frames per second of video
+  max_frames_to_process: 300  # Limit for long videos
+  frame_resize_width: 640  # Resize frames for faster processing
+  
+  # Memory management
+  max_memory_usage_mb: 1024  # 1GB memory limit
+  clear_cache_interval: 50  # Clear cache every 50 requests
+  
+  # Timeout settings
+  inference_timeout_seconds: 10  # Timeout for single frame
+  video_processing_timeout_minutes: 10  # Max time for video processing
+
+# Monitoring and logging
+monitoring:
+  enable_metrics: true
+  log_level: 'INFO'
+  enable_performance_tracking: true
+  health_check_interval: 120
+  log_detailed_emotions: true
+  track_emotion_transitions: true
+
+# Feature flags
+features:
+  enable_age_detection: false  # Future feature
+  enable_gender_detection: false  # Future feature
+  enable_race_detection: false  # Future feature
+  enable_emotion_tracking: true  # Track emotions across frames
+  enable_sentiment_analysis: true  # Combine with emotion for sentiment
+  enable_batch_processing: true
+
+# Viral content analysis
+viral_analysis:
+  enable: true
+  
+  # Viral score calculation parameters
+  emotion_weight: 0.4  # Weight of emotion intensity in viral score
+  duration_weight: 0.3  # Weight of emotion duration
+  transition_weight: 0.3  # Weight of emotion transitions
+  
+  # Thresholds for viral content identification
+  viral_score_threshold: 0.7  # Minimum score to consider viral
+  min_emotion_duration: 2.0  # Minimum seconds of strong emotion
+  
+  # Peak emotion detection
+  peak_detection:
+    enable: true
+    window_size: 10  # Frames to consider for peak detection
+    min_peak_height: 0.8  # Minimum confidence for peak
+
+# Quality assurance
+quality:
+  min_face_size_pixels: 50  # Minimum face size to process
+  max_face_blur_threshold: 100  # Skip blurry faces
+  face_coverage_threshold: 0.3  # Minimum face visibility
+  lighting_quality_check: false  # Advanced feature
+
+# Error handling
+error_handling:
+  continue_on_error: true
+  max_consecutive_errors: 10
+  fallback_to_basic_detection: true
+  log_all_errors: true
+
+# Caching
+caching:
+  enable_model_cache: true
+  cache_processed_frames: false  # Memory intensive
+  cache_duration_minutes: 60
+
+# Tags for discovery and organization
+tags:
+  - 'emotion_detection'
+  - 'facial_analysis'
+  - 'deepface'
+  - 'computer_vision'
+  - 'video_analysis'
+  - 'sentiment_analysis'
+  - 'viral_content'
+
+# System health indicators
+health_indicators:
+  - 'model_loaded'
+  - 'processing_queue_size'
+  - 'average_processing_time'
+  - 'error_rate'
+  - 'memory_usage'

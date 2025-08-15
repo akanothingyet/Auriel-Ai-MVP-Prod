@@ -1,0 +1,92 @@
+# System 21: Audio Quality Assessment Engine Configuration
+system_id: "21"
+name: "Audio Quality Assessment Engine"
+version: "1.0.0"
+description: "Comprehensive audio quality analysis with SNR, dynamic range, spectral quality, and distortion metrics"
+system_type: "audio_processing"
+priority: 3
+module_path: "backend.systems.system_21_audio_quality.main_engine"
+class_name: "AudioQualityEngine"
+requires_gpu: false
+  
+processing:
+  sample_rate: 44100          # Target sample rate for analysis (Hz)
+  window_size: 2048           # FFT window size for spectral analysis
+  hop_length: 512            # Hop length for frame-based analysis
+  batch_size: 1              # Number of videos to process simultaneously
+  timeout: 300               # Maximum processing time per video (seconds)
+  max_retries: 3             # Maximum retry attempts on failure
+
+# Quality score thresholds for grading
+thresholds:
+  excellent_score: 90        # A grade: Professional quality
+  good_score: 80            # B grade: Good quality, minor issues
+  fair_score: 70            # C grade: Acceptable quality, noticeable issues
+  poor_score: 60            # D grade: Poor quality, significant issues
+  # Below 60: F grade - Unacceptable quality
+
+# Scoring weights for different quality metrics
+scoring:
+  weights:
+    snr: 0.25               # Signal-to-Noise Ratio weight
+    dynamic_range: 0.20     # Dynamic range weight
+    spectral: 0.20          # Spectral quality weight
+    clipping: 0.20          # Clipping detection weight
+    distortion: 0.15        # Harmonic distortion weight
+
+# Frequency band definitions for balance analysis
+quality_bands:
+  low_freq: [20, 250]       # Low frequency range (bass)
+  mid_freq: [250, 4000]     # Mid frequency range (vocals, instruments)
+  high_freq: [4000, 22050]  # High frequency range (brilliance, air)
+
+# Metric-specific parameters
+metrics:
+  snr:
+    noise_percentile: 10    # Percentile for noise floor estimation
+    max_db: 60             # Maximum expected SNR in dB
+  
+  dynamic_range:
+    silence_threshold: 0.001 # Amplitude threshold for silence detection
+    max_db: 40              # Maximum expected dynamic range in dB
+  
+  clipping:
+    threshold: 0.95         # Amplitude threshold for clipping detection
+    penalty_factor: 100     # Penalty multiplier for clipping ratio
+  
+  loudness:
+    block_duration: 0.4     # Block duration for loudness analysis (seconds)
+    gate_threshold: -70     # Gate threshold in dB for loudness calculation
+  
+  distortion:
+    fft_size: 8192         # FFT size for distortion analysis
+    harmonic_count: 5      # Number of harmonics to analyze
+    peak_threshold: 0.1    # Threshold for peak detection (relative to max)
+
+# Output formatting
+output:
+  include_raw_metrics: true  # Include raw metric values in output
+  include_recommendations: true # Include quality improvement recommendations
+  max_recommendations: 5     # Maximum number of recommendations to provide
+  confidence_threshold: 0.7  # Minimum confidence for primary processing
+
+# Fallback processing parameters
+fallback:
+  sample_rate: 22050        # Lower sample rate for fallback
+  basic_score: 50          # Starting score for fallback assessment
+  clipping_penalty: 20     # Score penalty for detected clipping
+  low_level_penalty: 10    # Score penalty for very low audio level
+  good_level_bonus: 10     # Score bonus for good average level
+
+# Performance optimization
+optimization:
+  cache_enabled: true       # Enable caching of processed results
+  cache_duration: 3600     # Cache duration in seconds
+  parallel_metrics: true   # Calculate metrics in parallel when possible
+  gpu_acceleration: false  # Use GPU for applicable operations
+
+# Logging configuration
+logging:
+  level: "INFO"            # Logging level (DEBUG, INFO, WARNING, ERROR)
+  include_metrics: true    # Log detailed metrics
+  include_timings: true    # Log processing timings

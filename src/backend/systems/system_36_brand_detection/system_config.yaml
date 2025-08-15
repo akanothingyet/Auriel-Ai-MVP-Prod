@@ -1,0 +1,41 @@
+system_id: "36"
+name: "Brand Detection Engine"
+version: "1.0.0"
+description: "Brand and logo detection in video content"
+system_type: "visual_intelligence"
+priority: 3
+module_path: "backend.systems.system_36_brand_detection.main_engine"
+class_name: "BrandDetectionEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+  confidence_threshold: 0.7
+  
+detection:
+  logo_categories:
+    - technology
+    - fashion
+    - automotive  
+    - food_beverage
+    - entertainment
+    - sports
+  min_logo_size: 50  # minimum pixels
+  max_logos_per_frame: 10
+    
+performance:
+  target_fps: 15
+  max_memory_mb: 1024
+  
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300
+
+tags:
+  - brand_detection
+  - logo_recognition
+  - visual_intelligence
+  - auto-generated

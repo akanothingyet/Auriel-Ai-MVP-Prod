@@ -1,0 +1,37 @@
+system_id: "20"
+name: "Music/Speech Separator"
+version: "1.0.0"
+description: "AI-powered separation of music and speech from audio tracks"
+system_type: "audio_processing"
+priority: 3
+module_path: "backend.systems.system_20_music_speech_separator.main_engine"
+class_name: "MusicSpeechSeparatorEngine"
+requires_gpu: true
+  
+processing:
+  sample_rate: 44100
+  batch_size: 1
+  timeout: 1200
+  max_retries: 3
+
+models:
+  primary_model: "mdx_extra"  # Demucs model
+  fallback_model: "hpss"      # Harmonic-percussive separation
+  
+quality:
+  separation_threshold: 0.6
+  snr_threshold: 10.0
+  
+postprocessing:
+  enhance_music: true
+  enhance_speech: true
+  noise_reduction: true
+  
+export:
+  save_tracks: false
+  output_format: "wav"
+  bit_depth: 16
+  
+optimization:
+  use_gpu: true
+  memory_efficient: true

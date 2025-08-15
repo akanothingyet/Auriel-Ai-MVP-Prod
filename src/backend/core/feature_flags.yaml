@@ -1,0 +1,86 @@
+feature_flags:
+  auto_fallback_enabled:
+    conditions: {}
+    description: Enable automatic fallback to legacy systems on failure
+    enabled: true
+    metadata:
+      fallback_timeout: 30
+      max_retries: 3
+    scope: global
+  batch_processing_enabled:
+    conditions: {}
+    description: Enable batch processing for improved throughput
+    enabled: true
+    metadata: {}
+    scope: global
+  debug_mode_enabled:
+    conditions:
+      environment: development
+    description: Enable debug mode for development
+    enabled: false
+    metadata: {}
+    scope: environment
+  gpu_acceleration_enabled:
+    conditions:
+      gpu_available: true
+    description: Enable GPU acceleration for AI systems
+    enabled: true
+    metadata: {}
+    scope: global
+  legacy_compatibility_mode:
+    conditions: {}
+    description: Maintain compatibility with legacy orchestrator interfaces
+    enabled: true
+    metadata:
+      deprecation_date: '2025-12-31'
+    scope: global
+  new_ai_architecture_enabled:
+    conditions: {}
+    description: Enable new modular AI architecture
+    enabled: true
+    metadata:
+      migration_phase: development
+      rollout_percentage: 0
+    scope: global
+  performance_monitoring_enabled:
+    conditions: {}
+    description: Enable detailed performance monitoring and metrics
+    enabled: true
+    metadata: {}
+    scope: global
+  system_01_new_architecture:
+    conditions:
+      system_id: '01'
+    description: Use new architecture for Scene Detection (System 01)
+    enabled: false
+    metadata:
+      estimated_ready: '2025-08-15'
+      migration_status: pending
+    scope: system
+  system_02_new_architecture:
+    conditions:
+      fallback_available: true
+      system_id: '02'
+    description: Use new architecture for Object Detection (System 02)
+    enabled: true
+    metadata:
+      fallback_system: legacy_object_detection
+      migration_status: ready
+    scope: system
+  system_health_checks_enabled:
+    conditions: {}
+    description: Enable regular system health checks
+    enabled: true
+    metadata:
+      check_interval: 60
+    scope: global
+  verbose_logging_enabled:
+    conditions: {}
+    description: Enable verbose logging for troubleshooting
+    enabled: false
+    metadata: {}
+    scope: global
+metadata:
+  description: Feature flags for Auriel AI system migration and control
+  updated_at: unknown
+  version: 1.0.0

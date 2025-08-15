@@ -1,0 +1,127 @@
+# System 08: Color Analysis Engine Configuration
+# ==============================================
+
+system_id: "08"
+name: "Color Analysis Engine"
+version: "1.0.0"
+description: "Production-ready color analysis with psychology and mood detection"
+system_type: "video_analysis"
+priority: 3
+module_path: "backend.systems.system_08_color_analysis.main_engine"
+class_name: "ColorAnalysisEngine"
+
+# Core color analysis parameters
+color_analysis:
+  # K-means clustering for dominant color extraction
+  n_clusters: 5
+  max_iterations: 300
+  tolerance: 1e-4
+  
+  # Color similarity grouping (to reduce noise)
+  similarity_threshold: 0.15  # Higher = more grouping
+  min_color_percentage: 0.05  # Minimum 5% to be considered dominant
+  
+  # Color space conversions
+  enable_hsv_analysis: true
+  enable_lab_analysis: false  # Optional LAB color space
+  
+  # Frame sampling strategy
+  frame_sampling:
+    method: "uniform"  # uniform, adaptive, or keyframe
+    sample_rate: 15    # Every 15th frame
+    max_frames: 300    # Limit total frames processed
+    min_frames: 10     # Minimum frames to process
+
+# Performance optimization settings
+performance:
+  # Frame preprocessing
+  resize_frames: true
+  target_width: 150
+  target_height: 150
+  interpolation: "cubic"  # nearest, linear, cubic
+  
+  # Memory management
+  batch_size: 32
+  max_memory_usage_gb: 1.0
+  enable_gc_collection: true
+  
+  # Processing settings
+  enable_gpu: false  # CPU-optimized by design
+  num_threads: 4
+  target_fps: 5.0    # Minimum 5 FPS processing
+
+# Color psychology mapping
+color_psychology:
+  # Warm colors (energetic mood)
+  warm_colors:
+    red: [0, 15, 330, 360]      # Hue ranges in HSV
+    orange: [16, 45]
+    yellow: [46, 75]
+    
+  # Cool colors (calm mood)  
+  cool_colors:
+    blue: [180, 240]
+    cyan: [150, 179]
+    green: [76, 149]
+    
+  # Neutral colors (balanced mood)
+  neutral_colors:
+    saturation_threshold: 0.3   # Low saturation = neutral
+    brightness_threshold: 0.2   # Very dark/bright = neutral
+    
+  # Engagement scoring weights
+  engagement_weights:
+    saturation_weight: 0.4      # High saturation = engaging
+    brightness_weight: 0.3      # Optimal brightness = engaging  
+    color_variety_weight: 0.2   # More colors = engaging
+    transition_weight: 0.1      # Color changes = engaging
+
+# Color transition detection
+transition_detection:
+  # Change thresholds
+  rgb_distance_threshold: 50    # Minimum RGB distance for change
+  dominant_color_threshold: 0.3 # Change in dominant color percentage
+  scene_boundary_threshold: 0.7 # Strong change = scene boundary
+  
+  # Temporal filtering
+  min_transition_duration: 0.5  # Minimum 0.5 seconds
+  smooth_transitions: true      # Apply temporal smoothing
+  
+  # Timeline generation
+  create_timeline: true
+  timeline_resolution: 1.0      # 1 second resolution
+
+# Output configuration
+output:
+  # Color format options
+  include_rgb: true
+  include_hex: true
+  include_hsv: true
+  include_color_names: false    # Human-readable color names (optional)
+  
+  # Analysis depth
+  detailed_statistics: true     # Include variance, std dev, etc.
+  color_harmony_analysis: false # Advanced color theory (optional)
+  
+  # Metadata options
+  include_processing_stats: true
+  include_frame_metadata: true
+  save_color_timeline: true
+
+# Monitoring and health check
+monitoring:
+  enable_performance_tracking: true
+  log_processing_steps: false   # Detailed logging (debug only)
+  health_check_interval: 300    # 5 minutes
+  
+  # Alert thresholds
+  max_processing_time: 60       # 1 minute per video
+  min_success_rate: 0.95        # 95% success rate
+  memory_warning_threshold: 0.8 # 80% of max memory
+
+# Fallback settings
+fallback:
+  enable_fallback: true
+  fallback_method: "histogram"  # Simple histogram analysis
+  min_clusters: 3               # Reduce clusters if K-means fails
+  fallback_sample_rate: 30      # Reduce sampling for performance

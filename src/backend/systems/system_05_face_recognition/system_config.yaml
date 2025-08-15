@@ -1,0 +1,58 @@
+system_id: "05"
+name: "Face Recognition Engine"
+version: "1.0.0"
+description: "Face detection and recognition using deep learning models"
+system_type: "visual_intelligence"
+priority: 3
+module_path: "backend.systems.system_05_face_recognition.main_engine"
+class_name: "FaceRecognitionEngine"
+requires_gpu: false
+enabled: true
+  
+recognition:
+  model: "hog"  # 'hog' (faster, CPU) or 'cnn' (accurate, GPU)
+  tolerance: 0.6  # Lower = more strict matching (0.0-1.0)
+  jitters: 1  # Number of times to re-sample face when calculating encoding
+  
+processing:
+  frame_skip: 3  # Process every 3rd frame for performance
+  max_faces_per_frame: 10
+  batch_size: 1
+  timeout: 600
+  max_retries: 3
+  resize_factor: 0.25  # Resize frames to 25% for faster processing
+  
+performance:
+  target_fps: 10  # Lower FPS due to processing intensity
+  max_memory_mb: 2048
+  target_processing_time: 180  # seconds per minute of video
+  
+face_tracking:
+  min_appearances: 5  # Minimum appearances to consider a valid face track
+  max_distance: 0.6  # Maximum distance between encodings to consider same person
+  track_buffer_frames: 30  # Frames to buffer for tracking continuity
+  
+output:
+  max_faces_in_response: 100  # Limit faces in API response
+  max_tracks_per_person: 10  # Limit track points per person in response
+  include_encodings: false  # Don't include raw encodings in response (privacy)
+  
+storage:
+  known_faces_db: "data/known_faces/"
+  face_embeddings_cache: "cache/face_embeddings/"
+  face_thumbnails: "data/face_thumbnails/"
+  
+models:
+  primary_model: "face_recognition_hog"
+  fallback_model: "opencv_cascade"
+  cascade_file: "haarcascade_frontalface_default.xml"
+  
+privacy:
+  blur_faces_in_output: false
+  store_embeddings: false
+  anonymize_after_days: 30
+  
+monitoring:
+  log_level: "INFO"
+  metrics_enabled: true
+  health_check_interval: 60  # seconds

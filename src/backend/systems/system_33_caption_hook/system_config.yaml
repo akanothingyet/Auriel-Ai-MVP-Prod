@@ -1,0 +1,92 @@
+# System Configuration for Caption & Hook Generator (System 33)
+system_id: '33'
+name: 'Caption & Hook Generator'
+version: '1.0.0'
+description: 'Generates engaging captions, hooks, and hashtags for content'
+
+# System classification
+system_type: 'content_creation'
+priority: 2  # High priority
+
+# Module information
+module_path: 'backend.systems.system_33_caption_hook.main_engine'
+class_name: 'CaptionHookEngine'
+
+# System requirements
+requires_gpu: false
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "33"
+  name: "Caption & Hook Generator"
+  version: "1.0.0"
+  requires_gpu: false
+
+caption_generation:
+  models:
+    primary_model: "gpt2"  # GPT-2 for text generation
+    fallback_model: "t5-small"  # T5 as fallback
+    emoji_model: "basic"  # Simple emoji insertion
+  
+  platform_limits:
+    tiktok: 2200
+    instagram: 2200
+    youtube: 5000
+    twitter: 280
+    facebook: 63206
+    linkedin: 3000
+    snapchat: 31
+
+  generation_params:
+    max_length: 100
+    temperature: 0.8
+    top_p: 0.9
+    top_k: 50
+    num_beams: 4
+    diversity_penalty: 0.1
+
+hooks:
+  styles:
+    - "Question Hook"
+    - "Statistic Hook"
+    - "Story Hook"
+    - "Controversial Hook"
+    - "How-to Hook"
+    - "List Hook"
+    - "Personal Hook"
+    - "Challenge Hook"
+  
+  max_length: 30
+  target_attention_span: 3  # seconds
+
+hashtags:
+  max_hashtags: 30
+  trending_sources:
+    - "internal_trends"
+    - "platform_api"
+  
+  categories:
+    - "general"
+    - "niche_specific"
+    - "trending"
+    - "evergreen"
+
+ab_testing:
+  variations_per_caption: 3
+  test_parameters:
+    - "tone"
+    - "length"
+    - "emoji_usage"
+    - "hashtag_count"
+    - "hook_style"
+
+processing:
+  batch_size: 1
+  timeout: 60
+  max_retries: 3
+  use_gpu: false
+
+models:
+  primary_model: "transformers_gpt2"
+  fallback_model: "template_based"

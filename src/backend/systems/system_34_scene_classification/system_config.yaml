@@ -1,0 +1,43 @@
+system_id: "34"
+name: "Scene Classification Engine"
+version: "1.0.0"
+description: "Intelligent scene classification and environment detection"
+system_type: "video_analysis"
+priority: 3
+module_path: "backend.systems.system_34_scene_classification.main_engine"
+class_name: "SceneClassificationEngine"
+requires_gpu: false
+
+processing:
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+  frame_sample_rate: 30  # Process every 30th frame
+  
+classification:
+  confidence_threshold: 0.5
+  max_classes_per_frame: 5
+  scene_categories:
+    - indoor
+    - outdoor
+    - urban
+    - nature
+    - sports
+    - entertainment
+    - workplace
+    - residential
+    
+performance:
+  target_fps: 10
+  max_memory_mb: 1024
+  
+monitoring:
+  enable_metrics: true
+  log_level: "INFO"
+  health_check_interval: 300
+
+tags:
+  - scene_detection
+  - classification
+  - video_analysis
+  - auto-generated

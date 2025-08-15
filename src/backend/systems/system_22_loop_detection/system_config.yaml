@@ -1,0 +1,51 @@
+# System Configuration for Loop Point Detection Engine (System 22)
+system_id: '22'
+name: 'Loop Point Detection Engine'
+version: '1.0.0'
+description: 'Detects loop points in audio and video content for seamless transitions'
+
+# System classification
+system_type: 'audio_processing'
+priority: 3  # Medium priority
+
+# Module information
+module_path: 'backend.systems.system_22_loop_detection.main_engine'
+class_name: 'LoopDetectionEngine'
+
+# System requirements
+requires_gpu: false
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "22"
+  name: "Loop Point Detection Engine"
+  version: "1.0.0"
+  requires_gpu: false
+  
+processing:
+  sample_rate: 44100
+  hop_length: 512
+  batch_size: 1
+  timeout: 300
+  max_retries: 3
+
+detection:
+  min_loop_duration: 0.5  # seconds
+  max_loop_duration: 120.0  # seconds
+  similarity_threshold: 0.7
+  max_candidates: 20
+  max_results: 10
+  crossfade_duration: 0.1  # seconds
+
+analysis:
+  feature_weights:
+    chroma: 0.3
+    mfcc: 0.3
+    spectral_centroid: 0.2
+    rms: 0.2
+  
+quality_thresholds:
+  excellent: 0.8
+  good: 0.6
+  fair: 0.4

@@ -1,0 +1,56 @@
+# System Configuration for Multimodal CLIP Engine (System 32)
+system_id: '32'
+name: 'Multimodal CLIP Engine'
+version: '1.0.0'
+description: 'Uses CLIP for multimodal understanding and content search'
+
+# System classification
+system_type: 'visual_intelligence'
+priority: 2  # High priority
+
+# Module information
+module_path: 'backend.systems.system_32_multimodal_clip.main_engine'
+class_name: 'MultimodalClipEngine'
+
+# System requirements
+requires_gpu: true
+dependencies: []
+python_version: '>=3.8'
+
+system:
+  id: "32"
+  name: "Multimodal CLIP Engine"
+  version: "1.0.0"
+  requires_gpu: true
+
+model:
+  name: "clip-vit-base-patch32"
+  device: "auto"  # auto, cpu, cuda, mps
+  cache_dir: "./models/clip"
+  precision: "float16"  # float32, float16
+  
+processing:
+  frame_sample_rate: 1.0  # frames per second to sample
+  max_frames_per_video: 100
+  batch_size: 8
+  timeout: 300
+  max_retries: 3
+  
+search:
+  similarity_threshold: 0.7
+  max_results: 10
+  enable_semantic_cache: true
+  cache_size: 1000
+
+features:
+  video_analysis: true
+  text_search: true  
+  image_description: true
+  similarity_matching: true
+  content_tagging: true
+
+performance:
+  enable_gpu_if_available: true
+  memory_optimization: true
+  parallel_processing: true
+  frame_preprocessing: true

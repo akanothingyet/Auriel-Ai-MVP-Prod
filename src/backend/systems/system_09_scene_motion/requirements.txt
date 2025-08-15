@@ -1,0 +1,44 @@
+# System 09: Scene Motion Intelligence Engine - Dependencies
+# ========================================================
+
+# Core Computer Vision
+opencv-python>=4.5.0
+opencv-contrib-python>=4.5.0
+
+# Scientific Computing
+numpy>=1.19.0
+scipy>=1.6.0
+
+# Image Processing & Analysis
+scikit-image>=0.18.0
+matplotlib>=3.3.0
+
+# Data Processing & Utilities
+pyyaml>=5.4.0
+python-dateutil>=2.8.0
+
+# Performance & Optimization
+numba>=0.53.0  # JIT compilation for performance
+joblib>=1.0.0  # Parallel processing
+
+# Optional Dependencies for Enhanced Features
+# Uncomment if GPU acceleration is needed
+# cupy>=9.0.0  # GPU acceleration with CUDA
+# opencv-python-headless>=4.5.0  # Headless version for servers
+
+# Development & Testing (Optional)
+# pytest>=6.0.0
+# pytest-cov>=2.10.0
+# black>=21.0.0
+# flake8>=3.8.0
+
+# Production Dependencies
+# gunicorn>=20.0.0  # WSGI server for production
+# uvicorn>=0.13.0   # ASGI server for async applications
+
+# Memory Profiling (Optional)
+# memory-profiler>=0.58.0
+# psutil>=5.8.0
+
+# Note: This system is designed to work with the existing Auriel AI infrastructure
+# and inherits additional dependencies from the base system configuration.

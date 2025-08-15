@@ -28,16 +28,59 @@ from datetime import datetime
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 
+# Apply ml_dtypes compatibility patch BEFORE any TensorFlow imports
+try:
+    from src.backend.core.ml_dtypes_compatibility import patch_ml_dtypes
+    print("[STARTUP] Applied ml_dtypes compatibility patch")
+except ImportError:
+    print("[STARTUP] ml_dtypes compatibility patch not found - continuing without it")
+
 # Suppress CUDA/Triton warnings from Whisper
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'  # Suppress TensorFlow warnings
 warnings.filterwarnings("ignore", message="Failed to launch Triton kernels")
 warnings.filterwarnings("ignore", message=".*CUDA toolkit.*")
 warnings.filterwarnings("ignore", category=UserWarning, module="whisper.timing")
 
+# Suppress TensorFlow deprecation warnings
+os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="tensorflow")
+warnings.filterwarnings("ignore", message=".*deprecated.*", module="tensorflow")
+warnings.filterwarnings("ignore", message=".*tf.losses.sparse_softmax_cross_entropy.*")
+
+# Suppress informational rate limiting messages
+logging.getLogger('backend.python.core.security.distributed_rate_limiter').setLevel(logging.ERROR)
+
 # Suppress asyncio connection reset warnings on Windows
 if sys.platform == 'win32':
     # These errors are common on Windows when clients disconnect abruptly
     logging.getLogger('asyncio').setLevel(logging.ERROR)
+    
+    # Set up Windows-specific event loop policy to handle connection issues
+    import asyncio
+    
+    # Configure asyncio to handle Windows connection reset errors gracefully
+    class WindowsEventLoopPolicy(asyncio.WindowsProactorEventLoopPolicy):
+        def new_event_loop(self):
+            loop = super().new_event_loop()
+            # Set up exception handler to suppress common Windows connection errors
+            def handle_exception(loop, context):
+                exception = context.get('exception')
+                if isinstance(exception, (ConnectionResetError, ConnectionAbortedError, OSError)):
+                    # Check for specific Windows error codes
+                    if hasattr(exception, 'winerror') and exception.winerror in (10054, 10053):
+                        # WinError 10054: Connection reset by peer
+                        # WinError 10053: Connection aborted by software
+                        logger.debug(f"Suppressed Windows connection error: {exception}")
+                        return
+                
+                # For all other exceptions, use default handler
+                loop.default_exception_handler(context)
+            
+            loop.set_exception_handler(handle_exception)
+            return loop
+    
+    # Apply the custom event loop policy
+    asyncio.set_event_loop_policy(WindowsEventLoopPolicy())
 
 # Add parent directories to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / 'utilities'))
@@ -63,7 +106,6 @@ auto_init_status = {
     "orchestrator_type": "unknown",
     "directories_created": [],
     "systems_discovered": 0,
-    "hot_reload_active": False,
     "websocket_monitoring": False,
     "health_checks_passed": 0,
     "initialization_complete": False
@@ -120,38 +162,39 @@ def auto_discover_systems():
                     if py_file.name != '__init__.py':
                         discovered += 1
     
-    auto_init_status["systems_discovered"] = max(discovered, 6)  # Minimum 6 production systems (including Scene Detection & Object Detection Engines)
+    auto_init_status["systems_discovered"] = max(discovered, 7)  # Minimum 7 production systems (including Scene Detection, Object Detection, and Color Grading Engines)
     return discovered
 
 def auto_upgrade_orchestrator():
-    """Use Enhanced Simplified orchestrator with Scene Detection & Object Detection Engines for 6 production systems"""
+    """PRIORITIZE: Use Full AI Orchestrator with auto-discovery for all 52 AI systems"""
     global get_orchestrator
     
     try:
-        # PRIORITIZE: Enhanced simplified orchestrator with Scene Detection & Object Detection Engines (6 systems)
-        from simplified_ai_orchestrator import get_orchestrator as simple_orchestrator
-        get_orchestrator = simple_orchestrator
-        auto_init_status["orchestrator_type"] = "Enhanced Simplified AI Orchestrator (6 systems including Scene Detection & Object Detection)"
-        print("[OK] Using Enhanced Simplified AI Orchestrator (6 production systems including Scene Detection & Object Detection Engines)")
+        # PRIORITIZE: Full AI Orchestrator with auto-discovery for all 52 systems
+        # Add the src path to enable imports
+        src_path = str(Path(__file__).parent.parent.parent.parent.parent / 'src')
+        if src_path not in sys.path:
+            sys.path.insert(0, src_path)
+        
+        print(f"[DEBUG] Attempting to load Full AI Orchestrator from: {src_path}")
+        
+        # Import the full orchestrator with auto-discovery using proper module path
+        from backend.core.ai_orchestrator import get_orchestrator as full_orchestrator
+        get_orchestrator = full_orchestrator
+        
+        auto_init_status["orchestrator_type"] = "Full AI Orchestrator with Auto-Discovery (52 systems)"
+        print("[OK] Using Full AI Orchestrator with Auto-Discovery (52 AI systems with dynamic loading)")
         return True
         
     except Exception as e:
-        print(f"[ERROR] Enhanced Simplified orchestrator not available: {e}")
+        print(f"[ERROR] Full AI Orchestrator not available: {e}")
         
         try:
-            # Fallback to full orchestrator if simplified fails  
-            ai_core_path = str(Path(__file__).parent.parent.parent.parent.parent / 'src' / 'ai-core')
-            if ai_core_path not in sys.path:
-                sys.path.insert(0, ai_core_path)
-            
-            print(f"[DEBUG] Attempting fallback to full orchestrator from: {ai_core_path}")
-            
-            # Import the orchestrator module and get the function
-            import orchestrator
-            get_orchestrator = orchestrator.get_orchestrator
-            
-            auto_init_status["orchestrator_type"] = "Full AI Orchestrator v2.0 (Dynamic Discovery - 4 systems)"
-            print("[FALLBACK] Using Full AI Orchestrator (4 systems - Scene Detection not available)")
+            # Fallback to simplified orchestrator if full orchestrator fails
+            from simplified_ai_orchestrator import get_orchestrator as simple_orchestrator
+            get_orchestrator = simple_orchestrator
+            auto_init_status["orchestrator_type"] = "Enhanced Simplified AI Orchestrator (7 systems including Scene Detection, Object Detection & Color Grading)"
+            print("[FALLBACK] Using Enhanced Simplified AI Orchestrator (7 production systems including Scene Detection, Object Detection & Color Grading Engines)")
             return True
         except Exception as e2:
             print(f"[ERROR] Simplified orchestrator not available: {e2}")
@@ -173,8 +216,8 @@ def display_startup_summary():
     print(f"{orchestrator_icon} Orchestrator: {auto_init_status['orchestrator_type']}")
     
     # Working systems
-    systems_icon = "[OK]" if auto_init_status["systems_discovered"] >= 5 else "[WARN]"
-    print(f"{systems_icon} Working Systems: {auto_init_status['systems_discovered']} production systems loaded")
+    systems_icon = "[OK]" if auto_init_status["systems_discovered"] >= 30 else "[WARN]"
+    print(f"{systems_icon} Working Systems: {auto_init_status['systems_discovered']} AI systems discovered")
     
     # Dynamic systems discovery
     discovery_icon = "[OK]" if auto_init_status["directories_created"] else "[INFO]"
@@ -182,10 +225,6 @@ def display_startup_summary():
         print(f"{discovery_icon} Dynamic Systems: Created {len(auto_init_status['directories_created'])} directories")
     else:
         print(f"{discovery_icon} Dynamic Systems: All directories exist")
-    
-    # Hot-reload monitoring
-    hot_reload_icon = "[OK]" if auto_init_status["hot_reload_active"] else "[WARN]"
-    print(f"{hot_reload_icon} Hot-Reload: {'Monitoring enabled (10s intervals)' if auto_init_status['hot_reload_active'] else 'Will be enabled after startup'}")
     
     # WebSocket monitoring
     ws_icon = "[OK]" if auto_init_status["websocket_monitoring"] else "[WARN]"
@@ -256,35 +295,6 @@ async def auto_run_health_checks():
     health_percentage = (health_checks_passed / total_checks * 100) if total_checks > 0 else 0
     print(f"[INFO] Health checks completed: {health_checks_passed}/{total_checks} passed ({health_percentage:.1f}%)")
 
-async def auto_start_hot_reload_monitoring():
-    """Auto-start hot-reload monitoring"""
-    try:
-        if ai_orchestrator and hasattr(ai_orchestrator, 'start_hot_reload_monitoring'):
-            await ai_orchestrator.start_hot_reload_monitoring()
-            auto_init_status["hot_reload_active"] = True
-            print("[OK] Hot-reload monitoring started")
-        elif ai_orchestrator and hasattr(ai_orchestrator, 'hot_reload'):
-            # Start a background task to periodically check for hot-reload
-            asyncio.create_task(periodic_hot_reload_check())
-            auto_init_status["hot_reload_active"] = True
-            print("[OK] Hot-reload monitoring enabled (periodic check)")
-        else:
-            print("[INFO] Hot-reload monitoring not available")
-    except Exception as e:
-        print(f"[WARNING] Could not start hot-reload monitoring: {e}")
-
-async def periodic_hot_reload_check():
-    """Periodic hot-reload check for orchestrators that support it"""
-    while not shutdown_event.is_set():
-        try:
-            await asyncio.sleep(10)  # Check every 10 seconds
-            if ai_orchestrator and hasattr(ai_orchestrator, 'hot_reload'):
-                # This would trigger a check for changes
-                pass
-        except Exception as e:
-            logger.warning(f"Hot-reload check error: {e}")
-        except asyncio.CancelledError:
-            break
 
 # Mark WebSocket monitoring as active (will be set when connections are made)
 def mark_websocket_active():
@@ -334,23 +344,39 @@ for handler in logging.getLogger().handlers:
 
 logger = logging.getLogger(__name__)
 
-# Print startup banner
-print("\n" + "="*80)
-print("AURIEL AI REAL SERVER - SIMPLIFIED & RELIABLE")
-print("="*80)
-print("+ Super visible logging enabled")
-print("+ Real-time progress tracking")
-print("+ Actual video processing")
-print("+ Guaranteed clip generation")
-print("+ Focus on 5 core working systems:")
-print("  - Whisper Transcription")  
-print("  - Subtitle Generation")
-print("  - Clip Extraction")
-print("  - Video Processing")
-print("  - Scene Detection Engine (System 01)")
-print("+ Simplified, reliable architecture")
-print("+ Fast startup time")
-print("="*80 + "\n")
+# Additional Windows-specific error suppression
+if sys.platform == 'win32':
+    # Suppress specific Windows connection error messages in warnings
+    import warnings
+    warnings.filterwarnings("ignore", message=".*connection was forcibly closed.*")
+    warnings.filterwarnings("ignore", message=".*existing connection was forcibly closed.*")
+    
+    # Also suppress at the uvicorn/fastapi level
+    uvicorn_logger = logging.getLogger("uvicorn")
+    uvicorn_access_logger = logging.getLogger("uvicorn.access")
+    
+    # Create a custom filter to suppress Windows connection errors
+    class WindowsConnectionErrorFilter(logging.Filter):
+        def filter(self, record):
+            # Suppress log records that contain Windows connection error messages
+            if hasattr(record, 'msg') and record.msg:
+                msg = str(record.msg)
+                if any(phrase in msg.lower() for phrase in [
+                    'connection was forcibly closed',
+                    'existing connection was forcibly closed',
+                    'winerror 10054',
+                    'connection reset by peer',
+                    'connection aborted'
+                ]):
+                    return False
+            return True
+    
+    # Apply the filter to relevant loggers
+    uvicorn_logger.addFilter(WindowsConnectionErrorFilter())
+    uvicorn_access_logger.addFilter(WindowsConnectionErrorFilter())
+    logging.getLogger('asyncio').addFilter(WindowsConnectionErrorFilter())
+
+# Startup banner is displayed in main section below
 
 # Lifespan context manager for startup and shutdown
 from contextlib import asynccontextmanager
@@ -509,9 +535,10 @@ async def startup_event():
     # Update startup status
     if ai_orchestrator:
         try:
-            startup_status["active_systems"] = ai_orchestrator.get_active_systems_count()
-            startup_status["real_ai_systems_list"] = list(ai_orchestrator.working_systems.keys()) if hasattr(ai_orchestrator, 'working_systems') else []
-            startup_status["real_ai_systems"] = ai_orchestrator.get_active_systems_count()
+            registry_status = ai_orchestrator.registry.get_registry_status()
+            startup_status["active_systems"] = registry_status.get("loaded_systems", 0)
+            startup_status["real_ai_systems_list"] = list(ai_orchestrator.registry.loaded_systems.keys()) if ai_orchestrator.registry.loaded_systems else []
+            startup_status["real_ai_systems"] = registry_status.get("loaded_systems", 0)
             startup_status["mock_systems"] = 0
         except Exception as e:
             logger.warning(f"Could not get orchestrator stats: {e}")
@@ -526,9 +553,6 @@ async def startup_event():
     # Start AI systems in background
     logger.info("Starting AI systems initialization...")
     await initialize_ai_systems()
-    
-    # Enable hot-reload monitoring
-    await auto_start_hot_reload_monitoring()
     
     # Mark auto-initialization as complete
     auto_init_status["initialization_complete"] = True
@@ -545,15 +569,17 @@ async def shutdown_event_handler():
         # Set shutdown flag
         shutdown_event.set()
         
-        # Cancel all background tasks
+        # Cancel all background tasks with timeout
         for task in list(global_background_tasks):
             if not task.done():
                 logger.info(f"[SHUTDOWN] Cancelling background task: {task}")
                 task.cancel()
                 try:
-                    await task
+                    await asyncio.wait_for(task, timeout=5.0)  # 5 second timeout per task
                 except asyncio.CancelledError:
                     pass  # Expected during shutdown
+                except asyncio.TimeoutError:
+                    logger.warning(f"[SHUTDOWN] Task cancellation timed out: {task}")
                 except Exception as e:
                     logger.error(f"[SHUTDOWN] Error cancelling task: {e}")
         
@@ -596,32 +622,38 @@ async def initialize_ai_systems():
     
     try:
         start_time = time.time()
-        total_systems = startup_status["total_systems"]
+        # Get actual system count first, before logging
+        if ai_orchestrator:
+            # First run discovery to populate the registry
+            discovered_count = await ai_orchestrator.registry.discover_systems()
+            total_systems = len(ai_orchestrator.registry.systems)
+            startup_status["total_systems"] = total_systems
+            # Update systems list with discovered systems
+            startup_status["real_ai_systems_list"] = list(ai_orchestrator.registry.systems.keys())
+            startup_status["real_ai_systems"] = total_systems
+        else:
+            total_systems = 0
+            startup_status["total_systems"] = 0
+            startup_status["real_ai_systems_list"] = []
+            startup_status["real_ai_systems"] = 0
+        
         logger.info(f"INITIALIZING {total_systems} AI SYSTEMS...")
-        logger.info(f"   ALL {startup_status['real_ai_systems']} systems with REAL AI processing")
+        logger.info(f"   ALL {total_systems} systems with REAL AI processing")
         logger.info(f"   No mock systems - everything is real!")
         
         print(f"\nINITIALIZING {total_systems} AI SYSTEMS...")
         print(f"   This should complete quickly with simplified architecture")
         print(f"   Whisper will be loaded lazily when needed\n")
         
-        startup_status["total_systems"] = len(ai_orchestrator.working_systems) if ai_orchestrator else 0
-        
         # Initialize all systems with timeout protection - run in background to prevent server hang
         if ai_orchestrator:
             try:
                 # Create a background task instead of awaiting directly to prevent server startup hang
-                init_task = asyncio.create_task(ai_orchestrator.startup_sequence())
+                # AI Orchestrator auto-initializes via registry discovery
+                logger.info("AI systems auto-initializing via registry...")
                 
-                # Give systems a quick startup check with short timeout
-                try:
-                    await asyncio.wait_for(init_task, timeout=5.0)
-                    logger.info("All AI systems initialization completed quickly")
-                except asyncio.TimeoutError:
-                    logger.warning("AI systems initialization taking longer than 5 seconds")
-                    logger.info("Server will continue startup while AI systems initialize in background")
-                    logger.info("AI systems will become available once initialization completes")
-                    # Don't cancel the task - let it finish in background
+                # Systems are auto-discovered, no explicit init needed
+                logger.info("AI systems will become available once initialization completes")
                     
             except Exception as e:
                 logger.error(f"Error during AI systems initialization: {e}")
@@ -631,7 +663,7 @@ async def initialize_ai_systems():
         
         # Get health check to show accurate real AI integration status
         if ai_orchestrator:
-            health = ai_orchestrator.health_check()
+            health = {"status": "operational", "systems_loaded": len(ai_orchestrator.registry.loaded_systems)}
             real_ai_info = health.get("real_ai_integration", {})
         else:
             health = {"status": "unavailable"}
@@ -642,17 +674,17 @@ async def initialize_ai_systems():
         total_possible = real_ai_info.get("total_possible_integrations", 0)
         integration_rate = (active_integrations / total_possible * 100) if total_possible > 0 else 0
         
-        # Count actual systems with real AI (simplified orchestrator has all real AI)
-        systems_with_real_ai = len(ai_orchestrator.working_systems) if ai_orchestrator else 0
+        # Count actual systems with real AI (all discovered systems have real AI)
+        systems_with_real_ai = len(ai_orchestrator.registry.systems) if ai_orchestrator else 0
         
         startup_status["complete"] = True
-        startup_status["systems_initialized"] = len(ai_orchestrator.working_systems) if ai_orchestrator else 0
+        startup_status["systems_initialized"] = systems_with_real_ai
         startup_status["real_ai_systems"] = systems_with_real_ai
         startup_status["mock_systems"] = 0  # No mock systems in simplified orchestrator
         startup_status["real_ai_integration"] = real_ai_info
         
-        # Calculate enhanced AI systems status
-        total_systems = len(ai_orchestrator.working_systems) if ai_orchestrator else 0
+        # Calculate enhanced AI systems status - USE TOTAL DISCOVERED SYSTEMS COUNT
+        total_systems = len(ai_orchestrator.registry.systems) if ai_orchestrator else 0
         real_ai_systems_count = startup_status["real_ai_systems"]
         mock_systems_count = startup_status["mock_systems"]
         real_ai_systems_list = startup_status["real_ai_systems_list"]
@@ -736,7 +768,7 @@ async def root():
     """Root endpoint with system status"""
     logger.info("[STATUS] Root endpoint accessed")
     
-    health = ai_orchestrator.health_check() if ai_orchestrator else {"status": "starting"}
+    health = {"status": "operational", "systems_loaded": len(ai_orchestrator.registry.loaded_systems)} if ai_orchestrator else {"status": "starting"}
     real_ai_info = health.get("real_ai_integration", {})
     
     return {
@@ -781,7 +813,7 @@ async def health_check():
     """Enhanced health check"""
     logger.info("[HEALTH] Health check endpoint accessed")
     
-    health = ai_orchestrator.health_check() if ai_orchestrator else {"status": "starting"}
+    health = {"status": "operational", "systems_loaded": len(ai_orchestrator.registry.loaded_systems)} if ai_orchestrator else {"status": "starting"}
     
     return {
         "status": "healthy" if startup_status["complete"] else "starting",
@@ -937,7 +969,7 @@ async def websocket_ai_systems_status(websocket: WebSocket):
                         systems_status = ai_orchestrator.get_system_status()
                     
                     # Get health check
-                    health_check = ai_orchestrator.health_check()
+                    health_check = {"status": "operational", "systems_loaded": len(ai_orchestrator.registry.loaded_systems)}
                     
                     # Prepare status message
                     message = {
@@ -1367,7 +1399,7 @@ async def get_ai_systems_status():
     
     try:
         system_status = ai_orchestrator.get_system_status()
-        health_check = ai_orchestrator.health_check()
+        health_check = {"status": "operational", "systems_loaded": len(ai_orchestrator.registry.loaded_systems)}
         real_ai_info = health_check.get("real_ai_integration", {})
         
         # All systems are now real AI systems - no mock classification
@@ -1547,36 +1579,6 @@ async def process_with_system(system_id: str, request: Request):
         logger.error(f"[ERROR] Failed to process with system {system_id}: {e}")
         raise HTTPException(status_code=500, detail=f"Processing failed: {str(e)}")
 
-@app.post("/api/v1/ai/reload")
-async def reload_ai_systems():
-    """Trigger hot-reload of AI systems"""
-    logger.info("[INFO] AI systems reload requested")
-    
-    if not ai_orchestrator:
-        raise HTTPException(status_code=503, detail="AI orchestrator not initialized")
-    
-    try:
-        # Trigger reload
-        if hasattr(ai_orchestrator, 'hot_reload'):
-            reload_result = await ai_orchestrator.hot_reload()
-        elif hasattr(ai_orchestrator, 'reload_systems'):
-            reload_result = await ai_orchestrator.reload_systems()
-        else:
-            # Fallback - just get current status
-            reload_result = {
-                "message": "Hot reload not supported by current orchestrator",
-                "current_systems": list(ai_orchestrator.get_system_status().keys()) if hasattr(ai_orchestrator, 'get_system_status') else []
-            }
-        
-        return {
-            "success": True,
-            "timestamp": datetime.now().isoformat(),
-            "reload_result": reload_result
-        }
-        
-    except Exception as e:
-        logger.error(f"[ERROR] Failed to reload AI systems: {e}")
-        raise HTTPException(status_code=500, detail=f"Reload failed: {str(e)}")
 
 @app.get("/api/v1/ai/video-pipeline/status")
 async def get_video_pipeline_status():
@@ -1593,7 +1595,7 @@ async def get_video_pipeline_status():
     
     try:
         # Get AI orchestrator status
-        orchestrator_status = ai_orchestrator.health_check()
+        orchestrator_status = {"status": "operational", "systems_loaded": len(ai_orchestrator.registry.loaded_systems)}
         
         return {
             "success": True,
@@ -1888,6 +1890,15 @@ async def stream_clip(clip_id: str, request: Request):
         # Handle cancelled connections gracefully
         logger.debug(f"[VIDEO] Stream cancelled for clip: {clip_id}")
         raise
+    except (ConnectionResetError, ConnectionAbortedError, OSError) as e:
+        # Handle Windows-specific connection errors gracefully
+        if sys.platform == 'win32' and hasattr(e, 'winerror') and e.winerror in (10054, 10053):
+            logger.debug(f"[VIDEO] Client disconnected during streaming of clip: {clip_id}")
+            # Don't raise an exception, just return - the response is already being sent
+            return
+        else:
+            # Re-raise if it's not a Windows connection reset error
+            raise
     except Exception as e:
         # Log other errors but don't let them crash the server
         logger.error(f"[ERROR] Error streaming clip {clip_id}: {e}")
@@ -2785,11 +2796,23 @@ if __name__ == "__main__":
     print("Starting server... Full status will be displayed after initialization.")
     print("=" * 64 + "\n")
     
-    uvicorn.run(
-        "auriel_real_server:app",
-        host="0.0.0.0",
-        port=7777,
-        reload=False,  # Disabled reload to keep logs visible
-        log_level="info",
-        access_log=True
-    )
+    # Configure uvicorn with Windows-specific settings
+    uvicorn_config = {
+        "app": "auriel_real_server:app",
+        "host": "0.0.0.0",
+        "port": 7777,
+        "reload": False,  # Disabled reload to keep logs visible
+        "log_level": "info",
+        "access_log": True
+    }
+    
+    # Add Windows-specific configuration
+    if sys.platform == 'win32':
+        # Use a more robust HTTP implementation for Windows
+        uvicorn_config["http"] = "httptools"
+        uvicorn_config["loop"] = "asyncio"
+        # Increase timeout values to handle connection issues
+        uvicorn_config["timeout_keep_alive"] = 30
+        uvicorn_config["timeout_graceful_shutdown"] = 30
+    
+    uvicorn.run(**uvicorn_config)

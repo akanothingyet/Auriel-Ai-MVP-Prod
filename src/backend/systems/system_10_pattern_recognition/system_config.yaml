@@ -1,0 +1,214 @@
+# System Configuration for Pattern Recognition Database (System 10)
+system_id: '10'
+name: 'Pattern Recognition Database'
+version: '1.0.0'
+description: 'FAISS-based pattern matching engine for viral content detection'
+
+# System classification
+system_type: 'visual_intelligence'
+priority: 2  # High priority (1=critical, 2=high, 3=medium, 4=low, 5=experimental)
+
+# Module information
+module_path: 'backend.systems.system_10_pattern_recognition.main_engine'
+class_name: 'PatternRecognitionEngine'
+
+# System requirements
+requires_gpu: false  # Can run on CPU, GPU optional for faster processing
+dependencies: ['opencv-python', 'numpy', 'faiss-cpu']
+python_version: '>=3.8'
+
+# Resource requirements
+resources:
+  min_memory_gb: 4
+  recommended_memory_gb: 8
+  min_gpu_memory_gb: 0  # Optional GPU
+  cpu_cores: 4
+  storage_gb: 10  # For pattern database growth
+
+# Feature extraction configuration
+feature_extraction:
+  # ORB feature parameters
+  orb:
+    max_features: 1000
+    scale_factor: 1.2
+    n_levels: 8
+    edge_threshold: 31
+    first_level: 0
+    wta_k: 2
+    patch_size: 31
+    fast_threshold: 20
+  
+  # SIFT feature parameters (if available)
+  sift:
+    max_features: 500
+    n_octave_layers: 3
+    contrast_threshold: 0.04
+    edge_threshold: 10.0
+    sigma: 1.6
+  
+  # Texture analysis parameters
+  texture:
+    window_size: 16
+    gradient_bins: 64
+    magnitude_bins: 64
+    direction_bins: 64
+  
+  # Color histogram parameters
+  color:
+    color_space: 'hsv'  # hsv, rgb, lab
+    bins: 32  # Bins per channel
+    channels: [0, 1, 2]  # H, S, V channels
+
+# Pattern matching configuration
+matching:
+  # Similarity thresholds
+  similarity_threshold: 0.7  # Minimum similarity for pattern matching
+  viral_threshold: 0.8      # Threshold for high viral potential
+  
+  # Search parameters
+  max_matches: 50           # Maximum matches to return per pattern
+  match_timeout: 30         # Timeout for pattern search (seconds)
+  
+  # FAISS configuration
+  faiss:
+    index_type: 'IndexFlatIP'  # Inner product (cosine similarity)
+    nprobe: 10               # Search parameter for faster indices
+    use_gpu: false           # Enable GPU acceleration if available
+    
+  # Fallback matching (when FAISS unavailable)
+  fallback:
+    batch_size: 100          # Process patterns in batches
+    max_comparisons: 10000   # Limit comparisons for performance
+
+# Scoring configuration
+scoring:
+  # Viral potential calculation weights
+  viral_potential_weights:
+    diversity_score: 0.4     # Pattern type diversity weight
+    match_score: 0.4         # Similarity to known viral content weight
+    complexity_score: 0.2    # Pattern complexity weight
+  
+  # Engagement scoring (for future enhancement)
+  engagement_factors:
+    view_count_weight: 0.3
+    like_ratio_weight: 0.3
+    share_count_weight: 0.2
+    comment_engagement_weight: 0.2
+
+# Database configuration
+database:
+  # Pattern storage
+  max_patterns: 1000000      # Maximum patterns to store
+  cleanup_threshold: 0.9     # Cleanup when 90% full
+  backup_interval_hours: 24  # Database backup frequency
+  
+  # Pattern lifecycle
+  pattern_ttl_days: 365      # Keep patterns for 1 year
+  viral_pattern_ttl_days: 0  # Keep viral patterns indefinitely (0 = no expiry)
+  
+  # Index optimization
+  rebuild_index_threshold: 10000  # Rebuild FAISS index after N additions
+  optimize_interval_hours: 168    # Weekly optimization
+
+# Processing configuration
+processing:
+  # Video processing limits
+  max_frames_per_video: 100    # Limit frames processed per video
+  target_fps: 2               # Process 2 frames per second
+  frame_skip_adaptive: true    # Adapt frame skip based on video length
+  
+  # Performance optimization
+  batch_processing: true       # Process multiple patterns together
+  parallel_extraction: true   # Extract different feature types in parallel
+  cache_features: false       # Cache extracted features (memory vs speed)
+  
+  # Quality control
+  min_keypoints: 10           # Minimum keypoints required for ORB/SIFT
+  min_texture_complexity: 0.1 # Minimum texture complexity threshold
+  min_color_diversity: 0.1    # Minimum color diversity threshold
+  
+  # Timeout settings
+  frame_processing_timeout: 5  # Timeout per frame (seconds)
+  video_processing_timeout: 300  # Total video timeout (seconds)
+  feature_extraction_timeout: 10  # Timeout per feature type (seconds)
+
+# Output configuration
+output:
+  formats: ['json', 'detailed_report']
+  include_feature_vectors: false  # Include raw feature vectors in output
+  include_similarity_scores: true
+  include_viral_analysis: true
+  include_pattern_metadata: true
+  
+  # Reporting configuration
+  generate_similarity_matrix: false  # Generate pattern similarity matrix
+  create_pattern_visualizations: false  # Create visual pattern maps
+  export_database_stats: true        # Include database statistics
+
+# Performance tuning
+performance:
+  # Memory management
+  max_memory_usage_gb: 8       # Maximum memory usage limit
+  feature_vector_precision: 'float32'  # float32 or float64
+  enable_memory_mapping: true  # Use memory mapping for large databases
+  
+  # CPU optimization
+  num_threads: 0              # 0 = auto-detect CPU cores
+  enable_simd: true           # Enable SIMD optimizations
+  
+  # I/O optimization
+  async_database_writes: true  # Asynchronous database operations
+  compression_level: 1         # Database compression (0-9, 0=none)
+  write_buffer_size_mb: 64     # Database write buffer size
+
+# Monitoring and logging
+monitoring:
+  enable_metrics: true
+  log_level: 'INFO'
+  enable_performance_tracking: true
+  health_check_interval: 300  # 5 minutes
+  
+  # Pattern analytics
+  track_pattern_usage: true
+  track_similarity_distributions: true
+  track_viral_prediction_accuracy: true
+  
+  # Database monitoring
+  monitor_database_growth: true
+  monitor_query_performance: true
+  alert_on_database_errors: true
+
+# Feature flags
+features:
+  enable_sift_extraction: true     # Enable SIFT features (if available)
+  enable_texture_analysis: true    # Enable texture feature extraction
+  enable_color_analysis: true     # Enable color feature extraction
+  enable_pattern_clustering: false # Advanced pattern clustering
+  enable_temporal_analysis: false # Temporal pattern analysis
+  enable_cross_video_matching: true # Match patterns across different videos
+  
+  # Experimental features
+  enable_deep_features: false     # Use deep learning features (future)
+  enable_audio_patterns: false    # Extract audio-visual patterns (future)
+  enable_motion_patterns: false   # Extract motion-based patterns (future)
+
+# Integration settings
+integration:
+  # Other system integration
+  viral_intelligence_system: '27'  # System 27: Viral Intelligence
+  content_creation_system: '38'    # System 38: Content Creation
+  quality_scoring_system: '25'     # System 25: Quality Scoring
+  
+  # External APIs (future)
+  enable_trend_data: false         # Integrate with trending data APIs
+  enable_social_signals: false     # Integrate with social media APIs
+
+# Tags for discovery and organization
+tags:
+  - 'pattern_recognition'
+  - 'faiss'
+  - 'computer_vision'
+  - 'viral_detection'
+  - 'similarity_search'
+  - 'feature_extraction'
+  - 'video_analysis'
