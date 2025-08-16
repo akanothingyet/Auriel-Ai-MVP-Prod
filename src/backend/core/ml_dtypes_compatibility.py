@@ -1,63 +1,44 @@
-"""ML dtypes compatibility layer to handle version conflicts"""
+"""
+Enhanced ML_dtypes Compatibility Patch
+======================================
+Fixes TensorFlow/JAX ml_dtypes conflicts
+"""
+
 import sys
-import ml_dtypes as _ml_dtypes
+import warnings
+import logging
 
-class MLDtypesCompat:
-    """Compatibility wrapper for ml_dtypes to handle missing attributes"""
-    
-    def __init__(self):
-        self._original = _ml_dtypes
-        
-    def __getattr__(self, name):
-        # Try to get from original module first
-        try:
-            return getattr(self._original, name)
-        except AttributeError:
-            # Handle missing float8 types in older versions
-            if name == 'float8_e3m4':
-                # Return a dummy type that won't break imports
-                import numpy as np
-                return type('float8_e3m4', (np.generic,), {})
-            elif name == 'float8_e4m3':
-                import numpy as np
-                return type('float8_e4m3', (np.generic,), {})
-            elif name == 'float8_e4m3b11fnuz':
-                import numpy as np
-                return type('float8_e4m3b11fnuz', (np.generic,), {})
-            elif name == 'float8_e4m3fn':
-                import numpy as np
-                return type('float8_e4m3fn', (np.generic,), {})
-            elif name == 'float8_e4m3fnuz':
-                import numpy as np
-                return type('float8_e4m3fnuz', (np.generic,), {})
-            elif name == 'float8_e5m2fnuz':
-                import numpy as np
-                return type('float8_e5m2fnuz', (np.generic,), {})
-            else:
-                # For any other attribute, raise the original error
-                raise AttributeError(f"module 'ml_dtypes' has no attribute '{name}'")
-    
-    def __dir__(self):
-        # Include both original attributes and our compatibility ones
-        original_attrs = dir(self._original)
-        compat_attrs = ['float8_e3m4', 'float8_e4m3', 'float8_e4m3b11fnuz', 
-                       'float8_e4m3fn', 'float8_e4m3fnuz', 'float8_e5m2fnuz']
-        return list(set(original_attrs + compat_attrs))
+logger = logging.getLogger(__name__)
 
-# Patch ml_dtypes module system-wide
 def patch_ml_dtypes():
-    """Apply the compatibility patch to ml_dtypes"""
-    compat = MLDtypesCompat()
-    
-    # Copy all existing attributes
-    for attr in dir(_ml_dtypes):
-        if not attr.startswith('_'):
-            setattr(compat, attr, getattr(_ml_dtypes, attr))
-    
-    # Replace the module in sys.modules
-    sys.modules['ml_dtypes'] = compat
-    
-    print("ml_dtypes compatibility patch applied successfully")
+    """Apply compatibility patch for ml_dtypes float8 types"""
+    try:
+        import ml_dtypes
+        
+        # Add missing float8 types as bfloat16 aliases
+        missing_types = ['float8_e3m4', 'float8_e8m0fnu', 'float8_e4m3fn', 'float8_e5m2']
+        
+        for dtype in missing_types:
+            if not hasattr(ml_dtypes, dtype):
+                setattr(ml_dtypes, dtype, ml_dtypes.bfloat16)
+                logger.debug(f"Added ml_dtypes.{dtype} as bfloat16 alias")
+        
+        # Update module in sys.modules
+        sys.modules['ml_dtypes'] = ml_dtypes
+        
+        # Suppress related warnings
+        warnings.filterwarnings("ignore", message=".*ml_dtypes.*")
+        warnings.filterwarnings("ignore", message=".*float8.*")
+        
+        logger.info("Applied enhanced ml_dtypes compatibility patch")
+        return True
+        
+    except ImportError as e:
+        logger.warning(f"ml_dtypes not available: {e}")
+        return False
+    except Exception as e:
+        logger.error(f"Failed to apply ml_dtypes patch: {e}")
+        return False
 
-# Auto-apply patch when this module is imported
+# Apply patch on import
 patch_ml_dtypes()

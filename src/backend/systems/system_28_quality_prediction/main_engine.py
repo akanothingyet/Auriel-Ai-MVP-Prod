@@ -118,7 +118,13 @@ class QualityPredictionEngine(BaseAISystem):
         except Exception as e:
             self.logger.error(f"Error initializing models: {e}")
     
-    def process(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
+    def process(self, input_data):
+        """Process input with automatic dict wrapping"""
+        if isinstance(input_data, str):
+            input_data = {"text": input_data, "type": "wrapped_string"}
+        return self._process_internal(input_data)
+    
+    def _process_internal(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Process quality prediction request
         

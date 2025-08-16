@@ -183,7 +183,13 @@ class PlatformIntelligenceEngine(BaseEngine):
             }
         }
     
-    async def process(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
+    async def process(self, input_data):
+        """Process input with automatic dict wrapping"""
+        if isinstance(input_data, str):
+            input_data = {"text": input_data, "type": "wrapped_string"}
+        return await self._process_internal(input_data)
+    
+    async def _process_internal(self, input_data: Dict[str, Any]) -> Dict[str, Any]:
         """
         Process video for platform-specific optimization.
         """

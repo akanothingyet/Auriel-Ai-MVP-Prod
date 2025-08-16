@@ -55,7 +55,10 @@
       "Bash(del test_system_17.py test_system_17_simple.py)",
       "Bash(del test_system_41.py test_system_discovery.py)",
       "Bash(del test_system_18.py)",
-      "Bash(del:*)"
+      "Bash(del:*)",
+      "Bash(xcopy:*)",
+      "Bash(robocopy:*)",
+      "Bash(copy:*)"
     ],
     "deny": []
   }

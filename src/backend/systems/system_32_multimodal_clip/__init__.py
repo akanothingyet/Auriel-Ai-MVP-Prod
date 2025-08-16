@@ -17,7 +17,7 @@ Author: Auriel AI Systems
 Version: 1.0.0
 """
 
-from .main_engine import MultimodalCLIPEngine
+from .main_engine import MultimodalClipEngine
 
 __version__ = "1.0.0"
-__all__ = ["MultimodalCLIPEngine"]
+__all__ = ["MultimodalClipEngine"]

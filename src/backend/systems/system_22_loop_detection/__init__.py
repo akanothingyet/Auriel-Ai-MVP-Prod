@@ -1,8 +1,8 @@
 """
-System 22: Loop Point Detection Engine
+System 22: Loop Detection Engine
 Detects potential loop points in video audio for seamless looping
 """
 
-from .main_engine import LoopPointDetectionEngine
+from .main_engine import LoopDetectionEngine
 
-__all__ = ['LoopPointDetectionEngine']
+__all__ = ['LoopDetectionEngine']

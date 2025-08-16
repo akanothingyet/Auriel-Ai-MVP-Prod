@@ -1,0 +1,61 @@
+{
+  "test_id": "e2e_test_1755294648_4769",
+  "test_user": "test_user_4878",
+  "overall_status": "FAIL",
+  "overall_duration": 12.1077880859375,
+  "timestamp": "2025-08-15T14:51:00.657330",
+  "summary": {
+    "total_tests": 1,
+    "successful": 0,
+    "failed": 1,
+    "skipped": 0,
+    "success_rate": 0.0
+  },
+  "key_results": {
+    "video_id": null,
+    "job_id": null,
+    "services_healthy": false,
+    "upload_successful": false,
+    "ai_processing_successful": false,
+    "exports_successful": false,
+    "websocket_working": false
+  },
+  "test_results": [
+    {
+      "test_name": "Service Health Check",
+      "status": "failed",
+      "duration": 11.503770112991333,
+      "message": "Some services are unhealthy or unreachable",
+      "details": {
+        "services": {
+          "API Gateway": {
+            "status": "unreachable",
+            "error": "Cannot connect to host localhost:8000 ssl:default [The remote computer refused the network connection]"
+          },
+          "Upload Service": {
+            "status": "unreachable",
+            "error": "Cannot connect to host localhost:3002 ssl:default [The remote computer refused the network connection]"
+          },
+          "AI Orchestrator": {
+            "status": "unreachable",
+            "error": "Cannot connect to host localhost:8002 ssl:default [The remote computer refused the network connection]"
+          },
+          "Export Service": {
+            "status": "unreachable",
+            "error": "Cannot connect to host localhost:8003 ssl:default [The remote computer refused the network connection]"
+          },
+          "WebSocket": {
+            "status": "unreachable",
+            "error": "Cannot connect to host localhost:8000 ssl:default [The remote computer refused the network connection]"
+          }
+        }
+      }
+    }
+  ],
+  "issues_found": [
+    "Service Health Check: Some services are unhealthy or unreachable"
+  ],
+  "recommendations": [
+    "Fix unhealthy services: API Gateway, Upload Service, AI Orchestrator, Export Service, WebSocket"
+  ]
+}

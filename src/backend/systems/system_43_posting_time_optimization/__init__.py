@@ -18,21 +18,21 @@ Author: Auriel AI Team
 Version: 1.0.0
 """
 
-from .main_engine import PostingTimeEngine
+from .main_engine import PostingTimeOptimizationEngine
 
 __version__ = "1.0.0"
 __system_id__ = "43"
 __system_name__ = "Posting Time Optimization Engine"
 
 # Export main engine class
-__all__ = ['PostingTimeEngine']
+__all__ = ['PostingTimeOptimizationEngine']
 
 # System metadata for auto-discovery
 SYSTEM_METADATA = {
     'id': __system_id__,
     'name': __system_name__,
     'version': __version__,
-    'engine_class': PostingTimeEngine,
+    'engine_class': PostingTimeOptimizationEngine,
     'category': 'social_media',
     'description': 'Optimizes posting times for maximum engagement across platforms',
     'requires_gpu': False,

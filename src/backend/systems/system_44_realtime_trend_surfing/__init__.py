@@ -20,21 +20,21 @@ Author: Auriel AI Team
 Version: 1.0.0
 """
 
-from .main_engine import TrendSurfingEngine
+from .main_engine import RealtimeTrendSurfingEngine
 
 __version__ = "1.0.0"
 __system_id__ = "44"
 __system_name__ = "Real-time Trend Surfing Engine"
 
 # Export main engine class
-__all__ = ['TrendSurfingEngine']
+__all__ = ['RealtimeTrendSurfingEngine']
 
 # System metadata for auto-discovery
 SYSTEM_METADATA = {
     'id': __system_id__,
     'name': __system_name__,
     'version': __version__,
-    'engine_class': TrendSurfingEngine,
+    'engine_class': RealtimeTrendSurfingEngine,
     'category': 'social_media',
     'description': 'Real-time trend monitoring and viral moment detection',
     'requires_gpu': False,

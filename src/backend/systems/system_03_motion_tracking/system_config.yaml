@@ -26,33 +26,24 @@ resources:
 
 # Motion tracking configuration
 motion:
-  # Background subtractor settings
-  background_subtractor: 'MOG2'  # 'MOG2', 'KNN'
+  background_subtractor: 'MOG2'
   motion_threshold: 0.1
   min_contour_area: 500
   max_objects: 50
-  
-  # Tracking parameters
   track_max_age: 10
   track_min_hits: 3
   iou_threshold: 0.3
-  
-  # Advanced features
   enable_trajectory_smoothing: true
   enable_kalman_filtering: false
   fallback_method: 'frame_diff'
-  
-  # MOG2 specific settings
-  mog2:
-    var_threshold: 16
-    history: 500
-    detect_shadows: true
-  
-  # KNN specific settings
-  knn:
-    dist2_threshold: 400.0
-    history: 500
-    detect_shadows: true
+  # MOG2 settings (flattened)
+  mog2_var_threshold: 16
+  mog2_history: 500
+  mog2_detect_shadows: true
+  # KNN settings (flattened)
+  knn_dist2_threshold: 400.0
+  knn_history: 500
+  knn_detect_shadows: true
 
 # Processing configuration
 processing:

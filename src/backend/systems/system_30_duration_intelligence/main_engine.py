@@ -161,10 +161,10 @@ class DurationIntelligenceEngine:
         self._cache_hits = 0
         self._cache_misses = 0
         
-        logger.info(f"Initialized {self.system_name} v{self.version} - System ID: {self.system_id}")
+        # Flag to track if models are loaded
+        self._models_loaded = False
         
-        # Initialize models synchronously
-        asyncio.run(self._load_model())
+        logger.info(f"Initialized {self.system_name} v{self.version} - System ID: {self.system_id}")
     
     def get_config(self, key: str, default: Any = None) -> Any:
         """Get configuration value by key"""
@@ -212,6 +212,10 @@ class DurationIntelligenceEngine:
         start_time = time.time()
         
         try:
+            # Load models if not already loaded
+            if not self._models_loaded:
+                await self._load_model()
+                self._models_loaded = True
             # Parse input data
             if isinstance(input_data, dict):
                 video_duration = input_data.get('duration_seconds') or input_data.get('video_duration')

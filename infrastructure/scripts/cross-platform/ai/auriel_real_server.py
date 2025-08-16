@@ -35,6 +35,18 @@ try:
 except ImportError:
     print("[STARTUP] ml_dtypes compatibility patch not found - continuing without it")
 
+# Import performance optimization modules
+try:
+    from src.backend.core.memory_monitor import get_memory_monitor
+    from src.backend.core.gc_optimizer import get_gc_optimizer
+    from src.backend.core.cache_manager import get_cache_manager
+    from src.backend.core.batch_optimizer import get_batch_processor
+    print("[STARTUP] Performance optimization modules loaded")
+    PERFORMANCE_OPTIMIZATIONS_AVAILABLE = True
+except ImportError as e:
+    print(f"[STARTUP] Performance optimization modules not available: {e}")
+    PERFORMANCE_OPTIMIZATIONS_AVAILABLE = False
+
 # Suppress CUDA/Triton warnings from Whisper
 os.environ['TF_CPP_MIN_LOG_LEVEL'] = '2'  # Suppress TensorFlow warnings
 warnings.filterwarnings("ignore", message="Failed to launch Triton kernels")
@@ -510,6 +522,33 @@ async def startup_event():
     """Initialize AI systems on startup with auto-initialization"""
     global ai_orchestrator
     
+    # Initialize performance optimizations
+    if PERFORMANCE_OPTIMIZATIONS_AVAILABLE:
+        try:
+            # Initialize memory monitor
+            memory_monitor = get_memory_monitor()
+            memory_monitor.start_monitoring()
+            logger.info("[PERF] Memory monitoring started")
+            
+            # Configure GC for AI workload
+            gc_optimizer = get_gc_optimizer()
+            gc_optimizer.configure_for_ai_workload()
+            logger.info("[PERF] GC optimizer configured for AI workload")
+            
+            # Start cache management
+            cache_manager = get_cache_manager()
+            cache_manager.start_periodic_clearing()
+            logger.info("[PERF] Cache manager started with periodic clearing")
+            
+            # Initialize batch processor
+            batch_processor = get_batch_processor()
+            logger.info("[PERF] Batch processor initialized")
+            
+            print("[OK] Performance optimizations enabled")
+        except Exception as e:
+            logger.warning(f"Could not initialize all performance optimizations: {e}")
+            print(f"[WARN] Some performance optimizations failed: {e}")
+    
     # Run auto health checks
     await auto_run_health_checks()
     
@@ -568,6 +607,30 @@ async def shutdown_event_handler():
     try:
         # Set shutdown flag
         shutdown_event.set()
+        
+        # Clean up performance optimizations
+        if PERFORMANCE_OPTIMIZATIONS_AVAILABLE:
+            try:
+                # Stop monitoring
+                memory_monitor = get_memory_monitor()
+                memory_monitor.stop_monitoring()
+                
+                # Force cleanup
+                gc_optimizer = get_gc_optimizer()
+                gc_optimizer.force_cleanup()
+                
+                # Clear all caches
+                cache_manager = get_cache_manager()
+                cache_manager.stop_periodic_clearing()
+                cache_manager.clear_all_caches()
+                
+                # Flush batch processor
+                batch_processor = get_batch_processor()
+                await batch_processor.flush_all()
+                
+                logger.info("[SHUTDOWN] Performance optimizations cleaned up")
+            except Exception as e:
+                logger.warning(f"[SHUTDOWN] Error cleaning up performance optimizations: {e}")
         
         # Cancel all background tasks with timeout
         for task in list(global_background_tasks):
@@ -1378,6 +1441,61 @@ async def get_job_status(job_id: str):
         "error": job_info["error"],
         "logs": job_info.get("logs", [])
     }
+
+@app.get("/api/v1/performance/status")
+async def get_performance_status():
+    """Get performance optimization status"""
+    if not PERFORMANCE_OPTIMIZATIONS_AVAILABLE:
+        return {
+            "success": False,
+            "message": "Performance optimizations not available"
+        }
+    
+    try:
+        # Get memory stats
+        memory_monitor = get_memory_monitor()
+        memory_report = memory_monitor.get_memory_report()
+        
+        # Get GC stats
+        gc_optimizer = get_gc_optimizer()
+        gc_stats = gc_optimizer.get_stats()
+        
+        # Get cache stats
+        cache_manager = get_cache_manager()
+        cache_stats = cache_manager.get_cache_stats()
+        
+        # Get batch processor stats
+        batch_processor = get_batch_processor()
+        batch_stats = batch_processor.get_stats()
+        
+        return {
+            "success": True,
+            "timestamp": datetime.now().isoformat(),
+            "memory": {
+                "total_rss_mb": memory_report.get("total_rss_mb", 0),
+                "total_vms_mb": memory_report.get("total_vms_mb", 0),
+                "system_memory": memory_report.get("system_memory", {}),
+                "peak_memory": memory_report.get("peak_memory", {}),
+                "cpu_percent": memory_report.get("cpu_percent", 0),
+                "num_threads": memory_report.get("num_threads", 0)
+            },
+            "garbage_collection": {
+                "enabled": gc_stats.get("enabled", False),
+                "collections": gc_stats.get("collections", 0),
+                "objects_freed": gc_stats.get("objects_freed", 0),
+                "time_spent": gc_stats.get("time_spent", 0),
+                "tracked_objects": gc_stats.get("tracked_objects", 0),
+                "gc_counts": gc_stats.get("gc_counts", [])
+            },
+            "cache": cache_stats,
+            "batch_processing": batch_stats
+        }
+    except Exception as e:
+        logger.error(f"Error getting performance status: {e}")
+        return {
+            "success": False,
+            "error": str(e)
+        }
 
 @app.get("/api/v1/ai-systems/status")
 async def get_ai_systems_status():
